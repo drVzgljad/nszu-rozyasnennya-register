@@ -1,10 +1,10 @@
 {
-  "generated": "2026-11-28T10:23:49.357158+00:00",
-  "archive_fetched_at": "2026-11-28T10:23:48.216490+00:00",
+  "generated": "2026-11-29T06:47:47.288775+00:00",
+  "archive_fetched_at": "2026-11-29T06:47:45.042324+00:00",
   "archive_source": "https://nszu.gov.ua/arxiv-dokumentiv?groups[2][attributes][]=36",
-  "archive_records": 191,
-  "total": 200,
-  "from_archive": 187,
+  "archive_records": 192,
+  "total": 201,
+  "from_archive": 188,
   "external": 13,
   "duplicate_files": 4,
   "records": [
@@ -4798,6 +4798,29 @@
         "table_rows": 0,
         "unreadable": 0
       }
+    },
+    {
+      "id": 330,
+      "url": "https://backend.nszu.gov.ua/documents/7014/file",
+      "local_name": "nszu_doc_7014.pdf",
+      "archive_title": "Роз'яснення щодо обліку біозразку в ЕСОЗ",
+      "extension": "pdf",
+      "storage_date": null,
+      "first_seen": "2026-11-29",
+      "stage": "extracted",
+      "sha256": "e4f9a9673bd4176b6a5f5e4feaab7d3673c072ac362553fb35b255ef2e33a49c",
+      "size": 185850,
+      "engine": "pdf-text",
+      "stats": {
+        "blocks": 54,
+        "body_blocks": 42,
+        "sentences": 86,
+        "chars": 15579,
+        "tables": 0,
+        "table_rows": 0,
+        "unreadable": 0
+      }
     }
-  ]
+  ],
+  "docs_built_at": "2026-11-29T06:47:49.147864+00:00"
 }
