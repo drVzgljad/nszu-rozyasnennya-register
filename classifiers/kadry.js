@@ -39,11 +39,18 @@
   const REL = { spec: "spec_post", post: "post_dkhp", dkhp: "dkhp_code" };
 
   let G = null, N = null, OUT = null, IN = null;
+  // Кадрова нормативна полиця (tools/kadry_acts.py): реквізити, стан, редакція
+  // кожного акта на дату знімка і ключ його тексту в «Нормативній базі».
+  let ACTS = null;
   let SEARCH = [];                       // легкий індекс для пошуку
   let current = null, anchor = null;
   const openSet = new Set();          // які секції розкриті
 
   function boot() {
+    fetch("data/kadry/acts.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((a) => { ACTS = a; renderActs(); if (current) renderSections(); })
+      .catch(() => {});
     fetch("data/kadry/graph.json")
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then((g) => {
@@ -388,6 +395,63 @@
     return t.status;
   }
 
+  // ── нормативна полиця ────────────────────────────────────────────────────
+  const REG = "../regulatory/index.html#doc/";
+  const actById = (id) => (ACTS && id ? ACTS.acts.find((a) => a.rada_id === id) : null);
+  const firstDate = (s) => ((/\d{2}\.\d{2}\.\d{4}/.exec(s || "") || [])[0] || "");
+
+  /** «Текст · rada» для ланки і попередження, якщо на rada вже новіша редакція,
+   *  ніж та, з якої зібрано дані розділу. */
+  function actLinksHTML(t) {
+    const a = actById(t.act);
+    if (!a) {
+      // акт поза полицею (постанова № 1808 живе у власному розділі «Постанова»)
+      if (t.act === "1808-2025-п") return ` · <a href="../postanova/index.html">текст на порталі</a>`;
+      return t.act ? ` · <a href="https://zakon.rada.gov.ua/laws/show/${encodeURIComponent(t.act)}" target="_blank" rel="noopener">zakon.rada</a>` : "";
+    }
+    const built = firstDate(t.revision), now = a.revision || "";
+    const stale = built && now && built !== now
+      ? `<span class="kd-act-stale">⚠ на rada чинна редакція від ${esc(now)}; дані розділу — з редакції ${esc(built)}</span>` : "";
+    return ` · ${a.reg ? `<a href="${REG}${encodeURIComponent(a.reg)}">текст на порталі</a> · ` : ""}` +
+      `<a href="${esc(a.url)}" target="_blank" rel="noopener">zakon.rada</a>${stale}`;
+  }
+
+  function actRowHTML(a) {
+    const rev = a.revision ? `редакція від ${a.revision}` : "";
+    // Накази про зміни до ДКХП-78 карток не мають у знімку: їхні зміни вже
+    // внесено в текст Випуску 78, тож пишемо саме це, а не вигаданий стан.
+    const st = a.status ? a.status
+      : a.role === "dkhp-change" ? "зміни внесено до Випуску 78" : "стан не звірено";
+    return `<li class="kd-act">
+      <span class="kd-act-head"><b>${esc(a.kind)} від ${esc(a.date || "—")} № ${esc(a.num || "—")}</b>
+        <span class="kd-act-st${/втрат|нечинн/.test(st) ? " off" : ""}">${esc(st)}</span>
+        ${rev ? `<span class="kd-act-rev">${esc(rev)}</span>` : ""}</span>
+      <span class="kd-act-title">${esc(a.title || "")}</span>
+      ${a.why ? `<span class="kd-act-why">${esc(a.why)}</span>` : ""}
+      <span class="kd-act-links">${a.reg ? `<a href="${REG}${encodeURIComponent(a.reg)}">Текст за пунктами</a>` : ""}
+        <a href="${esc(a.url)}" target="_blank" rel="noopener">zakon.rada</a></span>
+    </li>`;
+  }
+
+  /** Перелік усіх актів кадрового контуру — за роллю, з датою знімка. */
+  function renderActs() {
+    const box = $("#kdActs");
+    if (!box || !ACTS || !ACTS.acts.length) return;
+    const roles = ACTS.roles || {};
+    const groups = Object.keys(roles).map((r) => [r, ACTS.acts.filter((a) => a.role === r)])
+      .filter(([, l]) => l.length);
+    box.innerHTML = `
+      <details class="kd-sec kd-acts-all">
+        <summary><span class="kd-sec-t">Нормативна база кадрів</span>
+          <span class="kd-sec-n">${nf(ACTS.acts.length)}</span>
+          <span class="kd-sec-act">Повні тексти на полиці порталу; стан і редакції — за карткою zakon.rada на ${esc(fmtDate(ACTS.updated))}</span></summary>
+        ${groups.map(([r, l]) => `<h3 class="kd-acts-h">${esc(roles[r])} <span>${nf(l.length)}</span></h3>
+          <ul class="kd-list kd-acts-list">${l.map(actRowHTML).join("")}</ul>`).join("")}
+      </details>`;
+    box.hidden = false;
+  }
+  const fmtDate = (iso) => (iso && iso.length >= 10 ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso || "");
+
   function actLabel(key) {
     const t = G.node_types[SRC_KEY[key]] || {};
     if (!t.act_title) return trim((t.source || "").split(" — ")[0], 28);
@@ -692,6 +756,9 @@
     const w = current, d = $("#kdDetail");
     d.hidden = false;
     d.innerHTML = ORDER.map((key) => sectionHTML(key, w)).join("");
+    // посилання на текст акта в заголовку секції не мусять її згортати
+    d.querySelectorAll(".kd-sec-act a").forEach((a) =>
+      a.addEventListener("click", (e) => e.stopPropagation()));
     d.querySelectorAll("[data-goto]").forEach((b) =>
       b.addEventListener("click", (e) => { e.stopPropagation(); goTo(b.dataset.goto); }));
     // Запам'ятовуємо, що було розкрито, щоб перемальовування не згортало все.
@@ -714,7 +781,7 @@
           <span class="kd-sec-t">${esc(TITLES[key])}</span>
           <span class="kd-sec-n">${nf(ids.length)}</span>
           <span class="kd-sec-act">${esc(t.act_title || t.source || "")}${
-            liveStatus(t) ? " · " + esc(liveStatus(t)) : ""}</span>
+            liveStatus(t) ? " · " + esc(liveStatus(t)) : ""}${actLinksHTML(t)}</span>
         </summary>
         ${ids.length
           ? `<ul class="kd-list">${hitsFirst(key, ids).map((id) => rowHTML(key, id, lostSet)).join("")}</ul>`

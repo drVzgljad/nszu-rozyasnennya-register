@@ -329,3 +329,31 @@ mark.kd-hit {
 }
 .kd-item.hit { border-left: 3px solid var(--kd-hit-line); }
 .kd-val.hit .kd-val-n { font-weight: 500; }
+
+/* Нормативна база кадрів: посилання на текст акта в заголовку секції і перелік
+   усіх актів контуру. Кольори — зі спільних змінних, темна тема — з auth-v2.css. */
+.kd-sec-act a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+.kd-sec-act a:hover { text-decoration: underline; }
+.kd-act-stale {
+  display: block; margin-top: 3px; padding: 3px 8px; border-radius: 6px; font-weight: 600;
+  background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning-text);
+}
+.kd-acts-box { margin-top: 14px; }
+.kd-acts-h { font-size: .86rem; margin: 12px 0 6px; color: var(--ink); }
+.kd-acts-h span { color: var(--muted); font-weight: 600; }
+.kd-act {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  padding: 9px 11px; border-radius: 9px; background: var(--soft); border: 1px solid var(--line);
+  font-size: .86rem; line-height: 1.45;
+}
+.kd-act-head { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: baseline; }
+.kd-act-st {
+  font-size: .74rem; font-weight: 700; padding: 0 8px; border-radius: 20px;
+  background: var(--accent-soft); color: var(--accent-dark);
+}
+.kd-act-st.off { background: var(--warning-bg); color: var(--warning-text); }
+.kd-act-rev, .kd-act-why { font-size: .78rem; color: var(--muted); }
+.kd-act-title { overflow-wrap: anywhere; }
+.kd-act-links { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .8rem; }
+.kd-act-links a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+.kd-act-links a:hover { text-decoration: underline; }
