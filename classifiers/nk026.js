@@ -559,19 +559,17 @@
     setTab("reader");
   }
 
-  /* Місток у тарифний бік — дзеркало renderCoding з НК 025 (аудит 17.08.2026,
-     дефект В3): паспорт інтервенції веде в «Кодування випадку» (?iv=) і в
-     тарифну модель ДСГ (?code=…&mod=passport), код уже підставлено. */
+  /* Один перехід із паспорта — у Кодер: він сам показує пакет 9 (клас, коефіцієнт, вимоги), групи і тариф.
+     До 30.11.2026 тут стояли ще «Кодування випадку» і «Тарифікація ДСГ» — три кнопки вели до тієї самої
+     відповіді різними вікнами (слово власника: «це вікно мене плутає»). Обидві сторінки відкриваються
+     з рядка «Глибше» в Кодері. */
   function renderCoding(e) {
     return `<div class="reader-block coding-bridge">
-      <h3>Група і тариф</h3>
+      <h3>Де і як оплачується цей код</h3>
       <div class="chip-list">
-        <a class="subchip" href="../koduvannia/index.html?iv=${encodeURIComponent(e.c)}#grouper"
-           title="Досяжні групи і тариф для випадку з цією інтервенцією"
-           ><b>🧭 Кодування випадку</b> клас, групи, тариф</a>
-        <a class="subchip" href="../drg/index.html?code=${encodeURIComponent(e.c)}&amp;mod=passport"
-           title="Паспорт коду в тарифній моделі: перелік груп із вагами й сумами"
-           ><b>🧮 Тарифікація ДСГ</b> ваги й суми</a>
+        <a class="subchip" href="../koduvannia/koder.html?q=${encodeURIComponent(e.c)}"
+           title="Пакет 9: клас, коефіцієнт і вимоги; стаціонар: групи і тариф"
+           ><b>🧩 Відкрити в Кодері</b> пакет, клас, групи, тариф</a>
       </div>
     </div>`;
   }
@@ -635,23 +633,19 @@
     </div>`;
   }
 
+  /* Пошук коду в текстах — згорнуто. Тут лише розділи, яких у паспорті вище немає: наказ № 377 має
+     власний блок, пакети — власні кнопки, а «Хвороби НК 025» вели на порожню сторінку без коду. */
   function renderLinks(e) {
     const code = encodeURIComponent(e.c);
     const name = encodeURIComponent(e.n.slice(0, 60));
     const items = [
-      ["🧮", "Наказ № 377", `../algorithms/index.html?q=${code}`],
-      ["📦", "Пакети ПМГ-2026", `../pakety/index.html?q=${code}`],
+      ["📦", "Специфікації пакетів", `../pakety/index.html?q=${code}`],
       ["📜", "Постанова 1808", `../postanova/index.html?q=${code}`],
-      ["🏥", "Стандарти ДЕЦ МОЗ", `../dec/index.html?q=${name}`],
       ["📄", "Роз'яснення НСЗУ", `../rozjasnennya.html?q=${code}`],
-      ["🩺", "Хвороби НК 025", `index.html`],
+      ["🏥", "Стандарти ДЕЦ МОЗ", `../dec/index.html?q=${name}`],
     ];
-    // Один головний перехід: Кодер відповідає, де і як код обліковують (пакет, клас, група, сума).
-    // Решта розділів — згорнуто: шість рівноправних кнопок змушували стрибати між вікнами (30.11.2026).
     return `<div class="reader-block">
-      <h3>Де і як оплачується цей код</h3>
-      <div class="link-grid"><a class="xlink" href="../koduvannia/koder.html?q=${code}"><span class="xico">🧩</span>Відкрити в Кодері</a></div>
-      <details class="more-links" style="margin-top:10px"><summary style="cursor:pointer;font-size:.84rem;color:var(--accent-dark);padding:6px 0">Інші розділи, де згадано код</summary>
+      <details class="more-links"><summary style="cursor:pointer;font-size:.84rem;color:var(--accent-dark);padding:6px 0">Шукати код у текстах: специфікації, постанова, роз'яснення, стандарти</summary>
         <div class="link-grid">${items.map(([i, t, h]) =>
           `<a class="xlink" href="${h}"><span class="xico">${i}</span>${t}</a>`).join("")}</div>
       </details>
