@@ -86,7 +86,7 @@ function loadShared(prefix) {
       document.head.appendChild(s);
     });
     sharedPromise = add('pmg-search-norm.js?v=20261127a')
-      .then(() => add('pmg-code-search.js?v=20261127a'))
+      .then(() => add('pmg-code-search.js?v=20261130a'))
       .then(() => (W.PMG_FIND ? W.PMG_FIND.ready() : null))
       .catch(() => {});
   }

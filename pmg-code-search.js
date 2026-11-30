@@ -10,6 +10,9 @@
  *   2. усі слова в будь-якому порядку, з урахуванням відмінка («стегна» ~ «стегнової»);
  *   3. словник синонімів і абревіатур (data/search_synonyms.json): «рак» → «злоякісне
  *      новоутворення», «ДЦП» → «церебральний параліч»;
+ *   3′. словник коренів (data/search_roots.json, з 30.11.2026): запит «дія + орган» своїми словами
+ *      складається в термін — «видалення жовчного міхура» → «холецистектомія», «запалення нирок» →
+ *      «нефрит». Термін береться, лише якщо таке слово є в назвах довідника; нічого не вгадується;
  *   3а. інше прочитання запиту (PMG_SEARCH.variants): не та розкладка, латиниця, російські літери;
  *   3б. схоже написання (з 27.11.2026): слово, якого немає в жодній назві, замінюється найближчим
  *      словом довідника — «карбамазепин» → «карбамазепін», «целякія» → «целіакія»;
@@ -35,7 +38,7 @@
  *     (have — Set знайденого), найкращі перші. Розділ дописує їх у кінець свого списку.
  * PMG_FIND.ready() → Promise, що завершується, коли словник завантажено (або не вдалося —
  *     тоді пошук працює без щабля 3).
- * PMG_FIND.setSynonyms(dict) — для тестів у Node (tools/check_search.js).
+ * PMG_FIND.setSynonyms(dict), PMG_FIND.setRoots(dict) — для тестів у Node (tools/check_search.js).
  *
  * Правило розділу 9 AGENTS.md: пошук за словами в новому розділі — через цей модуль,
  * не копією. Зміна логіки — після `node tools/check_search.js`.
@@ -147,6 +150,93 @@
     }
   }
 
+  // ── словник коренів: «дія + орган» → термін ──────────────────────────
+  // Модель векторів на цьому завданні не впоралась (замір 30.11.2026: 35 % влучань і жодного порога
+  // «нічого схожого»), бо не знає, що «холецист-» — жовчний міхур, а «-ектомія» — видалення. Тут це
+  // знання записано явно, а складене слово приймається лише тоді, коли воно є в назвах довідника.
+  let ROOTS = { actions: [], organs: [] };
+
+  function setRoots(dict) {
+    const keys = (list) => (list || []).map((p) => words(norm(p)).map(stem)).filter((k) => k.length);
+    ROOTS = {
+      actions: ((dict && dict.actions) || []).map((a) => ({ name: a.name, keys: keys(a.q), suf: a.suf || [] })),
+      organs: ((dict && dict.organs) || []).map((o) => ({
+        name: o.q[0], keys: keys(o.q),
+        roots: (o.roots || []).map((r) => ({ r: norm(r.replace(/^\*/, '')), inner: r[0] === '*' })),
+      })),
+    };
+    // довший ключ — першим: «шийка матки» раніше за «матка»
+    const longest = (x) => Math.max(...x.keys.map((k) => k.length));
+    ROOTS.organs.sort((a, b) => longest(b) - longest(a));
+  }
+
+  /** Де в запиті стоїть ключ (слова поспіль): [початок, довжина] або null. Зайняті слова пропускає. */
+  function findKey(stems, keys, taken) {
+    let best = null;
+    for (const key of keys) {
+      for (let i = 0; i + key.length <= stems.length; i++) {
+        if (taken && key.some((_, j) => taken.has(i + j))) continue;
+        if (key.every((k, j) => stems[i + j] === k) && (!best || key.length > best[1])) best = [i, key.length];
+      }
+    }
+    return best;
+  }
+
+  /** Слова довідника, що починаються з cand (або містять його, якщо inner); різні основи, найкоротші перші. */
+  function vocabWords(voc, cand, inner) {
+    const out = [];
+    const a = voc.sorted;
+    if (inner) {
+      for (const w of a) if (w.includes(cand)) out.push(w);
+    } else {
+      let lo = 0, hi = a.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < cand) lo = mid + 1; else hi = mid; }
+      for (; lo < a.length && a[lo].startsWith(cand); lo++) out.push(a[lo]);
+    }
+    const seen = new Set();
+    return out.sort((x, y) => x.length - y.length || (x < y ? -1 : 1))
+      .filter((w) => { const s = stem(w); if (seen.has(s)) return false; seen.add(s); return true; });
+  }
+
+  /** Терміни, складені з кореня органа й закінчення дії, які є в словнику довідника. */
+  function compose(organ, action, voc) {
+    const out = [];
+    for (const { r, inner } of organ.roots) {
+      for (const suf of action.suf) {
+        for (const link of ['', 'о', 'е']) {
+          for (const w of vocabWords(voc, r + link + suf, inner).slice(0, 4)) if (!out.includes(w)) out.push(w);
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Варіанти запиту зі словника коренів: [{text, bare, via}] */
+  function composed(tokens, getVoc) {
+    const stems = tokens.map((t) => t.s);
+    const out = [];
+    for (const action of ROOTS.actions) {
+      const a = findKey(stems, action.keys);
+      if (!a) continue;
+      const taken = new Set();
+      for (let j = 0; j < a[1]; j++) taken.add(a[0] + j);
+      // орган — той, чий ключ покрив найбільше слів: «мозкові оболонки», а не «мозок»
+      let organ = null, o = null;
+      for (const cand of ROOTS.organs) {
+        const m = findKey(stems, cand.keys, taken);
+        if (m && (!o || m[1] > o[1])) { organ = cand; o = m; }
+      }
+      if (organ) {
+        const rest = tokens.filter((_, i) => !taken.has(i) && (i < o[0] || i >= o[0] + o[1])).map((t) => t.t);
+        for (const w of compose(organ, action, getVoc()).slice(0, 6)) {
+          out.push({ text: rest.concat([w]).join(' '), bare: w, via: `${action.name} + ${organ.name} → ${w}` });
+        }
+      }
+      if (out.length) break;                 // одна дія на запит
+    }
+    return out;
+  }
+
   // ── схоже написання (опечатки) ───────────────────────────────────────
   // Слово запиту, якого немає в жодній назві, порівнюємо з усіма словами довідника за відстанню
   // редагування між ОСНОВАМИ (пропуск, зайва, переставлена чи інша літера). Пари, які плутають
@@ -234,10 +324,14 @@
   function ready() {
     if (synPromise) return synPromise;
     if (!g.fetch || !BASE) return (synPromise = Promise.resolve());
-    synPromise = g.fetch(BASE + 'data/search_synonyms.json?v=20261127a')
+    const load = (file, set) => g.fetch(BASE + file)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d) setSynonyms(d); })
+      .then((d) => { if (d) set(d); })
       .catch(() => {});
+    synPromise = Promise.all([
+      load('data/search_synonyms.json?v=20261130a', setSynonyms),
+      load('data/search_roots.json?v=20261130a', setRoots),
+    ]);
     return synPromise;
   }
 
@@ -313,6 +407,19 @@
       const found = runVariant(list, getText, v.text, filter);
       // перше формулювання групи — найточніше, тому йде вище за наступні
       if (found.length) { push(found, 0.5 - 0.04 * Math.min(v.rank, 5), v.via); vias.push(v.via); }
+    }
+
+    // щабель 3′: словник коренів — лише пошук кодів (сфера без назви)
+    if (!strict && !scope && ROOTS.actions.length) {
+      const before = seen.size;
+      const made = [];
+      for (const v of composed(tokens, () => vocabOf(list, getText))) {
+        let found = runVariant(list, getText, v.text, filter);
+        // решта слів запиту («камерою», «під збільшенням») у назві терміна не стоїть — тоді сам термін
+        if (!found.length && v.bare !== v.text) found = runVariant(list, getText, v.bare, filter);
+        if (found.length) { push(found, 0.5 - 0.02 * Math.min(made.length, 5), v.via); made.push(v.via); }
+      }
+      if (seen.size > before) for (const m of made) vias.push(m);
     }
 
     let note = '';
@@ -495,6 +602,8 @@
     return tokens.every((tok) => tokenTier(e, tok) > 0);
   }
 
-  g.PMG_FIND = { search, extra, test, ready, setSynonyms, stem, rewrite, vocabulary, closest, groupsFor,
+  g.PMG_FIND = { search, extra, test, ready, setSynonyms, setRoots, stem, rewrite, vocabulary, closest, groupsFor,
+    _compose: (list, getText) => ROOTS.organs.map((o) => ({ organ: o.name,
+      terms: [].concat(...ROOTS.actions.map((a) => compose(o, a, vocabOf(list, getText || ((e) => e._t))))) })),
     _variants: (raw, scope) => variants(makeTokens(norm(raw)), scope) };
 })(typeof window !== 'undefined' ? window : globalThis);
