@@ -26,6 +26,11 @@
  * «спить» (браузер ще не бачив кліку), звук іде звичайним шляхом — без вирівнювання, але не зникає.
  * Свій мікрофон браузер вирівнює сам (autoGainControl).
  *
+ * Фільтр шуму (30.11.2026): понад шумозаглушення браузера (noiseSuppression, працює завжди) —
+ * зріз гулу нижче 100 Гц і шумовий поріг на своєму мікрофоні: між фразами фон притишується.
+ * Галочка у вікні «Мікрофон» (localStorage 'pmg-voice-denoise', за замовчуванням вимкнено).
+ * Колегам іде доріжка після фільтра (micOut()), v.mic лишається самим пристроєм.
+ *
  * Модуль нічого не малює сам: стан віддає в onChange, а «хто говорить»
  * підсвічує на будь-якому елементі з data-vk="<ключ учасника>".
  *
@@ -100,6 +105,35 @@ const KEEP_LS = 'pmg-voice-keepmic';
 const LEVEL_LS = 'pmg-voice-level';   // '0' — вирівнювання гучності колег вимкнено
 const LEVEL_TARGET = 0.09;            // рівень мовлення (RMS), до якого підтягуємо кожного
 const LEVEL_MIN = 0.5, LEVEL_MAX = 4;
+const DENOISE_LS = 'pmg-voice-denoise';   // '1' — фільтр шуму на своєму мікрофоні ввімкнено
+
+/* Фільтр шуму (30.11.2026): шумовий поріг в AudioWorklet. Міряє гучність кожного блоку (2,7 мс),
+   стежить за рівнем фону (швидко вниз, дуже повільно вгору) і пропускає звук на повну лише тоді,
+   коли він помітно гучніший за фон; між фразами притишує до 6 %. Відкривається за 3 мс, тримає
+   0,4 с після останнього звуку (кінці слів не обрізаються), закривається плавно. */
+const GATE_SRC = `registerProcessor('pmg-gate', class extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.floor = 0.003; this.g = 1; this.hold = 0;
+    this.up = 1 - Math.exp(-1 / (0.003 * sampleRate));
+    this.down = 1 - Math.exp(-1 / (0.15 * sampleRate));
+    this.holdBlocks = Math.round(0.4 * sampleRate / 128);
+  }
+  process(inputs, outputs) {
+    const i = inputs[0] && inputs[0][0], o = outputs[0] && outputs[0][0];
+    if (!i || !o) return true;
+    let s = 0;
+    for (let n = 0; n < i.length; n++) s += i[n] * i[n];
+    const rms = Math.sqrt(s / i.length);
+    this.floor = rms < this.floor ? this.floor * 0.9 + rms * 0.1 : this.floor * 0.9999 + rms * 0.0001;
+    if (rms > Math.min(0.05, Math.max(0.006, this.floor * 3))) this.hold = this.holdBlocks;
+    else if (this.hold > 0) this.hold--;
+    const target = this.hold > 0 ? 1 : 0.06;
+    const k = target > this.g ? this.up : this.down;
+    for (let n = 0; n < i.length; n++) { this.g += (target - this.g) * k; o[n] = i[n] * this.g; }
+    return true;
+  }
+});`;
 const HERO_LS = 'pmg-voice-hero';   // герой (просунутий вигляд кімнати) — обирає кожен сам, іде в присутність
 const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
 const lsSet = (k, val) => { try { val ? localStorage.setItem(k, val) : localStorage.removeItem(k); } catch (_) { /* приватне вікно */ } };
@@ -145,6 +179,9 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     idleLeft: 0,           // скільки секунд до автоматичного вимкнення
     keepMic: lsGet(KEEP_LS) === '1',   // «не вимикати мікрофон автоматично»
     leveling: lsGet(LEVEL_LS) !== '0', // вирівнювати гучність колег
+    denoise: lsGet(DENOISE_LS) === '1', // фільтр шуму на своєму мікрофоні
+    nf: null,                          // ланцюжок фільтра: { raw, src, hp, gate, track } — track іде колегам
+    gateReady: null,                   // проміс завантаження модуля фільтра
     out: null,                         // спільний вихід підсилювачів (Web Audio)
     muted: true,
     deaf: false,
@@ -183,6 +220,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
       idleLeft: v.idleWarn ? v.idleLeft : 0,
       keepMic: v.keepMic,
       leveling: v.leveling,
+      denoise: v.denoise,
       micLabel: v.mic?.label || '',
       needGesture: v.needGesture,
       inRoom: v.inRoom,
@@ -515,7 +553,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
         if (tr) {
           tr.direction = 'sendrecv';
           p.sender = tr.sender;
-          if (v.mic) await p.sender.replaceTrack(v.mic);
+          if (v.mic) await p.sender.replaceTrack(micOut());
         }
         // Відеоканал показу екрана — лише якщо той, хто дзвонить, його запропонував
         const vt = p.pc.getTransceivers().find((t) => t.receiver.track?.kind === 'video');
@@ -589,7 +627,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
 
   async function callPeer(k) {
     const p = makePeer(k);
-    const tr = p.pc.addTransceiver(v.mic || 'audio', { direction: 'sendrecv' });
+    const tr = p.pc.addTransceiver(micOut() || 'audio', { direction: 'sendrecv' });
     p.sender = tr.sender;
     if (v.members.get(k)?.caps?.includes('screen')) {
       const vt = p.pc.addTransceiver(v.screen || 'video', { direction: 'sendrecv' });
@@ -688,6 +726,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     v.micSince = 0;
     v.micHeard = false;
     v.micSilent = false;
+    denoiseMic();
     // Висмикнули навушники — пробуємо підхопити інший мікрофон, а не мовчимо
     t.onended = () => {
       if (v.mic !== t) return;
@@ -699,7 +738,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
       openMic().then((s2) => {
         if (v.mic || v.muted || !v.ch) return s2.getTracks().forEach((x) => x.stop());
         useMic(s2);
-        return Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(v.mic).catch(() => {})));
+        return Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(micOut()).catch(() => {})));
       }).catch(() => { v.muted = true; toast('Мікрофона немає — підключіть його й увімкніть знову.', true); }).finally(retrack);
     };
   }
@@ -707,11 +746,70 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
   function stopMic() {
     if (!v.mic) return;
     recDetach('me');
+    dropDenoise();
     v.mic.onended = null;
     v.mic.stop();
     v.mic = null;
     v.meters.delete('me');
     v.micSilent = false;
+  }
+
+  /* ───────── фільтр шуму на своєму мікрофоні ───────── */
+
+  /** Доріжка, яку чують колеги: після фільтра, а без нього — сам мікрофон. */
+  const micOut = () => (v.nf && v.nf.raw === v.mic ? v.nf.track : v.mic);
+  const resend = () => Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(micOut()).catch(() => {})));
+
+  function dropDenoise() {
+    if (!v.nf) return;
+    try { v.nf.src.disconnect(); v.nf.hp.disconnect(); v.nf.gate.disconnect(); } catch (_) { /* уже відключено */ }
+    v.nf.track.stop();
+    v.nf = null;
+  }
+
+  /**
+   * Мікрофон → зріз гулу нижче 100 Гц → шумовий поріг → доріжка для колег. Індикатор «говорить»,
+   * перевірка тиші й запис наради слухають сам мікрофон — фільтр на них не впливає.
+   * Фільтр живе в AudioContext: поки той «спить», колегам іде сам мікрофон, інакше була б тиша.
+   */
+  async function denoiseMic() {
+    dropDenoise();
+    const t = v.mic;
+    const ctx = audioCtx();
+    if (!v.denoise || !t || ctx?.state !== 'running' || !ctx.audioWorklet || !window.AudioWorkletNode) return resend();
+    try {
+      if (!v.gateReady) {
+        const url = URL.createObjectURL(new Blob([GATE_SRC], { type: 'text/javascript' }));
+        v.gateReady = ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+      }
+      await v.gateReady;
+      if (v.mic !== t || !v.denoise || v.nf || ctx.state !== 'running') return resend();
+      const src = ctx.createMediaStreamSource(new MediaStream([t]));
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 100;
+      const gate = new AudioWorkletNode(ctx, 'pmg-gate', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1] });
+      const dest = ctx.createMediaStreamDestination();
+      src.connect(hp).connect(gate).connect(dest);
+      v.nf = { raw: t, src, hp, gate, track: dest.stream.getAudioTracks()[0] };
+    } catch (e) {
+      v.gateReady = null;
+      issue('denoise_fail', { err: e?.name || '', msg: String(e?.message || '').slice(0, 120) });
+    }
+    return resend();
+  }
+
+  /** Контекст «заснув» — фільтр мовчить, віддаємо сам мікрофон; «прокинувся» — вмикаємо фільтр. */
+  function denoiseSync() {
+    if (v.nf && v.ctx?.state !== 'running') { dropDenoise(); resend(); } else if (!v.nf && v.denoise && v.mic && v.ctx?.state === 'running') denoiseMic();
+  }
+
+  function setDenoise(on) {
+    v.denoise = !!on;
+    lsSet(DENOISE_LS, on ? '1' : '');
+    if (on) unlock();
+    if (v.mic) denoiseMic();
+    emit();
   }
 
   /** Список мікрофонів. Назви браузер дає лише після дозволу на мікрофон (labeled). */
@@ -736,7 +834,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     lsSet(MIC_LS, v.micId);
     stopMic();
     useMic(s);
-    await Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(v.mic).catch(() => {})));
+    await Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(micOut()).catch(() => {})));
     emit();
     return true;
   }
@@ -791,7 +889,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     v.idleWarn = false;
     // Заговорив без звуку — звук повертаємо: говорити й не чути відповіді безглуздо
     if (!muted && v.deaf) { v.micBeforeDeaf = false; hear(true); }
-    await Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(v.mic).catch(() => {})));
+    await Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(micOut()).catch(() => {})));
     if (!quiet) retrack();
   }
 
@@ -981,7 +1079,8 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       v.ctx = new AC();
-      v.ctx.onstatechange = levelAll;   // «заснув» — граємо через елемент, «прокинувся» — знову вирівнюємо
+      // «заснув» — граємо через елемент і шлемо сам мікрофон, «прокинувся» — знову вирівнюємо й фільтруємо
+      v.ctx.onstatechange = () => { levelAll(); denoiseSync(); };
     }
     return v.ctx;
   }
@@ -1044,6 +1143,11 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
 
   // Галочку зняли/поставили в іншій вкладці (голосове вікно) — підхоплюємо
   window.addEventListener('storage', (e) => {
+    if (e.key === DENOISE_LS) {
+      v.denoise = e.newValue === '1';
+      if (v.mic) denoiseMic();
+      return emit();
+    }
     if (e.key !== LEVEL_LS) return;
     v.leveling = e.newValue !== '0';
     levelAll();
@@ -1244,6 +1348,9 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     /** Вирівнювання гучності колег (пам'ятає браузер; інші вкладки підхоплюють через 'storage'). */
     get leveling() { return v.leveling; },
     setLeveling,
+    /** Фільтр шуму на своєму мікрофоні (пам'ятає браузер; за замовчуванням вимкнено). */
+    get denoise() { return v.denoise; },
+    setDenoise,
     setKeepMic: (on) => { v.keepMic = !!on; lsSet(KEEP_LS, on ? '1' : ''); v.lastVoice = Date.now(); v.idleWarn = false; emit(); },
     /** Обраний герой: пам'ятає браузер, колеги бачать його через присутність кімнати. */
     get hero() { return lsGet(HERO_LS); },

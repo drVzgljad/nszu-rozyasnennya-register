@@ -60,6 +60,17 @@ function setLevel(eng, on) {
   try { on ? localStorage.removeItem(LEVEL_LS) : localStorage.setItem(LEVEL_LS, '0'); } catch (_) { /* приватне вікно */ }
 }
 
+// Фільтр шуму на своєму мікрофоні (30.11.2026) — той самий ключ, що в рушії voice.js
+const DENOISE_LS = 'pmg-voice-denoise';
+const denoiseOn = (eng) => {
+  if (typeof eng?.denoise === 'boolean') return eng.denoise;
+  try { return localStorage.getItem(DENOISE_LS) === '1'; } catch (_) { return false; }
+};
+function setDenoise(eng, on) {
+  if (eng?.setDenoise) return eng.setDenoise(on);
+  try { on ? localStorage.setItem(DENOISE_LS, '1') : localStorage.removeItem(DENOISE_LS); } catch (_) { /* приватне вікно */ }
+}
+
 export async function openMicPicker(eng, { toast = () => {} } = {}) {
   if (open) return;
   if (!navigator.mediaDevices?.getUserMedia) return toast('Цей браузер не дає вибрати мікрофон.', true);
@@ -159,6 +170,8 @@ export async function openMicPicker(eng, { toast = () => {} } = {}) {
       <p>У Teams вас чують, а тут ні? Оберіть той самий пристрій, що в Teams: часто це «пристрій зв'язку».</p>
       <label class="mp-level"><input type="checkbox" data-level${levelOn(eng) ? ' checked' : ''}>
         <span>🔊 Вирівнювати гучність колег<small>тихих підсилює, гучних притишує — усі звучать однаково. Ваш мікрофон браузер вирівнює сам</small></span></label>
+      <label class="mp-level"><input type="checkbox" data-denoise${denoiseOn(eng) ? ' checked' : ''}>
+        <span>🧹 Фільтр шуму<small>між фразами притишує фон вашого мікрофона — вентилятор, гул, шурхіт. Якщо колеги кажуть, що слова обриваються, зніміть галочку</small></span></label>
       <div class="mp-btns">
         <button type="button" data-mp="cancel">Скасувати</button>
         <button type="submit" class="mp-main" data-mp="ok">Готово</button>
@@ -186,6 +199,10 @@ export async function openMicPicker(eng, { toast = () => {} } = {}) {
     if (e.target.matches?.('[data-level]')) {
       setLevel(eng, e.target.checked);
       return toast(e.target.checked ? '🔊 Гучність колег вирівнюється автоматично' : 'Вирівнювання вимкнено: колеги звучать так, як їх передає мікрофон');
+    }
+    if (e.target.matches?.('[data-denoise]')) {
+      setDenoise(eng, e.target.checked);
+      return toast(e.target.checked ? '🧹 Фільтр шуму ввімкнено: фон між фразами притишується' : 'Фільтр шуму вимкнено');
     }
     if (e.target.name !== 'mic') return;
     st.pick = e.target.value;
