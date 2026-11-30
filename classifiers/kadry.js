@@ -522,8 +522,10 @@
       <div class="kd-sum-line"><b>${esc(trim(n.name, 60))}</b></div>
       <div class="kd-sum-kind">${esc(TYPE_WORD[n.type])} · ${esc(actLabel(n.type))}${
         liveStatus(t) ? " · " + esc(liveStatus(t)) : ""}</div>
-      ${pk.size ? `<div class="kd-sum-ok">трапляється у ${nf(pk.size)} ${
-        plural(pk.size, "пакеті", "пакетах", "пакетах")} ПМГ-2026</div>`
+      ${pk.size ? `<div class="kd-sum-ok">${nf(w.req.length)} ${
+        plural(w.req.length, "кадрова вимога", "кадрові вимоги", "кадрових вимог")} у ${nf(pk.size)} ${
+        plural(pk.size, "пакеті", "пакетах", "пакетах")} ПМГ-2026${
+        w.req.length > pk.size ? " — в одному пакеті буває кілька вимог" : ""}</div>`
       : '<div class="kd-sum-kind">жоден пакет ПМГ-2026 цього не вимагає</div>'}
       ${n.type === "dkhp" ? `<a class="kd-checklist kd-dkhp-sum" href="${esc(dkhpHref(n.id))}"
           data-dkhp="${esc(n.id)}">📖 Текст характеристики${n.page ? " · с. " + esc(n.page) + " Довідника" : ""}</a>` : ""}`;
@@ -779,7 +781,11 @@
       <details class="kd-sec" data-key="${key}"${open}>
         <summary>
           <span class="kd-sec-t">${esc(TITLES[key])}</span>
-          <span class="kd-sec-n">${nf(ids.length)}</span>
+          <span class="kd-sec-n">${nf(ids.length)}</span>${key === "req" && ids.length ? (() => {
+            const np = new Set(ids.map((id) => (N.get(id) || {}).package)).size;
+            return np < ids.length
+              ? `<span class="kd-sec-sub">у ${nf(np)} ${plural(np, "пакеті", "пакетах", "пакетах")}</span>` : "";
+          })() : ""}
           <span class="kd-sec-act">${esc(t.act_title || t.source || "")}${
             liveStatus(t) ? " · " + esc(liveStatus(t)) : ""}${actLinksHTML(t)}</span>
         </summary>

@@ -256,6 +256,7 @@
   font-size: .76rem; font-weight: 800; color: var(--accent-dark);
   background: var(--accent-soft); border-radius: 20px; padding: 1px 9px;
 }
+.kd-sec-sub { font-size: .78rem; color: var(--muted); }
 .kd-sec-act { flex: 1 1 100%; font-size: .76rem; color: var(--ink); opacity: .7; }
 
 .kd-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 5px; }
