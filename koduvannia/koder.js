@@ -178,9 +178,18 @@
     const x = { byCode: new Map(), byObs: new Map(), byPos: new Map(), flags: a.flags || {},
       letter: (a.basis || {}).letter || {}, pos: a.pos_names || {}, odk: a.odk_names || {},
       sv: new Map((a.services || []).map((s) => [s.key, s.name])),
-      flag: new Map((a.flag_catalogue || []).map((f) => [f.key, f.title])) };
+      flag: new Map((a.flag_catalogue || []).map((f) => [f.key, f.title])),
+      spec: a.spec || null, tariff: a.tariff || {}, groupOf: new Map() };
+    // класи пакета 9: назва класу з рядка додатка дослівно → група (algorithms/spec_p9.py)
+    for (const g of (x.spec || {}).groups || []) {
+      g.recs = [];
+      g._t = `${g.title} ${g.names.join(' ')} ${x.sv.get(g.sv) || ''}`;
+      for (const n of g.names) x.groupOf.set(g.sv + '|' + n, g);
+    }
     for (const r of a.records || []) {
       pushTo(x.byCode, r.code, r);
+      const g = x.groupOf.get(r.sv + '|' + r.class);
+      if (g) g.recs.push(r);
       for (const o of r.obs || []) if (RE_LOINC.test(o)) pushTo(x.byObs, o, r);
       for (const ps of r.pos || []) pushTo(x.byPos, ps, r);
     }
@@ -238,6 +247,8 @@
     }
     if ((m = text.match(/^пакет\s*№?\s*(\d{1,2})$/i))) return { kind: 'package', num: m[1] };
     if ((m = text.match(/^(?:ліки|мнн|реімбурсація|доступні ліки)\s*[:·]?\s*(.{2,60})$/i))) return { kind: 'drug', name: m[1].trim() };
+    // клас пакета 9: «клас ендоскопія урологічна» → коефіцієнт і вимоги специфікації до класу
+    if ((m = text.match(/^клас\s*[:·]?\s*(.{3,160})$/i))) return { kind: 'class9', name: m[1].trim() };
     if ((m = text.match(/^(?:посада|есоз|esoz)\s*[:·]?\s*(\S+)$/i))) {
       const c = PMG_SEARCH.code(m[1]);
       return ESOZM.has(c) ? { kind: 'esoz', code: c } : { kind: 'unknown', what: `Код ЕСОЗ ${m[1]}` };
@@ -842,7 +853,7 @@
       html += level('tariff', groups.length ? tariffRows(groups) +
         more('index.html?q=' + q, 'покроковий розрахунок і перевірки кодування — Кодування випадку')
         : '<p class="kr-none">Немає групи — немає суми.</p>', { src: 'постанова № 1808, пункти 34 і 38' });
-      return html;
+      return html + ivIn9(ivs);
     }
 
     // лише втручання
@@ -861,7 +872,15 @@
     html += level('service', serviceRows(groups, BY_ACHI[ivs[0]]), { src: 'Таблиця співставлення, таблиця 1' });
     html += level('tariff', groups.length ? tariffRows(groups) : '<p class="kr-none">Немає групи — немає суми.</p>',
       { src: 'постанова № 1808, пункти 34 і 38' });
-    return html;
+    return html + ivIn9(ivs);
+  }
+
+  /* Втручання, яке є ще й у переліку послуг пакета 9 (амбулаторно): сервіс, клас, хто надає.
+     Сім рівнів вище — про стаціонарний випадок; це окремий шлях того самого коду. */
+  function ivIn9(ivs) {
+    if (!ivs.length || !need('amb') || !LAZY.amb.data) return '';
+    const list = ivs.filter((c) => LAZY.amb.data.byCode.has(c)).slice(0, 3);
+    return list.map((c) => esozIn9(c, ivs.length > 1)).join('');
   }
 
   function codeList(codes, map, label) {
@@ -946,7 +965,7 @@
       <a href="../rozjasnennya/index.html?doc=${encodeURIComponent(m.d)}">${esc(title(m) || 'Документ № ' + m.d)}</a></span></div>`);
 
   /* Як послугу обліковують у пакеті 9 — рядки додатків чинного листа, без домислів. */
-  function esozIn9(code) {
+  function esozIn9(code, named) {
     const A = LAZY.amb.data;
     const recs = A ? A.byCode.get(code) || [] : [];
     if (!recs.length) return '';
@@ -955,7 +974,12 @@
     let html = '';
     for (const [sv, list] of bySv) {
       const cls = uniq(list.map((r) => r.class)), grp = uniq(list.map((r) => r.group));
-      html += `<p class="kr-fine"><b>${esc(A.sv.get(sv) || sv)}</b>${cls.length ? ' · клас: ' + esc(cls.slice(0, 8).join(', ')) + (cls.length > 8 ? '…' : '') : ''}${
+      // клас — кнопкою: за нею коефіцієнт і вимоги специфікації до класу
+      const clsHtml = cls.slice(0, 8).map((c) => {
+        const g = A.groupOf.get(sv + '|' + c);
+        return g ? chip(g.title, classQ(A, g), 'коефіцієнт і вимоги специфікації до класу') : esc(c);
+      }).join(' ');
+      html += `<p class="kr-fine"><b>${esc(A.sv.get(sv) || sv)}</b>${cls.length ? ' · клас: ' + clsHtml + (cls.length > 8 ? '…' : '') : ''}${
         grp.length && grp.length <= 4 ? ' · група: ' + esc(grp.join(', ')) : ''} · рядків у додатку: ${nf(list.length)}</p>`;
       if (sv === 'lab') {
         html += '<p class="kr-fine">Результат записують кодом спостереження LOINC:</p>' + fold(list.map((r) => {
@@ -987,8 +1011,108 @@
         if (fl) html += `<p class="kr-fine">${fl}</p>`;
       }
     }
-    return side('Пакет 9: як обліковується', letterSrc(A), html +
+    return side('Пакет 9: як обліковується' + (named ? ' ' + code : ''), letterSrc(A), html +
       more('../algorithms/ambulatory.html?q=' + encodeURIComponent(code), 'усі правила — Кодування амбулаторки'));
+  }
+
+  // ── клас пакета 9: коефіцієнт і те, що специфікація вимагає саме для нього ──
+  const classQ = (A, g) => `клас ${g.title} · ${A.sv.get(g.sv) || g.sv}`;
+  const wordsOf = (t) => PMG_SEARCH.text(String(t)).toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+
+  function classHits(A, name) {
+    const want = wordsOf(name);
+    const all = ((A.spec || {}).groups || []).filter((g) => {
+      const have = wordsOf(g._t);
+      return want.every((w) => have.some((h) => h.startsWith(w)));
+    });
+    // кнопка класу несе назву і сервіс («Гематологія» є і серед консультацій, і серед лабораторних класів)
+    const full = all.filter((g) => wordsOf(classQ(A, g)).slice(1).join(' ') === want.join(' '));
+    if (full.length) return full;
+    const exact = all.filter((g) => wordsOf(g.title).join(' ') === want.join(' '));
+    return exact.length ? exact : all;
+  }
+
+  const ruleHtml = (r, note) => `<div class="kr-rule"><p><b>${esc(r.label)}.</b> ${esc(r.head)}${note ? ' ' + tag(note) : ''}</p>${
+    r.items.length ? (r.items.length > 5 || r.items.some((i) => i.length > 400)
+      ? `<details class="kr-fold"><summary>Підпунктів: ${nf(r.items.length)}${r.cut ? ' (лише ті, де названо сервіс чи клас)' : ''}</summary><ul class="kr-why">${r.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></details>`
+      : `<ul class="kr-why">${r.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`) : ''}</div>`;
+
+  function classRules(A, g) {
+    const S = A.spec, svName = A.sv.get(g.sv) || g.sv;
+    const key = g.cls == null ? null : S.classes[g.cls].key;
+    const names = (keys) => keys.map((k) => '«' + (S.classes.find((c) => c.key === k) || { name: k }).name + '»').join(', ');
+    let html = '';
+    for (const sec of ['organization', 'specialists', 'equipment']) {
+      const rules = S.rules.filter((r) => r.sec === sec && !r.extra);
+      const own = rules.filter((r) => key && (r.classes.includes(key) || r.mentions.includes(key)));
+      const whole = rules.filter((r) => !own.includes(r) && r.sv.includes(g.sv) && !r.classes.length);
+      const others = rules.filter((r) => r.sv.includes(g.sv) && r.classes.length && !(key && r.classes.includes(key)));
+      html += own.map((r) => ruleHtml(r, 'клас названо')).join('') +
+        whole.map((r) => ruleHtml(r, r.sv.length > 1 ? '' : 'для всього сервісу')).join('');
+      if (sec === 'equipment' && !own.length && !whole.length) {
+        html += `<div class="kr-rule"><p><b>Обладнання.</b> ${tag('окремого переліку для класу немає', 'kr-warn')}
+          Серед вимог до переліку обладнання немає блоку ні для цього класу, ні для сервісу «${esc(svName)}» загалом.</p>${
+          others.map((r) => `<p class="kr-fine">Для сервісу «${esc(svName)}» обладнання названо лише для класів ${esc(names(r.classes))}:
+            «${esc(r.head)}»</p>`).join('')}</div>`;
+      }
+    }
+    const extra = S.rules.filter((r) => r.extra);
+    if (extra.length) {
+      html += `<details class="kr-fold"><summary>Додаткові вимоги специфікації — окремий блок, класів не називає: ${nf(extra.length)}</summary>
+        <p class="kr-fine">Ці вимоги специфікація подає під заголовками «Додаткові вимоги…»; до жодного класу вони не прив'язані.</p>${
+        extra.map((r) => `<div class="kr-rule"><p><b>${esc(r.extra)}.</b> ${esc(r.head)}</p>${
+          r.items.length ? `<ul class="kr-why">${r.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}</div>`).join('')}</details>`;
+    }
+    return html;
+  }
+
+  function renderClass9(p) {
+    const settled = need('amb');
+    const A = LAZY.amb.data;
+    if (!settled) return side('Клас пакета 9', '', '<p class="kr-fine">Завантажую класи пакета 9…</p>', true);
+    if (!A || !A.spec) return side('Клас пакета 9', '', '<p class="kr-err">Дані пакета 9 не завантажились. Оновіть сторінку.</p>', true);
+    const hits = classHits(A, p.name);
+    if (!hits.length) {
+      return `<p class="kr-none">Класу «${esc(p.name)}» серед класів пакета 9 немає. Класи є в чотирьох сервісах:
+        консультування та лікування, процедури, інструментальні й лабораторні дослідження.</p>` +
+        more('../algorithms/ambulatory.html', 'усі класи — Кодування амбулаторки');
+    }
+    if (hits.length > 1) {
+      return `<section class="kr-found"><h2>Класи пакета 9 <span class="kr-src">${nf(hits.length)}</span></h2>${
+        hits.slice(0, 40).map((g) => `<button type="button" class="kr-hit" data-q="${esc(classQ(A, g))}">
+          <span class="kr-c">${g.coef != null ? '× ' + kf(g.coef) : '—'}</span><span class="kr-t">${esc(g.title)}
+          <span class="kr-fine">· ${esc(A.sv.get(g.sv) || g.sv)} · кодів: ${nf(new Set(g.recs.map((r) => r.code)).size)}</span></span></button>`).join('')}</section>`;
+    }
+    const g = hits[0], S = A.spec, T = A.tariff, svName = A.sv.get(g.sv) || g.sv;
+    const c = g.cls == null ? null : S.classes[g.cls];
+    const rate = Number(T.rate) || 0;
+    const sum = (k) => `${nf(rate)} × ${kf(k)} = ${nf(Math.round(rate * k * 100) / 100, 2)} грн`;
+    const coef = g.coef != null
+      ? `<div class="kr-row"><span class="kr-c">× ${kf(g.coef)}</span><span class="kr-t">коефіцієнт класу · внесок однієї послуги в річний розрахунок глобальної ставки: ${sum(g.coef)}</span></div>`
+      : (g.options || []).length
+        ? g.options.map(([label, k]) => `<div class="kr-row"><span class="kr-c">× ${kf(k)}</span><span class="kr-t">${esc(label)} · ${sum(k)}</span></div>`).join('') +
+          (g.coef_note ? `<p class="kr-fine">${esc(g.coef_note)}</p>` : '')
+        : '<p class="kr-none">Коефіцієнта для цього класу в пункті 62 Порядку за назвою не знайдено.</p>';
+    let html = side('Клас пакета 9', c ? `специфікація пакета 9, пункт ${c.no}` : 'додаток 1 до листа НСЗУ',
+      `<div class="kr-row"><span class="kr-c">клас</span><span class="kr-t"><b>${esc(c ? c.name : g.title)}</b> ${tag('сервіс «' + svName + '»')}
+        ${c && c.text ? `<br>${esc(c.text)}` : ''}</span></div>
+      ${c && wordsOf(c.name).join(' ') !== wordsOf(g.title).join(' ') ? `<p class="kr-fine">У додатку до листа НСЗУ клас названо «${esc(g.title)}».</p>` : ''}
+      ${c ? '' : '<p class="kr-fine">У переліку класів специфікації такої назви немає: клас названо лише в додатку до листа НСЗУ.</p>'}
+      ${coef}
+      <p class="kr-fine">Це не ціна послуги: пакет 9 оплачується глобальною ставкою на місяць, а її база — обсяги ${esc(T.base_year || 'попереднього')} року.</p>
+      ${T.source ? more(T.source.href, 'пункт ' + T.source.point + ' Порядку') : ''}`, true);
+    html += side('Що специфікація вимагає для класу', S.source.title, classRules(A, g) +
+      more(S.source.href, 'специфікація пакета 9 — Навігатор пакетів'));
+    const seen = new Map();
+    g.recs.forEach((r) => { if (!seen.has(r.code)) seen.set(r.code, r); });
+    const pos = uniq([].concat(...g.recs.map((r) => r.pos || [])));
+    html += side('Коди класу', letterSrc(A),
+      `<p class="kr-fine">Кодів у класі: ${nf(seen.size)}. Заклад обліковує ті, які фактично надає.</p>` +
+      fold([...seen.values()].map((r) => `<div class="kr-row">${anyCode(r.code)}<span class="kr-t">${esc(r.name)} ${flagTags(A, r.flags)}</span></div>`), 12, 'кодів') +
+      (pos.length ? `<p class="kr-fine">Хто надає (посади ЕСОЗ): ${nf(pos.length)}</p><div class="kr-chips">${
+        pos.slice(0, 40).map((x) => chip(x, 'посада ' + x, A.pos[x] || (ESOZM.get(x) || {}).n)).join(' ')}</div>` : '') +
+      more('../algorithms/ambulatory.html?q=' + encodeURIComponent(g.names[0]), 'рядки класу — Кодування амбулаторки'));
+    return html;
   }
 
   function renderEsoz(p) {
@@ -1215,6 +1339,8 @@
         пишіть словами.</p>
       <p>Код послуги чи посади ЕСОЗ і лабораторний код LOINC теж можна: Кодер покаже, як послугу обліковують
         у пакеті 9, якими кодами спостережень записують результат і де про це писала НСЗУ.</p>
+      <p>Клас пакета 9 — «клас ендоскопія урологічна», «клас амбулаторна хірургія»: коефіцієнт класу, що специфікація
+        вимагає саме для нього (організація, спеціалісти, обладнання) і які коди до нього входять.</p>
       <p>Назва ліків — МНН чи торговельна («ліки Депакін», «метформін»): Кодер скаже, чи реімбурсується засіб
         за програмою «Доступні ліки», у якій групі й формі, і відкриє пункт 194 Порядку.</p>
       <p>Можна вставити й абзац або цілий текст листа: Кодер знайде в ньому всі коди й покаже, яких немає
@@ -1301,6 +1427,7 @@
     else if (p.kind === 'esoz') html = renderEsoz(p);
     else if (p.kind === 'loinc') html = renderLoinc(p);
     else if (p.kind === 'drug') html = renderDrug(p);
+    else if (p.kind === 'class9') html = renderClass9(p);
     else if (p.kind === 'text') {
       html = renderText(p);
       status = `Перевірено текст: кодів — ${nf(p.scan.items.length)}, з вадою — ${nf(p.scan.items.filter((x) => x.flags.length).length)}.`;

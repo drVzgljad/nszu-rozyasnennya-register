@@ -150,6 +150,9 @@
 .kr-exact { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .kr-why { margin: 6px 0 4px; padding-left: 18px; font-size: 13.5px; color: var(--kr-ink); }
 .kr-why li { margin: 3px 0; overflow-wrap: anywhere; }
+/* картка класу пакета 9: блок вимоги специфікації */
+.kr-rule { margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--kr-line, var(--line)); }
+.kr-rule > p { margin: 0 0 4px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 
 /* ── умови випадку (коефіцієнти пункту 38) ── */
 .kr-cond { margin-top: 10px; border: 1px solid var(--kr-line); border-radius: 10px; background: var(--kr-soft); padding: 2px 12px; }
