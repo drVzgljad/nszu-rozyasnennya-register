@@ -28,7 +28,7 @@
  *
  * Фільтр шуму (30.11.2026): понад шумозаглушення браузера (noiseSuppression, працює завжди) —
  * зріз гулу нижче 100 Гц і шумовий поріг на своєму мікрофоні: між фразами фон притишується.
- * Галочка у вікні «Мікрофон» (localStorage 'pmg-voice-denoise', за замовчуванням вимкнено).
+ * Галочка у вікні «Мікрофон» (localStorage 'pmg-voice-denoise', за замовчуванням увімкнено).
  * Колегам іде доріжка після фільтра (micOut()), v.mic лишається самим пристроєм.
  *
  * Модуль нічого не малює сам: стан віддає в onChange, а «хто говорить»
@@ -105,7 +105,7 @@ const KEEP_LS = 'pmg-voice-keepmic';
 const LEVEL_LS = 'pmg-voice-level';   // '0' — вирівнювання гучності колег вимкнено
 const LEVEL_TARGET = 0.09;            // рівень мовлення (RMS), до якого підтягуємо кожного
 const LEVEL_MIN = 0.5, LEVEL_MAX = 4;
-const DENOISE_LS = 'pmg-voice-denoise';   // '1' — фільтр шуму на своєму мікрофоні ввімкнено
+const DENOISE_LS = 'pmg-voice-denoise';   // '0' — фільтр шуму на своєму мікрофоні вимкнено
 
 /* Фільтр шуму (30.11.2026): шумовий поріг в AudioWorklet. Міряє гучність кожного блоку (2,7 мс),
    стежить за рівнем фону (швидко вниз, дуже повільно вгору) і пропускає звук на повну лише тоді,
@@ -179,7 +179,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     idleLeft: 0,           // скільки секунд до автоматичного вимкнення
     keepMic: lsGet(KEEP_LS) === '1',   // «не вимикати мікрофон автоматично»
     leveling: lsGet(LEVEL_LS) !== '0', // вирівнювати гучність колег
-    denoise: lsGet(DENOISE_LS) === '1', // фільтр шуму на своєму мікрофоні
+    denoise: lsGet(DENOISE_LS) !== '0', // фільтр шуму на своєму мікрофоні
     nf: null,                          // ланцюжок фільтра: { raw, src, hp, gate, track } — track іде колегам
     gateReady: null,                   // проміс завантаження модуля фільтра
     out: null,                         // спільний вихід підсилювачів (Web Audio)
@@ -806,7 +806,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
 
   function setDenoise(on) {
     v.denoise = !!on;
-    lsSet(DENOISE_LS, on ? '1' : '');
+    lsSet(DENOISE_LS, on ? '' : '0');
     if (on) unlock();
     if (v.mic) denoiseMic();
     emit();
@@ -1144,7 +1144,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
   // Галочку зняли/поставили в іншій вкладці (голосове вікно) — підхоплюємо
   window.addEventListener('storage', (e) => {
     if (e.key === DENOISE_LS) {
-      v.denoise = e.newValue === '1';
+      v.denoise = e.newValue !== '0';
       if (v.mic) denoiseMic();
       return emit();
     }
@@ -1348,7 +1348,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     /** Вирівнювання гучності колег (пам'ятає браузер; інші вкладки підхоплюють через 'storage'). */
     get leveling() { return v.leveling; },
     setLeveling,
-    /** Фільтр шуму на своєму мікрофоні (пам'ятає браузер; за замовчуванням вимкнено). */
+    /** Фільтр шуму на своєму мікрофоні (пам'ятає браузер; за замовчуванням увімкнено). */
     get denoise() { return v.denoise; },
     setDenoise,
     setKeepMic: (on) => { v.keepMic = !!on; lsSet(KEEP_LS, on ? '1' : ''); v.lastVoice = Date.now(); v.idleWarn = false; emit(); },

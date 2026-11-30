@@ -47,9 +47,9 @@
  *   окремому вікні (../voice/screen-win.js) — розгорнути, згорнути, на весь екран.
  */
 
-import { createVoice, netInfo } from '../zviazok/voice.js?v=20261130a';
+import { createVoice, netInfo } from '../zviazok/voice.js?v=20261130b';
 import { greetFor, playClip, CHIME } from '../zviazok/greet.js?v=20261117a';
-import { openMicPicker } from '../zviazok/mic-picker.js?v=20261130a';
+import { openMicPicker } from '../zviazok/mic-picker.js?v=20261130b';
 import { createMeeting } from '../zviazok/meeting.js?v=20261103a';
 import { createStage } from '../zviazok/stage.js?v=20261125b';
 import { createScreenWin } from '../voice/screen-win.js?v=20261125b';
@@ -163,6 +163,12 @@ export function initVoice(opts) {
   v.root.addEventListener('click', onClick);
   // Галочка «не вимикати мікрофон автоматично» (25.11.2026)
   v.root.addEventListener('change', (e) => {
+    // Галочка «фільтр шуму» (30.11.2026) — та сама, що у вікні «⚙ Мікрофон»
+    const d = e.target.closest?.('input[data-denoise]');
+    if (d) {
+      v.eng?.setDenoise(d.checked);
+      return v.toast(d.checked ? '🧹 Фільтр шуму ввімкнено: фон між фразами притишується' : 'Фільтр шуму вимкнено');
+    }
     const c = e.target.closest?.('input[data-keep]');
     if (!c || !v.eng) return;
     v.eng.setKeepMic(c.checked);
@@ -1360,6 +1366,7 @@ function render() {
     ? `<button type="button" class="spv-btn${s.muted ? '' : ' is-on'}" data-act="mic" aria-pressed="${!s.muted}"
          title="${s.muted ? 'Увімкнути мікрофон — вас почують' : 'Вимкнути мікрофон'}">${s.muted ? '🎙 Говорити' : '🎙 Мікрофон увімк.'}</button>
        ${!s.muted ? `<label class="spv-keep" title="Зазвичай після 5 хвилин тиші мікрофон вимикається сам (за 3 хвилини до того — попередження)"><input type="checkbox" data-keep${s.keepMic ? ' checked' : ''}> не вимикати сам</label>` : ''}
+       <label class="spv-keep" title="Притишує фон вашого мікрофона між фразами: вентилятор, гул, шурхіт. Колеги кажуть, що слова обриваються — зніміть"><input type="checkbox" data-denoise${s.denoise !== false ? ' checked' : ''}> фільтр шуму</label>
        <button type="button" class="spv-btn spv-icon${s.deaf ? ' is-off' : ''}" data-act="deaf" aria-pressed="${s.deaf}"
          title="${s.deaf ? 'Увімкнути звук' : 'Вимкнути звук (і мікрофон)'}">${s.deaf ? '🔕' : '🎧'}</button>
        <button type="button" class="spv-btn spv-icon${s.micSilent ? ' is-off' : ''}" data-act="micpick" title="Обрати мікрофон і перевірити, чи він вас чує">⚙</button>

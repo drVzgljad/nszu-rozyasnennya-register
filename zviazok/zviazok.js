@@ -31,10 +31,10 @@
  * ?mode=popup — плаваюче вікно.
  */
 
-import { createVoice, MANY, netInfo } from './voice.js?v=20261130a';
+import { createVoice, MANY, netInfo } from './voice.js?v=20261130b';
 // Голосове вікно (19.11.2026): голос живе там, щоб розмова не рвалась під час переходів порталом
 import { openVoiceWindow, voiceWin, onVoiceWin, sendVoiceCmd, focusVoiceWindow } from '../voice/link.js?v=20261125d';
-import { openMicPicker } from './mic-picker.js?v=20261130a';
+import { openMicPicker } from './mic-picker.js?v=20261130b';
 import { createMeeting } from './meeting.js?v=20261103a';
 import { createStage } from './stage.js?v=20261125b';
 import { QUICK, buildPicker, emojiOnly } from './emoji.js?v=20261103a';
@@ -577,6 +577,7 @@ function ctlHtml() {
     <button type="button" class="zv-btn zv-vbtn${vs.muted ? '' : ' is-on'}" data-act="mic" aria-pressed="${!vs.muted}" title="${vs.muted ? 'Увімкнути мікрофон' : 'Вимкнути мікрофон — вас не чутимуть'}">${vs.muted ? '🔇' : '🎙'}<span>${vs.muted ? 'Мікрофон вимк.' : 'Мікрофон'}</span></button>
     <button type="button" class="zv-btn zv-vbtn${vs.deaf ? ' is-off' : ''}" data-act="deaf" aria-pressed="${vs.deaf}" title="${vs.deaf ? 'Увімкнути звук' : 'Вимкнути звук (і мікрофон)'}">${vs.deaf ? '🔕' : '🎧'}<span>${vs.deaf ? 'Звук вимк.' : 'Звук'}</span></button>
     <button type="button" class="zv-btn zv-vbtn${vs.micSilent ? ' is-off' : ''}" data-act="micpick" title="Обрати мікрофон і перевірити, чи він вас чує">⚙<span>Пристрій</span></button>
+    <label class="zv-denoise" title="Притишує фон вашого мікрофона між фразами: вентилятор, гул, шурхіт"><input type="checkbox" data-denoise${vs.denoise !== false ? ' checked' : ''}> фільтр шуму</label>
     ${meetBtn(vs)}
     ${vs.canShare ? `<button type="button" class="zv-btn zv-vbtn${vs.sharing ? ' is-on' : ''}" data-act="screen" aria-pressed="${!!vs.sharing}" title="${vs.sharing ? 'Зупинити показ екрана' : 'Показати колегам свій екран або вікно'}">🖥<span>${vs.sharing ? 'Показую' : 'Екран'}</span></button>` : ''}
   </div>`;
@@ -957,6 +958,15 @@ function wire() {
 
   $('zvStrip').addEventListener('click', (e) => voiceAct(e.target.closest('[data-act]')?.dataset.act));
   $('zvVoiceBox').addEventListener('click', (e) => voiceAct(e.target.closest('[data-act]')?.dataset.act));
+  // Галочка «фільтр шуму» (30.11.2026) — та сама, що у вікні «⚙ Пристрій»
+  const onDenoise = (e) => {
+    const d = e.target.closest?.('input[data-denoise]');
+    if (!d) return;
+    S.voice?.setDenoise?.(d.checked);
+    toast(d.checked ? '🧹 Фільтр шуму ввімкнено: фон між фразами притишується' : 'Фільтр шуму вимкнено');
+  };
+  $('zvStrip').addEventListener('change', onDenoise);
+  $('zvVoiceBox').addEventListener('change', onDenoise);
 
   $('zvPins').addEventListener('click', (e) => {
     const g = e.target.closest('[data-goto]');

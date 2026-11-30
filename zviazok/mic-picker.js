@@ -64,11 +64,11 @@ function setLevel(eng, on) {
 const DENOISE_LS = 'pmg-voice-denoise';
 const denoiseOn = (eng) => {
   if (typeof eng?.denoise === 'boolean') return eng.denoise;
-  try { return localStorage.getItem(DENOISE_LS) === '1'; } catch (_) { return false; }
+  try { return localStorage.getItem(DENOISE_LS) !== '0'; } catch (_) { return true; }
 };
 function setDenoise(eng, on) {
   if (eng?.setDenoise) return eng.setDenoise(on);
-  try { on ? localStorage.setItem(DENOISE_LS, '1') : localStorage.removeItem(DENOISE_LS); } catch (_) { /* приватне вікно */ }
+  try { on ? localStorage.removeItem(DENOISE_LS) : localStorage.setItem(DENOISE_LS, '0'); } catch (_) { /* приватне вікно */ }
 }
 
 export async function openMicPicker(eng, { toast = () => {} } = {}) {
