@@ -859,6 +859,31 @@
     // лише втручання
     const groups = roots([].concat(...ivs.map((c) => ivGroupsIn(c, []))));
     const odk = [...new Set([].concat(...groups.map(groupOdk)))];
+    /* Код із переліку пакета 9 (кольпоскопія, біопсія, ендоскопія): людина питає, де і як його обліковують
+       амбулаторно. Сім рівнів стаціонарного випадку без діагнозу дають тут гіпотетичну групу й суму, яких
+       ніхто не отримає, — тому спершу пряма відповідь, а ланцюжок згорнуто (30.11.2026). */
+    const ambReady = need('amb');
+    const in9 = ambReady && LAZY.amb.data ? ivs.filter((c) => LAZY.amb.data.byCode.has(c)).slice(0, 3) : [];
+    if (!ambReady || in9.length) {
+      const head = level('iv', ivs.map(ivLine).join('') + `<div id="krNotes" class="kr-notes"></div>` +
+        more('../classifiers/nk026.html?code=' + encodeURIComponent(ivs[0]), 'паспорт коду в НК 026'),
+        { entry: true, src: 'НК 026:2021' });
+      if (!ambReady) return head + '<p class="kr-fine">Перевіряю, чи є код у переліку пакета 9…</p>';
+      const chain = level('odk', odk.length ? `<p class="kr-fine">Втручання працює в цих ОДК:</p>` + odkBlock(odk)
+          : '<p class="kr-none">Втручання не належить до жодної ОДК.</p>', { src: 'Таблиця співставлення' }) +
+        level('drg', groups.length ? drgRows(groups) : '<p class="kr-none">Втручання не веде до груп з вагою в постанові.</p>',
+          { src: 'постанова № 1808, додатки 1 і 2' }) +
+        level('service', serviceRows(groups, BY_ACHI[ivs[0]]), { src: 'Таблиця співставлення, таблиця 1' }) +
+        level('tariff', groups.length ? tariffRows(groups) : '<p class="kr-none">Немає групи — немає суми.</p>',
+          { src: 'постанова № 1808, пункти 34 і 38' });
+      const inpatient = groups.length
+        ? `можливі групи — ${groups.slice(0, 4).map((g) => g.root).join(', ')}${groups.length > 4 ? '…' : ''}; яка саме і скільки — залежить від діагнозу`
+        : 'груп із вагою в постанові це втручання не дає';
+      return head + in9.map((c) => esozIn9(c, ivs.length > 1, true)).join('') +
+        `<details class="kr-fold kr-inpatient"><summary>У стаціонарі: ${esc(inpatient)}</summary>
+          <p class="kr-fine">Нижче — шлях коду в стаціонарному випадку. Діагноз не вказано, тому група й сума умовні:
+            допишіть код діагнозу через пробіл, щоб порахувати випадок.</p>${chain}</details>`;
+    }
     html += level('dx', '<p class="kr-none">Діагноз не вказано. Допишіть код НК 025 — ланцюжок звузиться до його ОДК.</p>', { empty: true, src: 'НК 025:2021' });
     html += level('odk', odk.length ? `<p class="kr-fine">Втручання працює в цих ОДК:</p>` + odkBlock(odk)
       : '<p class="kr-none">Втручання не належить до жодної ОДК.</p>', { src: 'Таблиця співставлення' });
@@ -965,7 +990,7 @@
       <a href="../rozjasnennya/index.html?doc=${encodeURIComponent(m.d)}">${esc(title(m) || 'Документ № ' + m.d)}</a></span></div>`);
 
   /* Як послугу обліковують у пакеті 9 — рядки додатків чинного листа, без домислів. */
-  function esozIn9(code, named) {
+  function esozIn9(code, named, full) {
     const A = LAZY.amb.data;
     const recs = A ? A.byCode.get(code) || [] : [];
     if (!recs.length) return '';
@@ -977,8 +1002,8 @@
       // клас — кнопкою: за нею коефіцієнт і вимоги специфікації до класу
       const clsHtml = cls.slice(0, 8).map((c) => {
         const g = A.groupOf.get(sv + '|' + c);
-        return g ? chip(g.title, classQ(A, g), 'коефіцієнт і вимоги специфікації до класу') : esc(c);
-      }).join(' ');
+        return g && !full ? chip(g.title, classQ(A, g), 'коефіцієнт і вимоги специфікації до класу') : esc(g ? g.title : c);
+      }).join(', ');
       html += `<p class="kr-fine"><b>${esc(A.sv.get(sv) || sv)}</b>${cls.length ? ' · клас: ' + clsHtml + (cls.length > 8 ? '…' : '') : ''}${
         grp.length && grp.length <= 4 ? ' · група: ' + esc(grp.join(', ')) : ''} · рядків у додатку: ${nf(list.length)}</p>`;
       if (sv === 'lab') {
@@ -1009,9 +1034,16 @@
         const fl = flagTags(A, [].concat(...list.map((r) => r.flags || []))
           .filter((f, i, all) => all.findIndex((g) => g.key === f.key && g.detail === f.detail) === i));
         if (fl) html += `<p class="kr-fine">${fl}</p>`;
+        // відповідь на місці: коефіцієнт класу і що специфікація вимагає для нього
+        if (full && A.spec) {
+          for (const g of uniq(cls.map((c) => A.groupOf.get(sv + '|' + c))).slice(0, 2)) {
+            html += classCoef(A, g) + `<details class="kr-fold"><summary>Що специфікація вимагає для класу «${esc(g.title)}»</summary>${
+              classRules(A, g)}${more(A.spec.source.href, 'специфікація пакета 9 — Навігатор пакетів')}</details>`;
+          }
+        }
       }
     }
-    return side('Пакет 9: як обліковується' + (named ? ' ' + code : ''), letterSrc(A), html +
+    return side((full ? 'Амбулаторно — пакет 9' : 'Пакет 9: як обліковується') + (named ? ' · ' + code : ''), letterSrc(A), html +
       more('../algorithms/ambulatory.html?q=' + encodeURIComponent(code), 'усі правила — Кодування амбулаторки'));
   }
 
@@ -1036,6 +1068,17 @@
     r.items.length ? (r.items.length > 5 || r.items.some((i) => i.length > 400)
       ? `<details class="kr-fold"><summary>Підпунктів: ${nf(r.items.length)}${r.cut ? ' (лише ті, де названо сервіс чи клас)' : ''}</summary><ul class="kr-why">${r.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></details>`
       : `<ul class="kr-why">${r.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`) : ''}</div>`;
+
+  function classCoef(A, g) {
+    const rate = Number(A.tariff.rate) || 0;
+    const sum = (k) => `${nf(rate)} × ${kf(k)} = ${nf(Math.round(rate * k * 100) / 100, 2)} грн`;
+    return g.coef != null
+      ? `<div class="kr-row"><span class="kr-c">× ${kf(g.coef)}</span><span class="kr-t">коефіцієнт класу · внесок однієї послуги в річний розрахунок глобальної ставки: ${sum(g.coef)}</span></div>`
+      : (g.options || []).length
+        ? g.options.map(([label, k]) => `<div class="kr-row"><span class="kr-c">× ${kf(k)}</span><span class="kr-t">${esc(label)} · ${sum(k)}</span></div>`).join('') +
+          (g.coef_note ? `<p class="kr-fine">${esc(g.coef_note)}</p>` : '')
+        : '<p class="kr-none">Коефіцієнта для цього класу в пункті 62 Порядку за назвою не знайдено.</p>';
+  }
 
   function classRules(A, g) {
     const S = A.spec, svName = A.sv.get(g.sv) || g.sv;
@@ -1085,14 +1128,7 @@
     }
     const g = hits[0], S = A.spec, T = A.tariff, svName = A.sv.get(g.sv) || g.sv;
     const c = g.cls == null ? null : S.classes[g.cls];
-    const rate = Number(T.rate) || 0;
-    const sum = (k) => `${nf(rate)} × ${kf(k)} = ${nf(Math.round(rate * k * 100) / 100, 2)} грн`;
-    const coef = g.coef != null
-      ? `<div class="kr-row"><span class="kr-c">× ${kf(g.coef)}</span><span class="kr-t">коефіцієнт класу · внесок однієї послуги в річний розрахунок глобальної ставки: ${sum(g.coef)}</span></div>`
-      : (g.options || []).length
-        ? g.options.map(([label, k]) => `<div class="kr-row"><span class="kr-c">× ${kf(k)}</span><span class="kr-t">${esc(label)} · ${sum(k)}</span></div>`).join('') +
-          (g.coef_note ? `<p class="kr-fine">${esc(g.coef_note)}</p>` : '')
-        : '<p class="kr-none">Коефіцієнта для цього класу в пункті 62 Порядку за назвою не знайдено.</p>';
+    const coef = classCoef(A, g);
     let html = side('Клас пакета 9', c ? `специфікація пакета 9, пункт ${c.no}` : 'додаток 1 до листа НСЗУ',
       `<div class="kr-row"><span class="kr-c">клас</span><span class="kr-t"><b>${esc(c ? c.name : g.title)}</b> ${tag('сервіс «' + svName + '»')}
         ${c && c.text ? `<br>${esc(c.text)}` : ''}</span></div>

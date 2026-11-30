@@ -179,3 +179,7 @@
   background: var(--warning-bg, #fff8e1); border-left: 3px solid var(--warning-border, #f0b429); border-radius: 6px; }
 .kr-tip code { font-size: 13px; padding: 0 4px; border-radius: 4px; background: rgba(127,127,127,.15); }
 .kr-textmode .kr-tip { display: none; }
+
+/* стаціонарний шлях коду, згорнутий під відповіддю про пакет 9 */
+.kr-inpatient { margin-top: 14px; }
+.kr-inpatient > summary { font-size: 14.5px; font-weight: 600; }

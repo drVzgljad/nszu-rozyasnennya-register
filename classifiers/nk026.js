@@ -646,10 +646,15 @@
       ["📄", "Роз'яснення НСЗУ", `../rozjasnennya.html?q=${code}`],
       ["🩺", "Хвороби НК 025", `index.html`],
     ];
+    // Один головний перехід: Кодер відповідає, де і як код обліковують (пакет, клас, група, сума).
+    // Решта розділів — згорнуто: шість рівноправних кнопок змушували стрибати між вікнами (30.11.2026).
     return `<div class="reader-block">
-      <h3>Переходи до пов'язаних розділів</h3>
-      <div class="link-grid">${items.map(([i, t, h]) =>
-        `<a class="xlink" href="${h}"><span class="xico">${i}</span>${t}</a>`).join("")}</div>
+      <h3>Де і як оплачується цей код</h3>
+      <div class="link-grid"><a class="xlink" href="../koduvannia/koder.html?q=${code}"><span class="xico">🧩</span>Відкрити в Кодері</a></div>
+      <details class="more-links" style="margin-top:10px"><summary style="cursor:pointer;font-size:.84rem;color:var(--accent-dark);padding:6px 0">Інші розділи, де згадано код</summary>
+        <div class="link-grid">${items.map(([i, t, h]) =>
+          `<a class="xlink" href="${h}"><span class="xico">${i}</span>${t}</a>`).join("")}</div>
+      </details>
     </div>`;
   }
 
