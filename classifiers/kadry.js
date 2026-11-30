@@ -654,8 +654,8 @@
   function critNoteHTML(w) {
     if (!w.critical.length) return "";
     return `
-      <div class="kd-note">
-        <div class="kd-note-h">Чому «критична» — і що буде за невідповідність</div>
+      <details class="kd-note">
+        <summary class="kd-note-h">Чому «критична» — і що буде за невідповідність</summary>
         <div class="kd-note-body">
 
         <p><b>Що це.</b> Рівень вимоги встановлює НСЗУ в умовах закупівлі; у
@@ -690,7 +690,7 @@
         </div>
         <p class="kd-note-src">Постанова КМУ від 25.04.2018 № 410, Порядок
         укладення, зміни та припинення договору — редакція від 08.05.2026.</p>
-      </div>`;
+      </details>`;
   }
 
   function figureHTML(w) {
@@ -875,6 +875,16 @@
     if (!anchor || anchor.kind === "pkg" || w.anchorKey === "req") return keys;
     const dk = new Set(w.dkhp);
     w.post.concat(w.dkhp).forEach((id) => keys.add(hitKey((N.get(id) || {}).name)));
+    // Та сама посада під іншою назвою: ДКХП-78 і специфікації кажуть
+    // «лікар-невропатолог», Перелік № 1065 — «лікар-невролог». Назви ДКХП,
+    // у яких серед syn є посада кадру, теж підсвічуємо.
+    const posts = new Set(w.post.map((id) => hitKey((N.get(id) || {}).name)));
+    if (posts.size) G.nodes.forEach((n) => {
+      if (n.type === "dkhp" && (n.syn || []).some((x) => posts.has(hitKey(x)))) {
+        keys.add(hitKey(n.name));
+        w.synNames = (w.synNames || []).concat(n.name);
+      }
+    });
     w.req.forEach((r) => out(r, "req_dkhp").forEach((e) => {
       if (dk.has(e.to) && e.alt) keys.add(hitKey(e.alt));
     }));
@@ -894,6 +904,7 @@
     const cand = new Set((r.alts || []).map((a) => String(a).trim()).filter(Boolean));
     // назви з кадру — на випадок, коли формулювання вимоги в alts немає
     current.post.concat(current.dkhp).forEach((id) => cand.add((N.get(id) || {}).name || ""));
+    (current.synNames || []).forEach((x) => cand.add(x));
     out(reqId, "req_dkhp").forEach((e) => e.alt && cand.add(e.alt));
     const taken = [], hits = [];
     [...cand].filter((c) => c.length > 2)
@@ -903,8 +914,15 @@
         for (let i = s.indexOf(t); i >= 0; i = s.indexOf(t, i + 1)) {
           const j = i + t.length;
           if (LETTER.test(s[i - 1] || "") || LETTER.test(s[j] || "")) continue;
-          if (taken.some(([a, b]) => i < b && j > a)) continue;
-          taken.push([i, j]);
+          // Усередині довшого непідсвіченого формулювання короткому збігу місця
+          // немає («лікар-терапевт» у «лікар-терапевт підлітковий»), — крім
+          // шматка, відділеного комою: у специфікаціях бувають склеєні
+          // «лікар-нарколог дільничний, лікар-невропатолог» і
+          // «Лікар-невропатолог, який має відповідну підготовку…».
+          const comma = ([a, b, m]) => !m && (i === a || s.slice(i - 2, i) === ", ") &&
+            (j === b || s[j] === ",");
+          if (taken.some((sp) => i < sp[1] && j > sp[0] && !(mark && comma(sp)))) continue;
+          taken.push([i, j, mark]);
           if (mark) hits.push([i, j]);
         }
       });

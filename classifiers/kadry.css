@@ -222,7 +222,11 @@
 @media (min-width: 1001px) {
   .kd-note { min-width: 940px; }
 }
-.kd-note-h { font-weight: 800; margin-bottom: 10px; color: var(--warning-text); }
+.kd-note-h { font-weight: 800; color: var(--warning-text); cursor: pointer; list-style: none; }
+.kd-note-h::-webkit-details-marker { display: none; }
+.kd-note-h::before { content: "▸ "; display: inline-block; transition: transform .12s ease; }
+.kd-note[open] > .kd-note-h { margin-bottom: 10px; }
+.kd-note[open] > .kd-note-h::before { transform: rotate(90deg); }
 .kd-note-body {
   /* min(21rem, 100%): на телефоні колонка не ширша за саму примітку — інакше схема їздила вбік */
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
