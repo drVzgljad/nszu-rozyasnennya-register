@@ -11,7 +11,7 @@
   <title>НавігаторПМГ26 | Кадри</title>
   <link rel="stylesheet" href="../styles.css?v=20260808b">
   <link rel="stylesheet" href="classifiers.css?v=20261112a">
-  <link rel="stylesheet" href="kadry.css?v=20261130a">
+  <link rel="stylesheet" href="kadry.css?v=20261130c">
   <link rel="stylesheet" href="../auth-v2.css?v=20261119a">
   <script type="module" src="../auth-v2.js?v=20261130a"></script>
 </head>
@@ -48,10 +48,12 @@
     <div class="kd-picker">
       <div class="kd-field kd-search">
         <label for="kdSearch">Спеціальність, посада, характеристика або код</label>
-        <input id="kdSearch" type="search" autocomplete="off" role="combobox"
-               aria-expanded="false" aria-controls="kdSuggest"
-               placeholder="Напр.: Кардіологія · Лікар-анестезіолог · медсестра · P37 · пакет 3">
-        <ul class="kd-suggest" id="kdSuggest" role="listbox" hidden></ul>
+        <div class="kd-input">
+          <input id="kdSearch" type="search" autocomplete="off" role="combobox"
+                 aria-expanded="false" aria-controls="kdSuggest"
+                 placeholder="Напр.: Кардіологія · Лікар-анестезіолог · медсестра · P37 · пакет 3">
+          <ul class="kd-suggest" id="kdSuggest" role="listbox" hidden></ul>
+        </div>
         <div class="kd-examples">
           <span>Приклади:</span>
           <button type="button" class="kd-ex" data-kdq="Лікар-кардіолог">посада</button>
