@@ -1623,6 +1623,7 @@ button.sp-rev-mini.is-todo:hover, button.sp-rev-mini.is-todo:focus-visible { out
 .sp-doc-about { font-weight: 400; font-size: 12px; }
 .sp-doc-x { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
 .sp-doc-x:hover { color: var(--ink); border-color: var(--muted); }
+.sp-doc-proj { font: inherit; font-size: 12px; width: 11em; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .sp-doc .sp-lr { margin-top: 8px; }
 .sp-lr-dl { display: inline-flex; align-items: center; gap: 4px; }
 .sp-lr-line { margin-top: 6px; font-size: 12px; color: var(--sp-wait-ink); background: var(--sp-wait-bg); padding: 4px 8px; border-radius: 8px; overflow-wrap: anywhere; }

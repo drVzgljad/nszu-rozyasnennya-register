@@ -2903,7 +2903,8 @@ function renderDocs(c) {
           <input data-lr-no placeholder="вих. №" aria-label="Вих. № документа">
           <input type="date" data-lr-date value="${esc(r.sign.ok || todayISO())}" aria-label="Дата документа">
           <button type="button" class="sp-btn sp-btn-primary" data-lr-send>📤 Надіслано</button></div>`,
-        `<button type="button" class="sp-doc-x" data-lr-cancel title="Проєкт не потрібен — зняти" aria-label="Зняти проєкт">✕ зняти</button>`);
+        `<input class="sp-doc-proj" data-lr-proj value="${esc(proj || '')}" placeholder="№ проєкту Н(СЛ)-…" aria-label="№ проєкту в АСКОД" title="№ проєкту в АСКОД — можна вписати будь-коли">
+        <button type="button" class="sp-doc-x" data-lr-cancel title="Проєкт не потрібен — зняти" aria-label="Зняти проєкт">✕ зняти</button>`);
     }),
     ...ims.map((e) => {
       const draft = isDraftEv(e);
@@ -3024,6 +3025,16 @@ async function onDocClick(e) {
 }
 
 async function onDocSigner(e) {
+  if (e.target.closest('[data-lr-proj]')) {     // ➕ № проєкту АСКОД додаткового проєкту — вписують, коли заведуть
+    const d = docOf(e.target);
+    if (!d || d.type !== 'ev') return;
+    const no = e.target.value.trim() || null;
+    if (no === (d.doc.meta?.project_no || null)) return;
+    if (no && !d.r.exec) d.r.exec = todayISO();   // проєкт заведено в АСКОД — виконавець свою частину зробив
+    await updateEvent(state.openId, d.doc.id, { meta: { ...(d.doc.meta || {}), project_no: no, route: d.r } });
+    await addEvent(state.openId, { kind: 'system', body: `🧭 ${reply2Title(d.doc)} → ${d.to}: ${no ? '№ проєкту ' + no : '№ проєкту знято'}` });
+    return;
+  }
   if (!e.target.closest('[data-lr-signer]')) return;
   const d = docOf(e.target);
   if (!d) return;
