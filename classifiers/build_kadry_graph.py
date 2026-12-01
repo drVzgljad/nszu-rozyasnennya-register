@@ -15,9 +15,9 @@
 
 ЩО ЧИТАЄ (нічого не парсить наново, крім специфікацій пакетів)
 --------------------------------------------------------------
-  data/spec/spec_index.json, spec_cards.json, spec_pkg.json, spec_meta.json
+  _build/spec/spec_index.json, spec_cards.json, spec_pkg.json, spec_meta.json
       ← build_specialnosti.py: Додаток 7, Перелік МОЗ № 1065, місток між ними
-  data/posady/posady_index.json, posady_cards.json, posady_codes.json
+  _build/posady/posady_index.json, posady_cards.json, posady_codes.json
       ← build_posady.py: ДКХП-78, коди посад НСЗУ 2026
   ../pakety/data/packages_2026.json через pkg_staff.load_requirements
       ← блок «Спеціалісти» специфікацій; ЄДИНИЙ парсер цього блоку, і саме
@@ -91,11 +91,13 @@ import build_posady as BP             # тільки нормалізація н
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE = Path(__file__).resolve().parent
-SPEC_DIR = BASE / "data" / "spec"
-POSADY_DIR = BASE / "data" / "posady"
+SPEC_DIR = BASE / "_build" / "spec"
+POSADY_DIR = BASE / "_build" / "posady"
 ATEST_DIR = BASE / "data" / "atest"
 OUT_DIR = BASE / "data" / "kadry"
-PKG_JSON = BASE.parent / "pakety" / "data" / "packages_2026.json"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # корінь сайту: pmg_year.py
+from pmg_year import path as year_path, rel as year_rel  # noqa: E402
+PKG_JSON = year_path("packages")
 
 # Контрольні числа кадрового контуру на 10.08.2026. Це не константи коду, а
 # знімок джерел: якщо котресь із них оновилося, числа МАЮТЬ розійтися, і тоді
@@ -103,9 +105,13 @@ PKG_JSON = BASE.parent / "pakety" / "data" / "packages_2026.json"
 EXPECTED = {
     "spec": 172,
     "spec_sections": {"likar": 122, "fahivec": 26, "profesional": 22, "farm": 2},
-    "post": 301,
-    "post_base": 238,
-    "post_profile": 63,
+    # 13.11.2026 — наказ МОЗ від 16.10.2026 № 1603 (z1450-26): з Переліку
+    # виключено 9 судово-медичних посад розділу 1 (підпункт 6 пункту 4 розділу I
+    # глави 1 і пункт 6 розділу III) і рядок 13 пункту 1 глави 2 (одонтологічні
+    # експертизи): 301 → 291, 238 → 229, 63 → 62.
+    "post": 291,
+    "post_base": 229,
+    "post_profile": 62,
     "dkhp": 255,
     "code": 286,
     "pkgreq": 356,
@@ -123,14 +129,20 @@ EXPECTED = {
     # і промислово-фармацевтичні спеціальності: атестуються, але медичною
     # практикою не ліцензуються; список у gaps.atest_without_spec.
     "atest": 243,
-    "atest_no_post": 0,
+    # 10 — судово-медичні спеціальності Номенклатури № 650, посади яких наказ
+    # № 1603 прибрав із Переліку № 1065; № 650 їх досі містить. Розрив між
+    # актами МОЗ, не вада зіставлення (до 13.11.2026 тут був 0).
+    "atest_no_post": 10,
     "atest_no_spec": 20,
-    "posts_with_atest": 270,
+    "posts_with_atest": 260,
     "posts_atest_excluded": 9,
 }
 
-# Перейменування наказу МОЗ від 10.04.2019 № 805, де характеристика ДКХП
-# лишилася під СТАРОЮ назвою, а Перелік № 1065 знає лише нову. Це пошукові
+# Посади, які ДКХП-78 (і коди НСЗУ) називають СТАРОЮ назвою, а Перелік № 1065
+# — лише новою. Наказ № 805 цього НЕ перейменовував (звірено з текстом на
+# кадровій полиці 30.11.2026: № 805 міняє лише «сестра медична», «санітарка»,
+# «сестра-господиня», «акушерка»); назва «лікар-невролог» з'являється в
+# Переліку № 1065, ДКХП її не знає. Ім'я RENAMED_805 лишилося історичним. Це пошукові
 # синоніми і підказка паспорта, НЕ зіставлення: офіційної рівності назв у
 # актах немає, тому ребра post_dkhp для них свідомо не будується (місток
 # рахується лише там, де назви сходяться нормалізацією або словником
@@ -154,7 +166,7 @@ NODE_TYPES = {
         "status": "чинний" if date.today() >= date(2026, 9, 1) else "набирає чинності",
         "valid_from": "2026-09-01",
         "published": "Урядовий кур'єр, 01.07.2026, № 137",
-        "built_by": "build_specialnosti.py → data/spec/",
+        "built_by": "build_specialnosti.py",
     },
     "post": {
         "label": "посада",
@@ -163,11 +175,11 @@ NODE_TYPES = {
         "act_title": "наказ МОЗ від 05.07.2025 № 1065",
         "status": "чинний",
         "registered": "Мін'юст, 23.07.2025, № 1109/44515",
-        "revision": "26.06.2026 (наказ МОЗ від 14.05.2026 № 618)",
+        "revision": "13.11.2026 (наказ МОЗ від 16.10.2026 № 1603)",
         "valid_from": None,
         "note": "дати набрання чинності немає в наших джерелах — у sources.json "
                 "зафіксовано лише реєстрацію і чинну редакцію",
-        "built_by": "build_specialnosti.py → data/spec/",
+        "built_by": "build_specialnosti.py",
     },
     "dkhp": {
         "label": "кваліфікаційна характеристика",
@@ -178,7 +190,7 @@ NODE_TYPES = {
         "status": "чинний",
         "revision": "24.02.2025 (наказ МОЗ від 24.02.2025 № 307)",
         "valid_from": None,
-        "built_by": "build_posady.py → data/posady/",
+        "built_by": "build_posady.py",
     },
     "code": {
         "label": "код посади НСЗУ",
@@ -187,7 +199,7 @@ NODE_TYPES = {
         "act": None,
         "status": "договірний довідник, не нормативний акт",
         "valid_from": None,
-        "built_by": "build_posady.py → data/posady/posady_codes.json",
+        "built_by": "build_posady.py",
     },
     "pkgreq": {
         "label": "кадрова вимога пакета",
@@ -196,7 +208,7 @@ NODE_TYPES = {
         "act_title": "постанова КМУ від 31.12.2025 № 1808",
         "status": "чинний",
         "valid_from": "2026-01-01",
-        "built_by": "pkg_staff.load_requirements(pakety/data/packages_2026.json)",
+        "built_by": f"pkg_staff.load_requirements({year_rel('packages')})",
     },
     "atest": {
         "label": "атестаційна спеціальність / профіль",
@@ -505,6 +517,11 @@ def edges_atest(atest_nodes, posts, spec_cards):
             ["Сестра медична (брат медичний) неврологічного / інсультного відділення"],
         "Фельдшер фельдшерсько-акушерського пункту, амбулаторії":
             ["Фельдшер фельдшерсько-акушерського пункту / фельдшерського пункту / амбулаторії"],
+        # Наказ № 1603 (з 13.11.2026) прибрав із Переліку № 1065 «(бюро
+        # судово-медичної експертизи)», а Номенклатура № 650 назву ще не змінила.
+        "Трансплант-координатор, трансплант-координатор патолого-анатомічного бюро "
+        "(бюро судово-медичної експертизи)":
+            ["Трансплант-координатор, трансплант-координатор патолого-анатомічного бюро"],
     }
     atest_to_perelik = {BP.canon(k): v for k, v in RAW_ALIASES.items()}
 
@@ -905,7 +922,7 @@ def main():
 
     reqs = pkg_staff.load_requirements(PKG_JSON)
     if not reqs:
-        sys.exit("Не знайдено packages_2026.json або в ньому немає блоку «Спеціалісти»")
+        sys.exit(f"Не знайдено {PKG_JSON.name} або в ньому немає блоку «Спеціалісти»")
 
     atest_specs = load(ATEST_DIR / "atest_specs.json")
     atest_profiles = load(ATEST_DIR / "atest_profiles.json")
@@ -1112,7 +1129,7 @@ def main():
     defects = list(spec_meta.get("source_defects") or [])
     if alt_conflicts:
         defects.append({
-            "source": "data/posady/posady_cards.json",
+            "source": "зіставлення вимог пакетів із ДКХП-78",
             "issue": "та сама назва посади у вимогах отримала різні рівні збігу "
                      "з ДКХП — на ребрі лишено сильніший",
             "items": [f"{n}: {a} / {b}" for n, a, b in alt_conflicts],
@@ -1218,6 +1235,19 @@ def main():
             for k, v in posady_cards.items()}
     tpath = write("text_dkhp.json", text)
 
+    # Посилання з тексту вимог пакета на паспорт посади (читає spec-links.js на
+    # сторінках пакетів і паспорта пакета). Координати назв рахує build_posady.py;
+    # сюди карта переходить без змін, але лише після перевірки, що кожне посилання
+    # веде на вузол графа: інакше клік із вимоги відкрив би порожній паспорт.
+    posady_pkg = load(POSADY_DIR / "posady_pkg.json")
+    dkhp_ids = {n["id"] for n in nodes if n["type"] == "dkhp"}
+    dead = sorted({part[2] for rows in posady_pkg["pkgs"].values() for r in rows
+                   for part in r["p"] if f"dkhp:{part[2]}" not in dkhp_ids})
+    if dead:
+        sys.exit("links_pkg.json: посилання з вимог ведуть на посади, яких немає в графі: "
+                 + ", ".join(dead[:10]))
+    lpath = write("links_pkg.json", posady_pkg)
+
     ipath = write("graph_index.json", {
         "generated": graph["generated"],
         "node_types": NODE_TYPES,
@@ -1241,6 +1271,7 @@ def main():
         "rels": rels,
         "text": {"dkhp": {"file": tpath.name,
                           "kb": round(tpath.stat().st_size / 1024)}},
+        "links": {"file": lpath.name, "kb": round(lpath.stat().st_size / 1024)},
         "graph": {"file": "graph.json",
                   "kb": round(path.stat().st_size / 1024)},
     })

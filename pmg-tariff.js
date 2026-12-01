@@ -36,6 +36,18 @@
     const steps = [];
     const unknown = [];
 
+    // Рік програми. Ставка й коефіцієнти — це правила одного року (ctx.rate.year,
+    // valid_from/valid_to пише збирач з data/pmg_years.json). Якщо дата випадку
+    // (state.date, «РРРР-ММ-ДД» або «ДД.ММ.РРРР») лежить поза цим роком, сума
+    // все одно рахується, але з застереженням: тихо застосувати правила 2026 року
+    // до випадку 2027-го — помилка, якої ніхто не побачить. Правильний довідник
+    // для дати обирає pick().
+    const offYear = outOfPeriod(ctx, state.date);
+    if (offYear) {
+      unknown.push({ f: { id: 'year', label: 'Рік програми' },
+        why: `випадок від ${offYear.date}, а ставку й коефіцієнти взято з ПМГ-${ctx.rate.year}` });
+    }
+
     let weight = g.k[0];
 
     // Коротке лікування (підпункти 9 і 10) не множник, а ЗАМІНА ваги:
@@ -127,8 +139,35 @@
       perDay.push({ f, days, sum: rate * f.value * days });
     }
 
-    return { g, rate, weight, adjust, total, steps, unknown, perDay,
+    return { g, rate, weight, adjust, total, steps, unknown, perDay, offYear,
+      year: ctx.rate.year || null,
       grand: total + perDay.reduce((s, p) => s + p.sum, 0) };
+  }
+
+  /** Дата → «РРРР-ММ-ДД» (приймає й «ДД.ММ.РРРР»). */
+  function isoDate(d) {
+    if (!d) return null;
+    if (d instanceof Date) {
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+    const m = String(d).match(/^(\d{2})\.(\d{2})\.(\d{4})/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : String(d).slice(0, 10);
+  }
+
+  /** {date} якщо дата випадку поза роком довідника; null — якщо в межах або невідомо. */
+  function outOfPeriod(ctx, date) {
+    const day = isoDate(date);
+    const r = ctx.rate || {};
+    if (!day || !r.valid_from || !r.valid_to) return null;
+    return day < r.valid_from || day > r.valid_to
+      ? { date: day.split('-').reverse().join('.') } : null;
+  }
+
+  /** З кількох довідників (по одному на рік) — той, чий рік містить дату випадку. */
+  function pick(ctxs, date) {
+    return (ctxs || []).find((c) => c && !outOfPeriod(c, date)
+      && c.rate && c.rate.valid_from) || null;
   }
 
   /** Той самий розрахунок без кроків — для масових прогонів. */
@@ -145,5 +184,5 @@
       { minimumFractionDigits: 2, maximumFractionDigits: 2 })} грн`;
   }
 
-  root.PMG_TARIFF = { calcCase, quickSum, formulaText, fmtK: fmtDefault };
+  root.PMG_TARIFF = { calcCase, quickSum, formulaText, pick, outOfPeriod, fmtK: fmtDefault };
 })(window);

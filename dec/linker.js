@@ -112,7 +112,7 @@ async function loadData() {
       fetch("../data/dec_documents.json").then(r => r.json()).catch(() => ({ categories: [] })),
       fetch("data/package_dec_manual.json").then(r => r.json()).catch(() => ({ links: [] })),
       fetch("../mapping/data/by_package.json").then(r => r.json()).catch(() => ({})),
-      fetch("../pakety/data/packages_2026.json").then(r => r.json()).catch(() => ({ packages: [] })),
+      PMG_YEAR.url("packages").then(fetch).then(r => r.json()).catch(() => ({ packages: [] })),
       fetch("data/package_dec_links.json").then(r => r.json()).catch(() => ({}))
     ]);
 

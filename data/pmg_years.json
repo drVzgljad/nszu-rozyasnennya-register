@@ -1,0 +1,51 @@
+{
+  "about": "Покажчик року програми медичних гарантій: який акт діє в який рік і з яких файлів портал бере дані цього року. Чинний рік не записано — його рахують від дати (pmg-year.js, pmg_year.py): рік, у межах якого лежить сьогоднішня дата і для якого вже є акт. Перехід на новий рік = заповнити його рядок (act і files), а не правити код.",
+  "override": null,
+  "years": [
+    {
+      "year": "2025",
+      "program": "ПМГ-2025",
+      "act": {
+        "kind": "Постанова Кабінету Міністрів України",
+        "number": "1503",
+        "date": "2024-12-24",
+        "title": "Деякі питання реалізації програми державних гарантій медичного обслуговування населення у 2025 році",
+        "source_url": "https://zakon.rada.gov.ua/laws/show/1503-2024-п"
+      },
+      "valid_from": "2025-01-01",
+      "valid_to": "2025-12-31",
+      "files": {
+        "resolution": "postanova/data/resolution_1503.json"
+      }
+    },
+    {
+      "year": "2026",
+      "program": "ПМГ-2026",
+      "act": {
+        "kind": "Постанова Кабінету Міністрів України",
+        "number": "1808",
+        "date": "2025-12-31",
+        "title": "Деякі питання реалізації програми державних гарантій медичного обслуговування населення у 2026 році",
+        "source_url": "https://zakon.rada.gov.ua/laws/show/1808-2025-п"
+      },
+      "valid_from": "2026-01-01",
+      "valid_to": "2026-12-31",
+      "files": {
+        "resolution": "postanova/data/resolution_1808.json",
+        "packages": "pakety/data/packages_2026.json",
+        "comparison": "postanova/data/comparison_2025_2026.json",
+        "reimbursement": "postanova/data/reimbursement_2026.json",
+        "pilots": "pilots/data/pilots_2026.json"
+      }
+    },
+    {
+      "year": "2027",
+      "program": "ПМГ-2027",
+      "act": null,
+      "valid_from": "2027-01-01",
+      "valid_to": "2027-12-31",
+      "files": {},
+      "note": "Постанову на 2027 рік не ухвалено. Проєкти специфікацій та умов закупівлі на погодженні МОЗ: вони не чинні, і портал їх не тлумачить."
+    }
+  ]
+}

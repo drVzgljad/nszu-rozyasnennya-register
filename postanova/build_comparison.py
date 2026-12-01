@@ -28,7 +28,9 @@ OUTPUT_DIR = Path(__file__).resolve().parent
 DATA_DIR = OUTPUT_DIR / "data"
 DOCS_DIR = OUTPUT_DIR / "docs"
 WEB_DIR = OUTPUT_DIR.parent
-PACKAGES_JSON = WEB_DIR / "pakety" / "data" / "packages_2026.json"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # корінь сайту: pmg_year.py
+from pmg_year import path as year_path, rel as year_rel  # noqa: E402
+PACKAGES_JSON = year_path("packages", "2026")
 
 YEARS = {"2025": "1503", "2026": "1808"}
 
@@ -1162,7 +1164,7 @@ def main():
         "coefficients": coefficients,
         "drg": drg,
     }
-    target = DATA_DIR / "comparison_2025_2026.json"
+    target = year_path("comparison", "2026")  # порівняння 2025↔2026: розбір прив'язаний до цих двох актів
     target.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({**payload["meta"]["counts"],
                       "size_kb": round(target.stat().st_size / 1024, 1),

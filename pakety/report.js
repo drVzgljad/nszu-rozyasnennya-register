@@ -172,7 +172,7 @@ async function copySummary() {
 }
 
 async function initReport() {
-  const response = await fetch("data/packages_2026.json");
+  const response = await fetch(await PMG_YEAR.url("packages"));
   reportState.data = await response.json();
   const params = new URLSearchParams(location.search);
   reportById("reportSearch").value = params.get("q") || "";

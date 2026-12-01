@@ -56,7 +56,7 @@ def src_path(name):
         if p.exists():
             return p
     return SRC / name
-OLD153 = BASE / "data" / "tabel153"
+OLD153 = BASE / "_build" / "tabel153"
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
@@ -786,7 +786,9 @@ def convert_153(doc):
 def pmg_bridge():
     try:
         # специфікації — з джерела сайту, не з теки деплою
-        pk = json.loads((BASE.parent / "pakety" / "data" / "packages_2026.json").read_text(encoding="utf-8"))["packages"]
+        sys.path.insert(0, str(BASE.parent))
+        from pmg_year import path as year_path
+        pk = json.loads(year_path("packages").read_text(encoding="utf-8"))["packages"]
         pkgs = [{"no": str(p.get("number", "")).strip(), "title": (p.get("title") or "").strip()}
                 for p in pk if re.search(r"табел", json.dumps(p, ensure_ascii=False), re.I)]
         log(f"пакетів ПМГ-2026 з вимогою про табель: {len(pkgs)} з {len(pk)}")

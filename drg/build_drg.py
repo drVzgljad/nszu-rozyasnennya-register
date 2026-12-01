@@ -48,7 +48,10 @@ WEB_DIR = BASE_DIR.parent
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-RESOLUTION_JSON = WEB_DIR / "postanova" / "data" / "resolution_1808.json"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # корінь сайту: pmg_year.py
+from pmg_year import path as year_path, rel as year_rel, current as year_current  # noqa: E402
+YEAR = year_current()  # рік, постанову якого збираємо
+RESOLUTION_JSON = year_path("resolution", YEAR["year"])
 MAPPING_DIR = WEB_DIR / "mapping" / "data"
 
 # Кирилична «А» в кодах ДСГ (B02-А) — та сама пастка, що в build_mapping.py.
@@ -656,7 +659,7 @@ def main():
                 {"id": "1808",
                  "title": "Постанова КМУ від 31.12.2025 № 1808, додатки 1 і 2, "
                           "пункти 34 і 38 глави 3 розділу II Порядку",
-                 "from": "postanova/data/resolution_1808.json",
+                 "from": year_rel("resolution"),
                  "version": json.loads(
                      RESOLUTION_JSON.read_text(encoding="utf-8")).get("generated")},
                 {"id": "mapping",
@@ -686,6 +689,11 @@ def main():
             "label": "Базова ставка на пролікований випадок",
             "ref": "chapter-3-p34",
             "packages": ["3", "4", "47"],
+            # Рік, правила якого тут записано: за ним pmg-tariff.js попереджає,
+            # якщо дата випадку з іншого року (див. data/pmg_years.json).
+            "year": YEAR["year"],
+            "valid_from": YEAR["valid_from"],
+            "valid_to": YEAR["valid_to"],
         },
         "factors": CASE_FACTORS,
         "shortStay": SHORT_STAY,

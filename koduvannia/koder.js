@@ -147,7 +147,8 @@
     loinc: { url: '../classifiers/data/loinc/loinc_pmg.json', prep: indexLoinc },
     docs: { url: '../rozjasnennya/data/index.json', prep: (d) => new Map((d.documents || []).map((x) => [x.id, x.title || ''])) },
     // «Доступні ліки»: МНН, форми й групи пункту 194 Порядку (postanova/build_reimbursement.py)
-    reimb: { url: '../postanova/data/reimbursement_2026.json', prep: indexReimb },
+    // адреса — від чинного року програми (pmg-year.js)
+    reimb: { url: () => PMG_YEAR.url('reimbursement'), prep: indexReimb },
   };
 
   function indexReimb(d) {
@@ -163,7 +164,7 @@
       if (z.data || z.failed) continue;
       ready = false;
       if (!z.wait) {
-        z.wait = get(z.url).then((d) => { z.data = z.prep ? z.prep(d) : d; }, () => { z.failed = true; })
+        z.wait = Promise.resolve(typeof z.url === 'function' ? z.url() : z.url).then(get).then((d) => { z.data = z.prep ? z.prep(d) : d; }, () => { z.failed = true; })
           .then(() => { z.wait = null; run(); });
       }
     }

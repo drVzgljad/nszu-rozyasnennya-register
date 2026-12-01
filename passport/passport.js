@@ -134,7 +134,7 @@ async function init() {
       anatomyRes,
       volReqRes,
     ] = await Promise.all([
-      fetch("../pakety/data/packages_2026.json").then(r => r.json()),
+      PMG_YEAR.url("packages").then(fetch).then(r => r.json()),
       // Полегшена версія договорів (4.5 МБ замість 19); якщо її немає — повна
       fetch("../data/contracts_slim.json")
         .then(r => { if (!r.ok) throw new Error("no slim"); return r.json(); })
@@ -146,7 +146,7 @@ async function init() {
       fetch("../data/documents_index.json")
         .then(r => { if (!r.ok) throw new Error("no index"); return r.json(); })
         .catch(() => fetch("../data/documents.json").then(r => r.json())),
-      fetch("../postanova/data/resolution_1808.json").then(r => r.json()).catch(() => null),
+      PMG_YEAR.url("resolution").then(fetch).then(r => r.json()).catch(() => null),
       // Карта посад для лінкування вимог до спеціалістів. Вантажимо разом з
       // рештою, щоб посилання були вже на першому малюванні вкладки «Вимоги»;
       // load() не кидає — без карти сторінка просто покаже чистий текст.

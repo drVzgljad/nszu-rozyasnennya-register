@@ -7,7 +7,8 @@
 
 'use strict';
 
-const DATA_URL = 'data/comparison_2025_2026.json';
+// Порівняння чинного року з попереднім — адреса з покажчика року (pmg-year.js)
+const DATA_URL = () => PMG_YEAR.url('comparison');
 const RENDER_LIMIT = 300;   // намальованих рядків; у вивантаження йдуть усі
 
 const TABS = [
@@ -577,7 +578,7 @@ async function loadData(attempts = 3) {
   let last = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      const response = await fetch(DATA_URL, { cache: 'default' });
+      const response = await fetch(await DATA_URL(), { cache: 'default' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return await response.json();
     } catch (error) {

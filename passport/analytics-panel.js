@@ -141,7 +141,7 @@ function ensurePanel() {
 function ensureExtras() {
   if (A.loading) return A.loading;
   A.loading = Promise.all([
-    getJson("../postanova/data/comparison_2025_2026.json"),
+    PMG_YEAR.url("comparison").then(getJson),
     getJson("../postanova/data/document_status.json"),
   ]).then(([cmp, ds]) => { A.cmp = cmp; A.docStatus = ds; });
   return A.loading;
@@ -400,7 +400,7 @@ function sources() {
     { id: "spec", title: "Специфікації пакетів", slice: `редакція від ${dmy(spec)}`, date: spec, state: spec ? "ok" : "na",
       ageText: spec ? "за редакцією" : "—",
       note: "Стан — за редакцією, не за віком: специфікація змінюється лише новою редакцією НСЗУ. Чи вийшла новіша, автоматично не перевіряється — звіряти при кожній зміні постанови.",
-      affects: "Умови: поріг входу, анатомія", fix: "перезібрати pakety/data/packages_2026.json" },
+      affects: "Умови: поріг входу, анатомія", fix: "перезібрати специфікації пакетів (pakety/build_packages_data.py)" },
     { id: "geo", title: "Межі громад і координати", slice: "HDX (реформа 2020) + GeoNames", date: null,
       ageText: "довідник", state: "ok", affects: "карта, сходи", fix: "—",
       note: "Довідник меж і населених пунктів із часом не старіє — оновлюється при зміні адмінустрою. Точність — населений пункт, не адреса закладу." },

@@ -598,7 +598,7 @@ function pilotToPackage(p) {
 
 async function loadPilots() {
   try {
-    const res = await fetch("../pilots/data/pilots_2026.json");
+    const res = await fetch(await PMG_YEAR.url("pilots"));
     if (!res.ok) return [];
     const json = await res.json();
     return (json.pilots || []).map(pilotToPackage);
@@ -645,7 +645,7 @@ async function loadPackageNews() {
 
 async function initPackages() {
   const [packagesResponse, docsResponse, decLinksResponse] = await Promise.all([
-    fetch("data/packages_2026.json"),
+    PMG_YEAR.url("packages").then(fetch),
     // Індекс без search_text (0,7 МБ замість 2,7) — тут потрібні лише назви
     // й прив'язки роз'яснень до пакетів
     fetch("../data/documents_index.json")
@@ -702,7 +702,7 @@ async function initPackages() {
     packageVocab = null;
     if (queryText()) applyPackageFilters();
   });
-  fetch("../postanova/data/resolution_1808.json")
+  PMG_YEAR.url("resolution").then(fetch)
     .then((response) => response.json())
     .then((payload) => {
       packageState.resolution = payload;

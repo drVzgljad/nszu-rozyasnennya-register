@@ -37,7 +37,7 @@ from collections import Counter
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE = Path(__file__).resolve().parent
-DATA = BASE / "data" / "tabel153"
+DATA = BASE / "_build" / "tabel153"      # проміжний шар: на сайт не йде, читає build_tabel.py
 DATA.mkdir(parents=True, exist_ok=True)
 
 # Першоджерело шукаємо на полиці класифікаторів (pmg-data\0_10_класификатори), далі — там,
@@ -286,7 +286,9 @@ def main():
     pmg_packages = []
     try:
         # специфікації — з джерела сайту, не з теки деплою
-        pk = json.loads((BASE.parent / "pakety" / "data" / "packages_2026.json")
+        sys.path.insert(0, str(BASE.parent))
+        from pmg_year import path as year_path
+        pk = json.loads(year_path("packages")
                         .read_text(encoding="utf-8"))["packages"]
         for p in pk:
             if re.search(r"табел", json.dumps(p, ensure_ascii=False), re.I):

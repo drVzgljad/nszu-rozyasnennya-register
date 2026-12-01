@@ -766,7 +766,7 @@ function renderReader() {
 }
 
 async function initResolution() {
-  const dataResponse = await fetch("data/resolution_1808.json");
+  const dataResponse = await fetch(await PMG_YEAR.url("resolution"));
   resolutionState.data = await dataResponse.json();
   resolutionState.nodes = [...resolutionState.data.parts, ...resolutionState.data.chapters, ...resolutionState.data.appendices];
   await loadAmendHighlights();

@@ -375,7 +375,9 @@ def main():
         "chapters": chapters,
         "appendices": appendices,
     }
-    target = DATA_DIR / "resolution_1503.json"
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from pmg_year import path as year_path
+    target = year_path("resolution", "2025")
     target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
         "pages": len(pages),

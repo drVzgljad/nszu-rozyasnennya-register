@@ -51,13 +51,15 @@ import pkg_staff  # спільний розбір блоку «Спеціалі�
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE = Path(__file__).resolve().parent
-DATA = BASE / "data" / "posady"
+DATA = BASE / "_build" / "posady"        # проміжний шар: на сайт не йде, читає build_kadry_graph.py
 DATA.mkdir(parents=True, exist_ok=True)
 
 SRC_DIR = Path(r"D:\pmg-data\0_10_класификатори\профексії")
 PDF_DKHP = next(SRC_DIR.glob("Довідник кваліфікаційних*.pdf"), None)
 PDF_CODES = SRC_DIR / "Коди посад НСЗУ 2026.pdf"
-PKG_JSON = BASE.parent / "pakety" / "data" / "packages_2026.json"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # корінь сайту: pmg_year.py
+from pmg_year import path as year_path, rel as year_rel  # noqa: E402
+PKG_JSON = year_path("packages")
 
 BODY_X = 72.0          # ліва межа тіла тексту
 INDENT_X = 90.0        # усе, що правіше — початок абзацу або заголовок
@@ -433,7 +435,7 @@ def parse_packages(path):
     """
     reqs = pkg_staff.load_requirements(path)
     if not reqs:
-        log("! packages_2026.json не знайдено або без блоку «Спеціалісти»")
+        log(f"! {PKG_JSON.name} не знайдено або без блоку «Спеціалісти»")
         return {}, [], []
 
     hits = defaultdict(list)
