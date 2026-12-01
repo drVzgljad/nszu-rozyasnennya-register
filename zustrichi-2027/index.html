@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2f6b9e">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>НавігаторПМГ26 | Зустрічі з ЗОЗ: контрактування 2027</title>
+  <link rel="stylesheet" href="../styles.css?v=20260808b">
+  <link rel="stylesheet" href="zustrichi.css?v=20261201a">
+  <link rel="stylesheet" href="../auth-v2.css?v=20261119a">
+  <script type="module" src="../auth-v2.js?v=20261201a"></script>
+</head>
+<body id="top" data-required-role="expert">
+  <header class="hero zm-hero">
+    <div class="hero-copy">
+      <div class="overline">Сервіси · Взаємодія</div>
+      <div class="header-nav-row">
+        <div class="nav-row-1">
+          <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
+            <img class="brand-shield" src="../assets/nszu-shield.svg" alt="" aria-hidden="true">
+            <div class="brand-text">
+              <div class="brand-name">НавігаторПМГ26</div>
+              <div class="brand-subtitle">швидкий помічник з роз'яснень, пакетів і постанови</div>
+            </div>
+          </a>
+          <div class="auth-container"></div>
+        </div>
+        <div class="nav-row-2">
+          <nav class="section-switch" aria-label="Розділи сайту"></nav>
+        </div>
+      </div>
+      <h1>Зустрічі з ЗОЗ: контрактування 2027</h1>
+      <p>Цикл зустрічей НСЗУ із закладами щодо укладення договорів на 2027 рік: що оголосила НСЗУ,
+      питання закладів і відповіді. Зібрано з транскрипту й чату Teams.</p>
+    </div>
+    <div class="stats" id="zmStats" aria-label="Статистика"></div>
+  </header>
+
+  <main class="zm-main">
+    <nav class="zm-meetings" id="zmMeetings" aria-label="Зустрічі циклу"></nav>
+
+    <section class="zm-card" id="zmInfo" aria-label="Про зустріч"></section>
+
+    <section class="zm-card" aria-labelledby="zmKeyTitle">
+      <h2 id="zmKeyTitle">Що оголосила НСЗУ</h2>
+      <ol class="zm-key" id="zmKey"></ol>
+    </section>
+
+    <section class="zm-card" aria-labelledby="zmQaTitle">
+      <h2 id="zmQaTitle">Питання й відповіді</h2>
+      <div class="zm-filters">
+        <label class="zm-search">
+          <span>Пошук у питаннях, відповідях і закладах</span>
+          <input id="zmSearch" type="search" placeholder="підрядники · пакет 9 · ліцензія · інсульт…" autocomplete="off">
+        </label>
+        <div class="zm-chips" id="zmStatus" aria-label="Фільтр за статусом"></div>
+        <div class="zm-chips" id="zmTopics" aria-label="Фільтр за темою"></div>
+        <div class="zm-count"><span id="zmCount"></span> <button type="button" class="action" id="zmReset">Скинути</button></div>
+      </div>
+      <div class="zm-list" id="zmList"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-copy">
+        <div class="footer-agency">НСЗУ</div>
+        <div class="footer-department">Департамент стратегії універсального охоплення населення медичними послугами</div>
+        <p>Внутрішній робочий інструмент. Відповіді зняті з автоматичного транскрипту й чату зустрічей; дати звіряти зі слайдами НСЗУ.
+        «Проєкт відповіді» — напрацювання відділу, а не позиція НСЗУ.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="zustrichi.js?v=20261201a" defer></script>
+</body>
+</html>

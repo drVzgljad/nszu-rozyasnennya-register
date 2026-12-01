@@ -1,0 +1,111 @@
+/* Зустрічі з ЗОЗ: контрактування 2027 (zustrichi-2027/) */
+:root {
+  --zm-ok: #1d7f55;
+  --zm-ok-soft: #e7f4ed;
+  --zm-draft: #9a6a0a;
+  --zm-draft-soft: #faf1dd;
+  --zm-route: #a8344d;
+  --zm-route-soft: #f9e9ed;
+}
+:root.dark-theme {
+  --zm-ok: #3fbf86;
+  --zm-ok-soft: #10301f;
+  --zm-draft: #d8a23a;
+  --zm-draft-soft: #33270e;
+  --zm-route: #e57a93;
+  --zm-route-soft: #391721;
+}
+
+.zm-main {
+  max-width: 1180px;
+  margin: 18px auto 40px;
+  padding: 0 24px;
+  display: grid;
+  gap: 16px;
+}
+.zm-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+}
+.zm-card h2 { margin: 0 0 12px; font-size: 19px; color: var(--ink); }
+
+.zm-meetings { display: flex; flex-wrap: wrap; gap: 8px; }
+.zm-meetings button {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.zm-meetings button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.zm-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 20px; }
+.zm-info-grid div { font-size: 14px; color: var(--ink); }
+.zm-info-grid b { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.zm-caveat { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+
+.zm-key { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.zm-key li { color: var(--ink); line-height: 1.5; }
+.zm-key b { color: var(--accent-dark); }
+
+.zm-filters { display: grid; gap: 10px; margin-bottom: 14px; }
+.zm-search { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.zm-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.zm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.zm-chips button {
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.zm-chips button.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; }
+.zm-chips button small { color: var(--muted); margin-left: 4px; }
+.zm-count { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+
+.zm-list { display: grid; gap: 10px; }
+.zm-item {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--zm-ok);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+.zm-item.draft { border-left-color: var(--zm-draft); }
+.zm-item.route { border-left-color: var(--zm-route); }
+.zm-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.zm-badge { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; background: var(--zm-ok-soft); color: var(--zm-ok); }
+.zm-badge.draft { background: var(--zm-draft-soft); color: var(--zm-draft); }
+.zm-badge.route { background: var(--zm-route-soft); color: var(--zm-route); }
+.zm-q { margin: 0 0 6px; font-weight: 700; color: var(--ink); line-height: 1.45; }
+.zm-a { margin: 0; color: var(--ink); line-height: 1.5; }
+.zm-a.empty { color: var(--muted); font-style: italic; }
+.zm-actions { margin-top: 8px; }
+.zm-actions button { font-size: 12.5px; }
+mark { background: var(--warning-bg, #fff3c4); color: inherit; padding: 0 1px; border-radius: 3px; }
+.zm-empty { color: var(--muted); padding: 20px 0; text-align: center; }
+
+@media (max-width: 980px) {
+  .zm-main { padding: 0 12px; }
+  .zm-card { padding: 14px; }
+}

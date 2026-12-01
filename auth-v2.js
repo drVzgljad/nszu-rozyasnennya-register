@@ -575,6 +575,9 @@ function applyAccess() {
       {
         text: '🗳️ Взаємодія', items: [
           { text: 'Питання ЗОЗ', path: 'zoz-questions/index.html', role: 'expert' },
+          // Цикл зустрічей НСЗУ із ЗОЗ щодо контрактування на 2027 рік (з 01.12.2026): що оголосила НСЗУ,
+          // питання закладів і відповіді. Дані — zustrichi-2027/data/meetings.json.
+          { text: 'Зустрічі з ЗОЗ: контрактування 2027', path: 'zustrichi-2027/index.html', role: 'expert' },
           { text: 'Пропозиції ПМГ', path: 'pmg-proposals/index.html', role: 'expert' },
           { text: 'Пропозиції робочих груп', path: 'expert-proposals/index.html', role: 'expert' }
         ]
