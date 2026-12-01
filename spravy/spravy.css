@@ -1628,6 +1628,8 @@ button.sp-rev-mini.is-todo:hover, button.sp-rev-mini.is-todo:focus-visible { out
 .sp-lr-dl { display: inline-flex; align-items: center; gap: 4px; }
 .sp-lr-line { margin-top: 6px; font-size: 12px; color: var(--sp-wait-ink); background: var(--sp-wait-bg); padding: 4px 8px; border-radius: 8px; overflow-wrap: anywhere; }
 .sp-badges .sp-interim.is-draft { background: var(--sp-wait-bg); color: var(--sp-wait-ink); }
+.sp-r2-mini { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--sp-wait-bg); color: var(--sp-wait-ink); border: 1px solid var(--sp-wait); cursor: help; white-space: nowrap; }
+.sp-r2-mini.is-mini { padding: 0 6px; font-size: 11px; }
 @media (max-width: 640px) { .sp-doc-st { margin-left: 0; flex-basis: 100%; } }
 
 /* «Офіс відділу» (25.11.2026): голосовий блок охайніший і щільніший — менші відступи, картки й кружечки */

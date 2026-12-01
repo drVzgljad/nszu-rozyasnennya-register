@@ -280,6 +280,7 @@ const state = {
   linkDraft: {},      // 🧭 id справи → службові-запити, що ще на маршруті: [{ to, now }]
   noLinkRoute: false, // міграцію 19b (route у зв'язках, стан draft) ще не застосовано
   interim: {},        // 📑 id справи → остання проміжна відповідь { doc_no, date } (бейдж «✉ проміжна»)
+  reply2: {},         // ➕ id справи → додаткові проєкти, що ще готуємо: [{ title, to, now }] (бейдж «📨 N проєкти»)
   ourSz: null,        // 📤 наші службові (вкладка «📝 Службові»): null — ще не завантажено
   ourSzF: 'open',     // open — готуємо й чекаємо відповіді; all — усі
   demoEvents: {}
@@ -894,17 +895,18 @@ async function loadCounts() {
   state.reminders = {};
   state.linkWait = {};
   state.interim = {};
+  state.reply2 = {};
   const ids = state.cases.filter((c) => c.stage !== 'done').map((c) => c.id);
   if (!ids.length) return;
   const [{ data }, links] = await Promise.all([
     state.sb.from('dept_case_events').select('id, case_id, kind, remark_status, due_date, done, body, doc_kind, doc_no, event_date, created_at, meta')
-      .or('kind.in.(remark,reminder),and(kind.eq.outgoing,doc_kind.eq.interim)').in('case_id', ids),
+      .or('kind.in.(remark,reminder),and(kind.eq.outgoing,doc_kind.in.(interim,reply2))').in('case_id', ids),
     state.noLinks ? { data: [] } : openLinks(ids)
   ]);
   (data || []).forEach((r) => {
     if (r.kind === 'remark' && r.remark_status === 'open') state.remarkCounts[r.case_id] = (state.remarkCounts[r.case_id] || 0) + 1;
     if (r.kind === 'reminder' && !r.done && r.due_date) (state.reminders[r.case_id] ||= []).push(r);
-    if (r.kind === 'outgoing') noteInterim(r);
+    if (r.kind === 'outgoing') { noteInterim(r); noteReply2(r); }
   });
   // Таблиці зв'язків ще немає (міграцію 09b не застосовано) — дошка працює без бейджів ⏳/📥
   if (links.error) { if (MISSING.test(links.error.message || links.error.code || '')) state.noLinks = true; return; }
@@ -1260,10 +1262,25 @@ function noteInterim(e) {
   if (!cur || cur.draft || date >= cur.date) state.interim[e.case_id] = { doc_no: e.doc_no, date };
 }
 
+/** ➕ Додатковий проєкт, що ще на маршруті, — для бейджа «📨 N проєкти» на картці дошки. */
+function noteReply2(e) {
+  if (!isReply2(e) || !isDraftEv(e)) return;
+  (state.reply2[e.case_id] ||= []).push({ title: reply2Title(e), to: e.addressee || 'адресат', now: linkRouteNow(evRouteOf(e)) });
+}
+/** «📨 2 проєкти»: основна відповідь + додаткові. mini — для рядка списку. */
+function reply2HTML(c, mini) {
+  const r2 = state.reply2[c.id];
+  if (!r2?.length || isClosed(c)) return '';
+  const tip = `У роботі ${r2.length + 1} проєкти відповіді: основна відповідь (маршрут справи); `
+    + r2.map((d) => `${d.title} → ${d.to} — ${d.now.what}: ${d.now.who}`).join('; ');
+  return `<span class="sp-r2-mini${mini ? ' is-mini' : ''}" title="${esc(tip)}">📨 ${r2.length + 1} проєкти</span>`;
+}
+
 function recountDemo(caseId) {
   const evs = state.demoEvents[caseId] || [];
   delete state.interim[caseId];
-  evs.forEach(noteInterim);
+  delete state.reply2[caseId];
+  evs.forEach((e) => { noteInterim(e); noteReply2(e); });
   state.remarkCounts[caseId] = evs.filter((e) => e.kind === 'remark' && e.remark_status === 'open').length;
   state.reminders[caseId] = evs.filter((e) => e.kind === 'reminder' && !e.done && e.due_date);
 }
@@ -1595,7 +1612,7 @@ function rowHTML(c, withExecutor = true) {
     <span class="sp-row-no">${c.on_control ? `<span class="sp-ctl-mini" title="${esc(controlTip(c))}">🎯</span> ` : ''}${CASE_KINDS[kindOf(c)].icon} ${esc(c.in_no || (kindOf(c) === 'event' && c.event_at ? fmtEventAt(c.event_at) : CASE_KINDS[kindOf(c)].short))}${membersOf(c.id).length ? ` <span class="sp-merge-mini" title="${esc('Об\'єднано: ' + membersOf(c.id).map((x) => x.in_no).join(', '))}">🧩 +${membersOf(c.id).length}</span>` : ''}</span>
     <span class="sp-row-subj">${esc(c.subject)}${c.correspondent ? `<i>${esc(c.correspondent)}</i>` : c.assigned_by ? `<i>від: ${esc(c.assigned_by)}</i>` : ''}</span>
     ${withExecutor ? `<span class="sp-row-ex">${esc(c.executor_name || '—')}</span>` : ''}
-    <span class="sp-row-stage"><b class="sp-stage-dot"></b>${stageLabel(c, c.stage)}${c.version ? ` · v${c.version}` : ''}${rem ? ` <span class="sp-rem-mini">⚑ ${rem}</span>` : ''}${bell ? ' 🔔' : ''}${signedHTML(c, true) ? ' ' + signedHTML(c, true) : ''}${routeMiniHTML(c, true) ? ' ' + routeMiniHTML(c, true) : ''}${reviewHTML(c, true) ? ' ' + reviewHTML(c, true) : ''}${isNoteCase(c) ? ` <span class="sp-note sp-note-mini" title="${esc(NOTE_TIP(c))}">${c.our_role === 'answer' ? '↩ СЗ-відповідь' : '📌 врахувати'}</span>` : ''}${sentMiniHTML(c, 'out')}${sentMiniHTML(c, 'in')}</span>
+    <span class="sp-row-stage"><b class="sp-stage-dot"></b>${stageLabel(c, c.stage)}${c.version ? ` · v${c.version}` : ''}${rem ? ` <span class="sp-rem-mini">⚑ ${rem}</span>` : ''}${bell ? ' 🔔' : ''}${signedHTML(c, true) ? ' ' + signedHTML(c, true) : ''}${routeMiniHTML(c, true) ? ' ' + routeMiniHTML(c, true) : ''}${reply2HTML(c, true) ? ' ' + reply2HTML(c, true) : ''}${reviewHTML(c, true) ? ' ' + reviewHTML(c, true) : ''}${isNoteCase(c) ? ` <span class="sp-note sp-note-mini" title="${esc(NOTE_TIP(c))}">${c.our_role === 'answer' ? '↩ СЗ-відповідь' : '📌 врахувати'}</span>` : ''}${sentMiniHTML(c, 'out')}${sentMiniHTML(c, 'in')}</span>
   </li>`;
 }
 
@@ -1698,6 +1715,7 @@ function cardHTML(c) {
     c.on_control ? `<span class="sp-ctl" title="${esc(controlTip(c))}">🎯 контроль</span>` : '',
     pr ? `<span class="sp-prol" title="${esc(pr.tip)}">↻ було ${fmtDate(pr.orig).slice(0, 5)}</span>` : '',
     state.interim[c.id] && !isClosed(c) ? `<span class="sp-interim${state.interim[c.id].draft ? ' is-draft' : ''}" title="${esc(interimTip(c))}">${state.interim[c.id].draft ? '✍' : '✉'} проміжна</span>` : '',
+    reply2HTML(c),
     state.linkDraft[c.id]?.length ? `<span class="sp-lr-mini" title="${esc(linkDraftTip(c))}">🧭 СЗ ${state.linkDraft[c.id].length}</span>` : '',
     signedHTML(c),
     reviewHTML(c),
