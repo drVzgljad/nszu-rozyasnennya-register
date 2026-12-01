@@ -1586,7 +1586,7 @@ function rowHTML(c, withExecutor = true) {
   const dl = deadlineInfo(c);
   const rem = state.remarkCounts[c.id] || 0;
   const bell = nextReminder(c.id);
-  return `<li class="sp-row sp-row-${c.stage}${isReviewed(c.id) ? ' is-reviewed' : ''}" data-id="${c.id}" tabindex="0" role="button">
+  return `<li class="sp-row sp-row-${c.stage}${c.our_role === 'co' ? ' is-co' : ''}${isReviewed(c.id) ? ' is-reviewed' : ''}" data-id="${c.id}" tabindex="0" role="button">
     <span class="sp-row-dl">${dl ? `<span class="sp-dl ${dl.cls}">${esc(dl.text)}</span>` : '<span class="sp-muted">без строку</span>'}${(() => { const pr = prolongInfo(c); return pr ? ` <span class="sp-prol sp-prol-mini" title="${esc(pr.tip)}">↻ було ${fmtDate(pr.orig).slice(0, 5)}</span>` : ''; })()}</span>
     <span class="sp-row-no">${c.on_control ? `<span class="sp-ctl-mini" title="${esc(controlTip(c))}">🎯</span> ` : ''}${CASE_KINDS[kindOf(c)].icon} ${esc(c.in_no || (kindOf(c) === 'event' && c.event_at ? fmtEventAt(c.event_at) : CASE_KINDS[kindOf(c)].short))}${membersOf(c.id).length ? ` <span class="sp-merge-mini" title="${esc('Об\'єднано: ' + membersOf(c.id).map((x) => x.in_no).join(', '))}">🧩 +${membersOf(c.id).length}</span>` : ''}</span>
     <span class="sp-row-subj">${esc(c.subject)}${c.correspondent ? `<i>${esc(c.correspondent)}</i>` : c.assigned_by ? `<i>від: ${esc(c.assigned_by)}</i>` : ''}</span>
@@ -1715,7 +1715,7 @@ function cardHTML(c) {
   const kids = k === 'project' ? childrenOf(c.id).length : 0;
   const parent = c.parent_id ? state.cases.find((x) => x.id === c.parent_id) : null;
   const head = c.in_no || (k === 'event' && c.event_at ? `📅 ${fmtEventAt(c.event_at)}` : `${CASE_KINDS[k].icon} ${CASE_KINDS[k].short}`);
-  return `<article class="sp-card sp-card-${k}${c.on_control && !isClosed(c) ? ' is-control' : ''}${c.stage === 'sz_sent' ? ' is-closed' : ''}${pr ? ' is-prolonged' : ''}${isReviewed(c.id) ? ' is-reviewed' : ''}${signedInfo(c) && !isClosed(c) ? ' is-signed' : ''}${isNoteCase(c) && !isClosed(c) ? ' is-note' : ''}${lw?.out ? ' is-waiting' : lw?.in ? ' is-incoming' : ''}" draggable="true" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc((c.in_no || CASE_KINDS[k].label) + ': ' + c.subject)}">
+  return `<article class="sp-card sp-card-${k}${c.our_role === 'co' ? ' is-co' : ''}${c.on_control && !isClosed(c) ? ' is-control' : ''}${c.stage === 'sz_sent' ? ' is-closed' : ''}${pr ? ' is-prolonged' : ''}${isReviewed(c.id) ? ' is-reviewed' : ''}${signedInfo(c) && !isClosed(c) ? ' is-signed' : ''}${isNoteCase(c) && !isClosed(c) ? ' is-note' : ''}${lw?.out ? ' is-waiting' : lw?.in ? ' is-incoming' : ''}" draggable="true" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc((c.in_no || CASE_KINDS[k].label) + ': ' + c.subject)}">
     <div class="sp-card-top">
       <span class="sp-inno">${esc(head)}</span>
       ${dl ? `<span class="sp-dl ${dl.cls}"${mem.length ? ' title="Контрольний строк — найближчий серед листів групи"' : prolonged ? ` title="Продовжено; первинний строк ${fmtDate(c.deadline_original)}"` : ''}>${prolonged && !mem.length ? '↻ ' : ''}${esc(dl.text)}</span>` : ''}

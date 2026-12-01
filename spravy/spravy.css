@@ -1823,3 +1823,22 @@ button.sp-rev-mini.is-todo:hover, button.sp-rev-mini.is-todo:focus-visible { out
   align-content: space-evenly; gap: 8px 6px;
 }
 @media (max-width: 700px) { .spv-room > .spv-people:has(> .is-hero) { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); } }
+
+/* Ми — співвиконавці (our_role = 'co'): хвиляста рамка замість звичайної межі,
+   кольором бейджа «Співвик.» (01.12.2026, слово власника). Рамку малює ::after
+   маскою з хвилястих смуг, тож outline і box-shadow інших позначок (контроль,
+   продовжено, рецензія) лишаються вільними й лягають поверх. */
+.sp-card.is-co, .sp-row.is-co { position: relative; border-color: transparent; }
+.sp-card.is-co::after, .sp-row.is-co::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background: var(--sp-co-ink);
+  --wave-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6'%3E%3Cpath d='M0 3 Q4 0.6 8 3 T16 3' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");
+  --wave-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='16'%3E%3Cpath d='M3 0 Q0.6 4 3 8 T3 16' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");
+  -webkit-mask: var(--wave-h) repeat-x 0 0 / 16px 6px, var(--wave-h) repeat-x 0 100% / 16px 6px,
+                var(--wave-v) repeat-y 0 0 / 6px 16px, var(--wave-v) repeat-y 100% 0 / 6px 16px;
+          mask: var(--wave-h) repeat-x 0 0 / 16px 6px, var(--wave-h) repeat-x 0 100% / 16px 6px,
+                var(--wave-v) repeat-y 0 0 / 6px 16px, var(--wave-v) repeat-y 100% 0 / 6px 16px;
+}
