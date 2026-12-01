@@ -141,3 +141,4 @@
 .eq-more span { color: var(--muted); }
 .eq-more a { color: var(--accent-dark); text-decoration: none; font-weight: 600; }
 .eq-more a:hover { text-decoration: underline; }
+.eq-ref-why { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }

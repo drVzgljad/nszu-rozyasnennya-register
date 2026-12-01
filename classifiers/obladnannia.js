@@ -42,6 +42,7 @@
     "точний": "назви збігаються дослівно або майже дослівно",
     "ймовірний": "назви близькі, але не тотожні — перевірте зміст позиції",
     "ширший": "довідник називає рід, специфікація — вид із уточненнями",
+    "вручну": "специфікація називає функцію, а не виріб; коди прив'язано вручну з поясненням",
   };
 
   // Що саме ввели в поле. Код НК 024 (GMDN) — п'ять цифр; код НК 031 (EMDN) — латинська
@@ -121,7 +122,7 @@
       [nf(c.mentions), "згадок обладнання у специфікаціях"],
       [nf(c.entries), "унікальних вимог"],
       [nf(c.packages), "пакетів ПМГ-2026"],
-      [nf(c.exact + c.likely + c.broader), "вимог із кандидатом у довіднику"],
+      [nf(c.exact + c.likely + c.broader + (c.manual || 0)), "вимог із кандидатом у довіднику"],
       [nf(c.esoz_items), "вимог, що реєструються в ЕСОЗ"],
     ].map(([n, l]) => `<div class="stat"><strong>${n}</strong><span>${esc(l)}</span></div>`).join("");
   }
@@ -320,7 +321,7 @@
   }
 
   function bandClass(b) {
-    return b === "точний" ? "exact" : b === "ймовірний" ? "likely"
+    return b === "точний" || b === "вручну" ? "exact" : b === "ймовірний" ? "likely"
       : b === "ширший" ? "broad" : "none";
   }
 
@@ -393,6 +394,7 @@
         <span class="esoz-type-name">${esc(t.name)}</span>
         <span class="esoz-type-foot"><code>${esc(t.code)}</code>
           ${t.nk031 ? `<span class="esoz-type-nk">НК 031: ${esc(t.nk031)}</span>` : ""}</span>
+        ${t.why ? `<span class="eq-ref-why">${esc(t.why)}</span>` : ""}
       </a>`).join("");
     const many = list.length > 1;
     return `<section class="reader-block esoz-block">
@@ -438,10 +440,13 @@
         <span class="eq-ref-name">${esc(r.name)}</span>
         <span class="eq-ref-foot">${refIdHTML(r)}
           <span class="eq-tag band-${bandClass(r.band)}" title="${escAttr(BAND_HINT[r.band] || "")}">${
-            esc(r.band)}${r.band === "ширший" ? "" : " · " + r.score}</span></span></a>`;
+            esc(r.band)}${r.band === "ширший" || r.band === "вручну" ? "" : " · " + r.score}</span></span>
+        ${r.why ? `<span class="eq-ref-why">${esc(r.why)}</span>` : ""}</a>`;
     }).join("");
+    const manual = card.manual ? `<p class="eq-note">${esc(card.manual)} Коди з позначкою
+       «вручну» добрано за змістом вимоги; решта — обчислені за назвами.</p>` : "";
     return `<section class="reader-block"><h3>Кандидати з довідників</h3>
-      <div class="eq-refs">${rows}</div>
+      ${manual}<div class="eq-refs">${rows}</div>
       <p class="eq-note">Зіставлення обчислене за назвами — офіційного зв'язку специфікацій із
          класифікаторами не існує. Перевіряйте зміст позиції, перш ніж посилатися на код.</p>
       </section>`;
