@@ -172,7 +172,11 @@ const KIND_SHORT = { letter: 'Лист', sz: 'СЗ', sz_work: 'СЗ роб.', pi
 const ROLE_LABEL = { lead: 'Ми — головний виконавець', co: 'Ми — співвиконавці', info: 'Нам — до відома', answer: 'ВІДПОВІДЬ на нашу записку (опрацьовано, враховано)' };
 const ROLE_SHORT = { lead: 'Гол.', co: 'Співвик.', info: 'До відома', answer: '↩ ВІДПОВІДЬ' };
 const DOC_KIND = { letter: 'Лист', interim: 'Проміжна відповідь (продовження строку)', sz: 'Службова записка', sz_req: 'СЗ-запит інформації',
-  sz_work: 'СЗ у робочому порядку', other: 'Інший документ' };
+  sz_work: 'СЗ у робочому порядку', other: 'Інший документ', reply2: 'Додатковий проєкт відповіді' };
+/* ➕ Додатковий проєкт відповіді (01.12.2026, користувач: «один проєкт лист, другий проєкт за належністю»).
+ * Подія outgoing / doc_kind 'reply2' з meta { draft, route, project_no, title, sort }: свій адресат, свій маршрут
+ * у блоці «📑», свій вих. №. Основний маршрут справи веде головну відповідь, як і раніше. */
+const REPLY2_SORT = { forward: 'Лист за належністю', letter: 'Лист', sz: 'Службова записка', other: 'Інший документ' };
 // Документи, які не завершують справу: після них відповідь ще готуємо (📑 «Проміжна відповідь і запити», 19.11.2026)
 const KEEPS_OPEN = ['interim', 'sz_req'];
 // Зв'язки справ (migration_2026-11-09b_case_links.sql): документ туди (out — чекаємо) чи назад (in — врахувати)
@@ -2017,8 +2021,9 @@ function renderRoute(c) {
     (n > 1 ? `<span class="sp-rt-mvs">${i > 0 ? mv(i, -1, s) : '<span></span>'}${i < n - 1 ? mv(i, 1, s) : '<span></span>'}</span>` : ''))).join('<li class="sp-rt-arrow" aria-hidden="true">→</li>');
   // Є проміжна відповідь — підписуємо тут лише ОСТАТОЧНУ; проміжна має свій маршрут у «📑» (ПІ-495, 24.11.2026)
   const hasInterim = !!state.interim[c.id] || (state.events || []).some((e) => e.kind === 'outgoing' && e.doc_kind === 'interim');
-  box.innerHTML = `<div class="sp-rt-head"><b>🧭 Маршрут${hasInterim ? ' остаточної відповіді' : ''}</b>
-      ${hasInterim ? '<span class="sp-muted">проміжна відповідь (продовження) — своїм маршрутом у блоці «📑» нижче</span>' : ''}
+  const hasR2 = (state.events || []).some(isReply2);
+  box.innerHTML = `<div class="sp-rt-head"><b>🧭 Маршрут${hasInterim ? ' остаточної відповіді' : hasR2 ? ' основної відповіді' : ''}</b>
+      ${hasInterim || hasR2 ? `<span class="sp-muted">${[hasInterim && 'проміжна відповідь (продовження)', hasR2 && 'додаткові проєкти'].filter(Boolean).join(' і ')} — своїм маршрутом у блоці «📑» нижче</span>` : ''}
       <label class="sp-rt-sel">підписує <select data-rt-signer>${signerOptions(r.sign.who).map((s) => `<option${s === r.sign.who ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
       <label class="sp-rt-sel">+ ланка <select data-rt-add><option value="">—</option>${approverGroups().map(([g, list]) => `<optgroup label="${esc(g)}">${list.map((s) => `<option>${esc(s)}</option>`).join('')}</optgroup>`).join('')}<option value="*">Інше…</option></select></label>
       ${c.route ? '' : '<span class="sp-muted">типовий маршрут — збережеться після першої позначки</span>'}
@@ -2076,6 +2081,8 @@ function signLooksInterim(c) {
   const open = (state.links || []).filter((l) => l.case_id === c.id && l.dir === 'out' && ['sz', 'sz_work'].includes(l.doc_kind)
     && ['draft', 'waiting'].includes(l.status)).length;
   if (open) why.push(`службові-запити без відповіді: ${open}`);
+  const r2 = (state.events || []).filter((e) => e.case_id === c.id && isReply2(e) && isDraftEv(e));
+  if (r2.length) why.push(`ще готуємо додаткові проєкти: ${r2.map((e) => `${reply2Title(e)} → ${e.addressee || 'адресат'}`).join(', ')}`);
   return why;
 }
 
@@ -2086,7 +2093,7 @@ async function saveRoute(c, r, note) {
   if (why.length && !confirm('Підписано ОСТАТОЧНУ відповідь? Справу буде закрито.\n\n'
     + 'Зараз: ' + why.join('; ') + '.\n\n'
     + 'Якщо Голова підписав лист про продовження строку (проміжну відповідь), натисніть «Скасувати» і позначте підпис '
-    + 'у блоці «📑 Проміжна відповідь і запити» — там же вносять її вих. №.')) {
+    + 'у блоці «📑» — там же вносять її вих. №. Додатковий проєкт (напр. лист за належністю) теж підписують у «📑».')) {
     toast('Підпис не збережено — позначте його в блоці «📑 Проміжна відповідь і запити»');
     if (state.openId === c.id) openCase(c.id, true);
     return;
@@ -2325,7 +2332,8 @@ function historyHTML(e) {
   let what = esc(e.body);
   if (e.kind === 'remark') what = `<b>${esc(e.remark_from || 'Зауваження')}:</b> ${what} <i class="sp-muted">(${REMARK_STATUS[e.remark_status || 'open'].toLowerCase()})</i>`;
   if (e.kind === 'outgoing') {
-    const head = [DOC_KIND[e.doc_kind] || 'Документ', e.doc_no ? '№ ' + e.doc_no : '', e.addressee ? '→ ' + e.addressee : '', isDraftEv(e) ? '— ✍ готуємо (маршрут)' : ''].filter(Boolean).join(' ');
+    const head = [isReply2(e) ? '➕ ' + reply2Title(e) : DOC_KIND[e.doc_kind] || 'Документ', e.doc_no ? '№ ' + e.doc_no : '', e.addressee ? '→ ' + e.addressee : '',
+      isDraftEv(e) ? '— ✍ готуємо (маршрут)' : e.meta?.cancelled ? '— ✕ знято' : ''].filter(Boolean).join(' ');
     what = `<b>${esc(head)}</b>${e.body ? ' — ' + what : ''}`;
   }
   if (e.kind === 'reminder') {
@@ -2528,6 +2536,30 @@ const ACTIONS = {
           about: about || 'Запит інформації', wait_until: r.until, project_no: c.project_no || null });
       }
       state.followUp = 'skod';
+    }
+  },
+  reply2: {
+    title: 'Ще один проєкт відповіді',
+    fields: (c) => `
+      <p class="sp-f sp-wide sp-muted">Коли на один вхідний готуємо кілька документів: напр. лист заявнику і лист за належністю
+        до іншого органу. Кожен проєкт іде своїм маршрутом у блоці «📑» картки; основний маршрут справи — для головної відповіді.</p>
+      <label class="sp-f"><span>Що готуємо</span><select name="sort">${Object.entries(REPLY2_SORT).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+      <label class="sp-f"><span>Кому *</span><input name="to" required placeholder="напр. Міністерство у справах ветеранів"></label>
+      <label class="sp-f"><span>№ проєкту в АСКОД</span><input name="proj" placeholder="Н(СЛ)-… — якщо вже заведено"></label>
+      <label class="sp-f sp-wide"><span>Суть</span><input name="note" placeholder="напр. пересилання запиту за належністю (ч. 3 ст. 22 Закону № 2939-VI)"></label>`,
+    run: async (id, fd) => {
+      const c = state.cases.find((x) => x.id === id);
+      if (!c) return;
+      const sort = REPLY2_SORT[fd.get('sort')] ? fd.get('sort') : 'other';
+      const to = (fd.get('to') || '').trim();
+      const proj = (fd.get('proj') || '').trim();
+      const r = reply2RouteDefault(sort);
+      if (proj) r.exec = todayISO();     // проєкт уже в АСКОД — виконавець свою частину зробив
+      await addEvent(id, { kind: 'outgoing', doc_kind: 'reply2', doc_no: null, addressee: to || null, event_date: null,
+        body: (fd.get('note') || '').trim(),
+        meta: { draft: true, sort, title: REPLY2_SORT[sort], route: r, project_no: proj || null } });
+      if (c.stage === 'new') await saveCase(id, { stage: 'work' });
+      toast(`➕ ${REPLY2_SORT[sort]} → ${to}: проєкт додано, маршрут — у блоці «📑»`);
     }
   },
   skod: {
@@ -2802,7 +2834,11 @@ const interimRouteDefault = () => ({ exec: null, steps: [{ who: 'Начальн�
 const okRoute = (r) => !!(r && Array.isArray(r.steps) && r.sign);
 const linkRouteOf = (l) => (okRoute(l.route) ? l.route : linkRouteDefault());
 const isDraftEv = (e) => !!(e && e.meta && e.meta.draft);
-const evRouteOf = (e) => (okRoute(e?.meta?.route) ? e.meta.route : interimRouteDefault());
+// Додатковий проєкт: службова — як СЗ (підписує директор департаменту), лист — як лист НСЗУ (підписує Голова)
+const reply2RouteDefault = (sort) => (sort === 'sz' ? linkRouteDefault() : interimRouteDefault());
+const isReply2 = (e) => e?.kind === 'outgoing' && e.doc_kind === 'reply2';
+const reply2Title = (e) => e?.meta?.title || REPLY2_SORT[e?.meta?.sort] || 'Додатковий проєкт';
+const evRouteOf = (e) => (okRoute(e?.meta?.route) ? e.meta.route : isReply2(e) ? reply2RouteDefault(e.meta?.sort) : interimRouteDefault());
 /** У кого документ зараз: { who, what }. */
 function linkRouteNow(r) {
   if (!r.exec) return { who: 'Виконавець', what: 'готує' };
@@ -2845,16 +2881,30 @@ function renderDocs(c) {
   if (!c || state.openId !== c.id) { box.hidden = true; return; }
   const ims = state.events.filter((e) => e.kind === 'outgoing' && e.doc_kind === 'interim');
   const szs = state.links.filter((l) => !l.mirrored && l.dir === 'out' && ['sz', 'sz_work'].includes(l.doc_kind) && (l.status === 'draft' || okRoute(l.route)));
-  if (!ims.length && !szs.length) { box.hidden = true; box.innerHTML = ''; return; }
-  const item = (key, title, to, draft, r, signers, sentTxt, sendHTML) => {
+  const r2s = state.events.filter(isReply2);
+  if (!ims.length && !szs.length && !r2s.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const item = (key, title, to, draft, r, signers, sentTxt, sendHTML, extraHTML = '') => {
     const n = linkRouteNow(r);
     return `<li class="sp-doc${draft ? ' is-draft' : ' is-sent'}" data-doc="${key}">
       <div class="sp-doc-head"><b>${title}</b>${to ? ` <span class="sp-muted">→ ${esc(to)}</span>` : ''}
-        <span class="sp-doc-st">${draft ? `✍ готуємо · ${esc(n.what)}: <b>${esc(whoShort(n.who))}</b>` : esc(sentTxt)}</span></div>
+        <span class="sp-doc-st">${draft ? `✍ готуємо · ${esc(n.what)}: <b>${esc(whoShort(n.who))}</b>` : esc(sentTxt)}</span>${draft ? extraHTML : ''}</div>
       ${draft ? `<div class="sp-lr">${routeChainHTML(r, signers, to)}${r.sign.ok ? sendHTML : ''}</div>` : ''}
     </li>`;
   };
   const rows = [
+    ...r2s.map((e) => {
+      const draft = isDraftEv(e);
+      const r = evRouteOf(e);
+      const proj = e.meta?.project_no;
+      return item('ev:' + e.id, `➕ ${esc(reply2Title(e))}${draft && proj ? ' · проєкт ' + esc(proj) : ''}${e.body ? ` <span class="sp-muted sp-doc-about">${esc(e.body)}</span>` : ''}`,
+        e.addressee || '', draft, r, e.meta?.sort === 'sz' ? LINK_SIGNERS : INTERIM_SIGNERS,
+        e.meta?.cancelled ? '✕ знято' : `📤 надіслано${e.doc_no ? ' вих. № ' + e.doc_no : ''}${e.event_date ? ' від ' + fmtDate(e.event_date) : ''}`,
+        `<div class="sp-lr-send"><span>Підписано — внесіть реєстрацію й відправте:</span>
+          <input data-lr-no placeholder="вих. №" aria-label="Вих. № документа">
+          <input type="date" data-lr-date value="${esc(r.sign.ok || todayISO())}" aria-label="Дата документа">
+          <button type="button" class="sp-btn sp-btn-primary" data-lr-send>📤 Надіслано</button></div>`,
+        `<button type="button" class="sp-doc-x" data-lr-cancel title="Проєкт не потрібен — зняти" aria-label="Зняти проєкт">✕ зняти</button>`);
+    }),
     ...ims.map((e) => {
       const draft = isDraftEv(e);
       const dl = e.meta?.deadline || '';
@@ -2873,8 +2923,10 @@ function renderDocs(c) {
         <input type="date" data-lr-date value="${esc(l.doc_date || linkRouteOf(l).sign.ok || todayISO())}" aria-label="Дата службової">
         <button type="button" class="sp-btn sp-btn-primary" data-lr-send>📤 Надіслано</button></div>`))
   ];
-  const drafts = ims.filter(isDraftEv).length + szs.filter((l) => l.status === 'draft').length;
-  box.innerHTML = `<h3>📑 Проміжна відповідь і запити <span class="sp-muted">${drafts ? `✍ готуємо ${drafts}` : 'усе надіслано'}</span></h3>
+  const drafts = ims.filter(isDraftEv).length + szs.filter((l) => l.status === 'draft').length + r2s.filter(isDraftEv).length;
+  const head = r2s.length && !ims.length && !szs.length ? 'Додаткові проєкти відповіді'
+    : r2s.length ? 'Додаткові проєкти, проміжна відповідь і запити' : 'Проміжна відповідь і запити';
+  box.innerHTML = `<h3>📑 ${head} <span class="sp-muted">${drafts ? `✍ готуємо ${drafts}` : 'усе надіслано'}</span></h3>
     <p class="sp-muted sp-docs-hint">Кожен документ — своїм маршрутом. Клік по ланці — погоджено сьогодні (ще клік — зняти); 🖋 — підписано. Після підпису — № і «📤 Надіслано».</p>
     <ul class="sp-docs-list">${rows.join('')}</ul>`;
   box.hidden = false;
@@ -2897,7 +2949,8 @@ async function saveDocRoute(d, note) {
   const id = state.openId;
   if (d.type === 'link') await updateLink(id, d.doc.id, { route: d.r });
   else await updateEvent(id, d.doc.id, { meta: { ...(d.doc.meta || {}), route: d.r } });
-  if (note) await addEvent(id, { kind: 'system', body: `🧭 ${d.type === 'ev' ? 'Проміжна відповідь' : 'СЗ → ' + d.to}: ${note}` });
+  const what = d.type !== 'ev' ? 'СЗ → ' + d.to : isReply2(d.doc) ? `${reply2Title(d.doc)} → ${d.to}` : 'Проміжна відповідь';
+  if (note) await addEvent(id, { kind: 'system', body: `🧭 ${what}: ${note}` });
 }
 
 async function onDocClick(e) {
@@ -2929,11 +2982,23 @@ async function onDocClick(e) {
     r.steps.push({ who, ok: null });
     return saveDocRoute(d, `додано ланку «${who}»`);
   }
+  if (t.closest('[data-lr-cancel]') && d.type === 'ev' && isReply2(d.doc)) {
+    if (!confirm(`Зняти проєкт «${reply2Title(d.doc)} → ${d.to}»? Він лишиться в історії справи як знятий.`)) return;
+    await updateEvent(state.openId, d.doc.id, { meta: { ...(d.doc.meta || {}), draft: false, cancelled: true, route: r } });
+    await addEvent(state.openId, { kind: 'system', body: `✕ Знято проєкт: ${reply2Title(d.doc)} → ${d.to}` });
+    return;
+  }
   if (t.closest('[data-lr-send]')) {
     const box = t.closest('.sp-lr-send');
     const no = box.querySelector('[data-lr-no]').value.trim();
     const date = box.querySelector('[data-lr-date]').value || todayISO();
     if (!no && !confirm('Відправити без № ? Його можна буде дописати пізніше.')) return;
+    if (d.type === 'ev' && isReply2(d.doc)) {
+      await updateEvent(state.openId, d.doc.id, { doc_no: no || null, event_date: date, meta: { ...(d.doc.meta || {}), draft: false, route: r } });
+      await addEvent(state.openId, { kind: 'system', body: `📤 ${reply2Title(d.doc)} → ${d.to} надіслано${no ? ' вих. № ' + no : ''} від ${fmtDate(date)}` });
+      toast(`📤 ${reply2Title(d.doc)}${no ? ' вих. № ' + no : ''} надіслано`);
+      return;
+    }
     if (d.type === 'link') {
       const l = d.doc;
       await addEvent(state.openId, { kind: 'outgoing', doc_kind: 'sz_req', doc_no: no || null, addressee: l.who || null, event_date: date, body: l.about || 'Запит інформації' });
