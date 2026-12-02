@@ -3139,6 +3139,7 @@ body[data-guest-search-hidden="true"] #global-search-btn { display: none !import
 @media (max-width: 1100px) {
   /* Другорядні елементи ховаємо, головні стискаємо */
   .portal-online-chip { display: none !important; }
+  .pmg-net-chip { display: none !important; }
   .auth-role-badge { display: none !important; }
 
   /* Текстові кнопки-дублери зі шкали: на ≤980 вони є в нижній панелі
@@ -3469,4 +3470,78 @@ body.status-nag-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .pmg-voice-live .nav-chat-btn:not(.active),
   .pmg-voice-live #mobile-tabbar a.mtab[href*="zviazok/"] { animation: none; }
+}
+
+/* ── Швидкість інтернету (02.12.2026): чип у шапці + рядок у футері, логіка — auth-v2.js ── */
+:root {
+  --net-good: #10b981;
+  --net-ok: #d4a017;
+  --net-slow: #e8590c;
+  --net-off: #dc2626;
+  --net-idle: #94a3b8;
+}
+:root.dark-theme {
+  --net-good: #34d399;
+  --net-ok: #fbbf24;
+  --net-slow: #fb923c;
+  --net-off: #f87171;
+  --net-idle: #64748b;
+}
+.pmg-net-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block;
+  background: var(--net-idle);
+}
+[data-level="good"] > .pmg-net-dot { background: var(--net-good); }
+[data-level="ok"] > .pmg-net-dot { background: var(--net-ok); }
+[data-level="slow"] > .pmg-net-dot { background: var(--net-slow); }
+[data-level="off"] > .pmg-net-dot { background: var(--net-off); }
+[data-level="busy"] > .pmg-net-dot { background: var(--accent, #1f6fb2); animation: pmg-net-blink 0.9s infinite; }
+@keyframes pmg-net-blink { 50% { opacity: 0.25; } }
+
+.pmg-net-chip {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 9px; box-sizing: border-box; overflow: visible;
+  background: var(--soft, #f2f8fb); border: 1.5px solid var(--line, #e3edf3);
+  color: var(--muted, #647688); font-size: 13px; font-weight: 700; white-space: nowrap;
+  cursor: pointer; user-select: none; font-variant-numeric: tabular-nums;
+}
+.pmg-net-chip:hover, .pmg-net-chip.open { border-color: var(--accent, #1f6fb2); color: var(--ink, #10243a); }
+.pmg-net-chip[data-level="off"] { color: var(--net-off); border-color: var(--net-off); }
+.pmg-net-bar {
+  position: absolute; left: 0; bottom: 0; height: 2px; width: 0; border-radius: 2px;
+  background: var(--accent, #1f6fb2); transition: width 0.2s linear;
+}
+.pmg-net-pop {
+  display: none; position: absolute; top: 100%; right: 0; margin-top: 8px; z-index: 110;
+  width: 260px; padding: 14px 16px; border-radius: 12px; cursor: default; white-space: normal;
+  background: var(--surface, #fff); border: 1px solid var(--line, #dde6ee);
+  box-shadow: 0 10px 30px rgba(14, 30, 55, 0.15); color: var(--ink, #10243a);
+  font-weight: 400; text-align: left;
+}
+.pmg-net-chip.open .pmg-net-pop { display: block; }
+.pmg-net-big { font-size: 26px; font-weight: 800; line-height: 1.1; margin-bottom: 8px; }
+.pmg-net-big small { font-size: 13px; font-weight: 600; color: var(--muted, #647688); }
+.pmg-net-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 3px 0; }
+.pmg-net-row span { color: var(--muted, #647688); }
+.pmg-net-note { font-size: 11.5px; line-height: 1.4; color: var(--muted, #647688); margin-top: 8px; }
+.pmg-net-err { font-size: 12px; color: var(--net-off); margin-top: 6px; }
+.pmg-net-run {
+  font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  padding: 4px 12px; border-radius: 8px; margin-top: 8px;
+  border: 1px solid var(--line, #d7e3ea); background: var(--soft, #f2f8fb); color: var(--ink, #10243a);
+}
+.pmg-net-run:hover:not(:disabled) { border-color: var(--accent, #1f6fb2); color: var(--accent, #1f6fb2); }
+.pmg-net-run:disabled { opacity: 0.6; cursor: default; }
+.pmg-net-pop .pmg-net-run { width: 100%; padding: 7px 12px; }
+
+.pmg-net-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px;
+  font-size: 12px; line-height: 1.5; padding: 8px 16px 0; color: inherit; opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.pmg-net-line .pmg-net-run { margin-top: 0; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+.pmg-net-line .pmg-net-err { margin-top: 0; }
+.pmg-net-line[data-level="off"] { color: var(--net-off); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  [data-level="busy"] > .pmg-net-dot { animation: none; }
 }

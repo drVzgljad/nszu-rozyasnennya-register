@@ -992,6 +992,9 @@ function inject() {
     `;
     container.appendChild(onlineChip);
 
+    // Індикатор швидкості інтернету (див. «Швидкість інтернету» внизу файла)
+    mountNetChip(container);
+
     // Theme Toggle Button
     const themeBtn = document.createElement('button');
     themeBtn.id = 'theme-toggle-btn';
@@ -3188,6 +3191,229 @@ async function mountVersionLine() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountVersionLine);
 else mountVersionLine();
+
+// ── Швидкість інтернету (02.12.2026) ──
+// Два місця, один стан: чип у шапці (ширше 1100px, поруч із «в мережі») і рядок у футері
+// (на всіх екранах). Що показуємо:
+//  • одразу — оцінку браузера (navigator.connection: Chrome/Edge, округлена, стеля 10 Мбіт/с),
+//    зі знаком «≈»;
+//  • справжній замір — завантаження assets/speedtest-1mb.bin (випадкові байти, не стискаються)
+//    і пінг HEAD до manifest.json. Мітка ?t=Date.now() — service worker пропускає такі запити
+//    повз Cache Storage (sw.js isCacheBusted), тож кеш не роздувається і не бреше.
+// Вимірюємо канал «користувач ↔ сервер порталу» (GitHub Pages); віддачу не міряємо —
+// статичний хостинг приймати файли не вміє. Автозамір — не частіше раза на 30 хв
+// (localStorage), не в режимі економії трафіку і не на 2g; повний замір — за кліком.
+const NET_KEY = 'pmg-net-speed';
+const NET_AUTO_MS = 30 * 60 * 1000;
+const net = { busy: false, progress: 0, last: null };
+try { net.last = JSON.parse(localStorage.getItem(NET_KEY) || 'null'); } catch (e) { net.last = null; }
+
+function netConn() { return navigator.connection || navigator.mozConnection || navigator.webkitConnection || null; }
+
+function netFmt(mbps) {
+  if (mbps == null || !isFinite(mbps)) return '—';
+  if (mbps >= 100) return String(Math.round(mbps));
+  if (mbps >= 10) return mbps.toFixed(0);
+  return mbps.toFixed(1).replace('.', ',');
+}
+
+function netAgo(ts) {
+  const min = Math.round((Date.now() - ts) / 60000);
+  if (min < 1) return 'щойно';
+  if (min < 60) return `${min} хв тому`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `${h} год тому`;
+  return new Date(ts).toLocaleDateString('uk-UA');
+}
+
+// Рівень: good ≥ 25 Мбіт/с, ok ≥ 5, slow < 5, off — немає зв'язку
+function netLevel(mbps) {
+  if (!navigator.onLine) return 'off';
+  if (mbps == null) return 'unknown';
+  return mbps >= 25 ? 'good' : mbps >= 5 ? 'ok' : 'slow';
+}
+const NET_WORD = { good: 'добре', ok: 'помірно', slow: 'повільно', off: 'немає зв\'язку', unknown: 'не виміряно' };
+
+// Що показати зараз: свіжий замір (до 30 хв) або оцінка браузера
+function netCurrent() {
+  const c = netConn();
+  const fresh = net.last && (Date.now() - net.last.at) < NET_AUTO_MS ? net.last : null;
+  if (fresh) return { mbps: fresh.down, rtt: fresh.rtt, approx: false, at: fresh.at };
+  if (c && c.downlink) return { mbps: c.downlink, rtt: c.rtt || null, approx: true, at: null };
+  if (net.last) return { mbps: net.last.down, rtt: net.last.rtt, approx: false, at: net.last.at, old: true };
+  return { mbps: null, rtt: null, approx: true, at: null };
+}
+
+async function netPing() {
+  const url = new URL('./manifest.json', import.meta.url).href;
+  const times = [];
+  for (let i = 0; i < 4; i++) {
+    const t0 = performance.now();
+    try {
+      const r = await fetch(`${url}?t=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+      if (!r.ok) continue;
+    } catch (e) { continue; }
+    times.push(performance.now() - t0);
+  }
+  // перший запит ще встановлює з'єднання — беремо найкращий із решти
+  return times.length ? Math.round(Math.min(...(times.length > 1 ? times.slice(1) : times))) : null;
+}
+
+// Качаємо файл 1 МБ повторно, доки не набереться maxBytes або не мине maxMs.
+// Час рахуємо від приходу заголовків відповіді до останнього байта — без часу на запит.
+async function netDownload(maxBytes, maxMs, onProgress) {
+  const url = new URL('./assets/speedtest-1mb.bin', import.meta.url).href;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), maxMs);
+  const start = performance.now();
+  let bytes = 0, ms = 0;
+  try {
+    while (bytes < maxBytes && performance.now() - start < maxMs) {
+      const r = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+      if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
+      const t0 = performance.now();
+      const reader = r.body.getReader();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bytes += value.length;
+          onProgress?.(Math.min(1, Math.max(bytes / maxBytes, (performance.now() - start) / maxMs)));
+        }
+      } finally { ms += performance.now() - t0; }
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') throw e; // обрив за часом — рахуємо те, що встигло прийти
+  } finally { clearTimeout(timer); }
+  if (bytes < 64 * 1024 || ms <= 0) return null;
+  return (bytes * 8) / (ms / 1000) / 1e6;
+}
+
+async function runNetTest(full) {
+  if (net.busy || !navigator.onLine) return;
+  net.busy = true; net.progress = 0; net.error = null;
+  renderNet();
+  try {
+    const rtt = await netPing();
+    const down = await netDownload(full ? 8 * 1048576 : 2 * 1048576, full ? 10000 : 5000, (p) => {
+      net.progress = p; renderNet(true);
+    });
+    if (down == null) throw new Error('замало даних');
+    net.last = { down, rtt, at: Date.now() };
+    try { localStorage.setItem(NET_KEY, JSON.stringify(net.last)); } catch (e) { /* приватний режим */ }
+  } catch (e) {
+    net.error = 'Не вдалося виміряти: сервер порталу не відповів';
+  } finally {
+    net.busy = false;
+    renderNet();
+  }
+}
+
+function netAutoAllowed() {
+  const c = netConn();
+  if (!navigator.onLine || document.hidden) return false;
+  if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return false;
+  return !(net.last && Date.now() - net.last.at < NET_AUTO_MS);
+}
+
+// Текст і стан для обох місць
+function renderNet(progressOnly) {
+  const cur = netCurrent();
+  const lvl = net.busy ? 'busy' : netLevel(cur.mbps);
+  const speed = cur.mbps == null ? '—' : `${cur.approx ? '≈' : ''}${netFmt(cur.mbps)} Мбіт/с`;
+  const short = !navigator.onLine ? 'Офлайн'
+    : net.busy ? `Вимірюю… ${Math.round(net.progress * 100)}%`
+    : cur.mbps == null ? 'Швидкість' : speed;
+
+  document.querySelectorAll('.pmg-net-chip').forEach((chip) => {
+    chip.dataset.level = lvl;
+    const lbl = chip.querySelector('.pmg-net-lbl');
+    if (lbl) lbl.textContent = short;
+    const bar = chip.querySelector('.pmg-net-bar');
+    if (bar) bar.style.width = net.busy ? `${Math.round(net.progress * 100)}%` : '0';
+    if (progressOnly) return;
+    const pop = chip.querySelector('.pmg-net-pop');
+    if (pop) pop.innerHTML = netPopHtml(cur);
+  });
+
+  document.querySelectorAll('.pmg-net-line').forEach((line) => {
+    line.dataset.level = lvl;
+    if (progressOnly) { const l = line.querySelector('.pmg-net-lbl'); if (l) l.textContent = short; return; }
+    const parts = [];
+    if (!navigator.onLine) parts.push('<b>немає зв\'язку з інтернетом</b>');
+    else if (net.busy) parts.push(`<span class="pmg-net-lbl">${short}</span>`);
+    else {
+      parts.push(`<span class="pmg-net-lbl">${speed}</span>`);
+      if (cur.rtt != null) parts.push(`пінг ${cur.rtt} мс`);
+      if (cur.mbps != null) parts.push(NET_WORD[netLevel(cur.mbps)]);
+      if (cur.at) parts.push(netAgo(cur.at));
+      else if (cur.approx && cur.mbps != null) parts.push('оцінка браузера');
+    }
+    line.innerHTML = `<span class="pmg-net-dot"></span>Інтернет: ${parts.join(' · ')}` +
+      (navigator.onLine && !net.busy ? ' <button type="button" class="pmg-net-run">Виміряти</button>' : '') +
+      (net.error && !net.busy ? ` <span class="pmg-net-err">${net.error}</span>` : '');
+  });
+}
+
+function netPopHtml(cur) {
+  const c = netConn();
+  const rows = [];
+  if (!navigator.onLine) {
+    rows.push('<div class="pmg-net-big">Немає зв\'язку</div><div class="pmg-net-note">Браузер повідомляє, що мережа недоступна. Збережені сторінки порталу відкриються з кешу.</div>');
+    return rows.join('');
+  }
+  rows.push(`<div class="pmg-net-big">${cur.mbps == null ? '—' : (cur.approx ? '≈' : '') + netFmt(cur.mbps)} <small>Мбіт/с</small></div>`);
+  rows.push(`<div class="pmg-net-row"><span>Завантаження</span><b>${cur.mbps == null ? 'не виміряно' : NET_WORD[netLevel(cur.mbps)]}</b></div>`);
+  rows.push(`<div class="pmg-net-row"><span>Пінг до порталу</span><b>${cur.rtt != null ? cur.rtt + ' мс' : '—'}</b></div>`);
+  if (c && c.effectiveType) rows.push(`<div class="pmg-net-row"><span>Тип мережі (браузер)</span><b>${c.effectiveType}${c.saveData ? ', економія трафіку' : ''}</b></div>`);
+  rows.push(`<div class="pmg-net-row"><span>Виміряно</span><b>${cur.at ? netAgo(cur.at) : (cur.approx && cur.mbps != null ? 'оцінка браузера' : '—')}</b></div>`);
+  if (net.error) rows.push(`<div class="pmg-net-err">${net.error}</div>`);
+  rows.push(`<button type="button" class="pmg-net-run"${net.busy ? ' disabled' : ''}>${net.busy ? 'Вимірюю…' : 'Виміряти зараз'}</button>`);
+  rows.push('<div class="pmg-net-note">Замір — до сервера порталу, до 8 МБ і не довше 10 с. Швидкість віддачі не вимірюється.</div>');
+  return rows.join('');
+}
+
+function mountNetChip(container) {
+  if (document.getElementById('pmg-net-chip')) return;
+  const chip = document.createElement('div');
+  chip.id = 'pmg-net-chip';
+  chip.className = 'pmg-net-chip';
+  chip.tabIndex = 0;
+  chip.title = 'Швидкість інтернету до порталу';
+  chip.innerHTML = '<span class="pmg-net-dot"></span><span class="pmg-net-lbl">Швидкість</span>' +
+    '<span class="pmg-net-bar"></span><div class="pmg-net-pop"></div>';
+  chip.addEventListener('click', (e) => {
+    if (e.target.closest('.pmg-net-run')) { e.stopPropagation(); runNetTest(true); return; }
+    if (e.target.closest('.pmg-net-pop')) return;
+    chip.classList.toggle('open');
+  });
+  document.addEventListener('click', (e) => { if (!chip.contains(e.target)) chip.classList.remove('open'); });
+  container.appendChild(chip);
+  renderNet();
+}
+
+function mountNetLine() {
+  if (document.getElementById('pmg-net-line')) return;
+  const line = document.createElement('div');
+  line.id = 'pmg-net-line';
+  line.className = 'pmg-net-line';
+  line.addEventListener('click', (e) => { if (e.target.closest('.pmg-net-run')) runNetTest(true); });
+  const footer = document.querySelector('footer');
+  if (footer) footer.appendChild(line); else document.body.appendChild(line);
+  renderNet();
+}
+
+function startNetIndicator() {
+  mountNetLine();
+  window.addEventListener('online', () => renderNet());
+  window.addEventListener('offline', () => renderNet());
+  netConn()?.addEventListener?.('change', () => { if (!net.busy) renderNet(); });
+  setInterval(() => { if (!net.busy) renderNet(); }, 60000); // «5 хв тому» старіє
+  const auto = () => { if (netAutoAllowed()) runNetTest(false); };
+  setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(auto, { timeout: 5000 }) : auto()), 4000);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startNetIndicator);
+else startNetIndicator();
 
 // ── Стежка навігації (плаваючий навігатор пройдених сторінок) ──
 // Шлях розв'язується відносно auth-v2.js (корінь сайту), тож працює
