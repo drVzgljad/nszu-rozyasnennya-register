@@ -33,7 +33,9 @@ def convert(src):
         zoz = NAME_IN_PARENS.sub("", it["zoz"]).strip()
         items.append({
             "time": it["time"], "src": it["src"], "zoz": clean(zoz), "topic": it["topic"],
-            "pkg": clean(it["pkg"]), "q": clean(it["q"]), "a": clean(it["a"]), "status": STATUS[it["status"]],
+            "pkg": clean(it["pkg"]), "q": clean(it["q"]),
+            # проєкт відповіді відділу лежить у полі ours (з 02.12.2026), якщо НСЗУ по суті не відповіла
+            "a": clean(it["a"]) or (clean(it.get("ours", "")) if it["status"] == "проєкт" else ""), "status": STATUS[it["status"]],
         })
     return {
         "n": m["n"], "date": m["date"], "title": clean(m["title"]), "format": clean(m["format"]),
