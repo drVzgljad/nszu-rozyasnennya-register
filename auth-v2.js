@@ -110,8 +110,8 @@ const PORTAL_SUBDIRS = [
   'algorithms', 'bloknot', 'cabinet', 'chat', 'classifiers', 'dec', 'drg', 'expert-proposals',
   'gospitalizatsiya', 'infocenter',
   'koduvannia', 'map', 'mapping', 'news', 'pakety', 'passport', 'pilots', 'pmg-proposals', 'postanova',
-  'regulatory', 'relax', 'reminders', 'rentgen', 'rozjasnennya', 'skod', 'spravy', 'vnutrishni-akty',
-  'zoz-dogovr', 'zoz-poshuk', 'zoz-questions', 'zviazok'
+  'regulatory', 'relax', 'reminders', 'rentgen', 'robochi-hrupy', 'rozjasnennya', 'skod', 'spravy', 'vnutrishni-akty',
+  'zoz-dogovr', 'zoz-poshuk', 'zoz-questions', 'zustrichi-2027', 'zviazok'
 ];
 
 function isInPortalSubdir() {
@@ -184,6 +184,11 @@ async function fetchRole() {
   role = data?.role ?? 'guest';
   isHead = data?.is_head ?? false;
   isClerk = data?.is_clerk ?? false;
+  // Робочі групи (robochi-hrupy/) — особистий розділ власника порталу: нагадування про зустрічі
+  // й строки на будь-якій сторінці. Саме role === 'admin', а не hasAccess('admin'): директор сюди не входить.
+  if (role === 'admin') {
+    import('./robochi-hrupy/remind.js?v=20261202a').then(m => m.start(sb, getPathPrefix())).catch(() => {});
+  }
 }
 
 function applyAccess() {
@@ -564,6 +569,9 @@ function applyAccess() {
       // Дошка справ відділу: вхідне АСКОД → чернетка vN → зауваження → на підписі →
       // вих. №. Заведено 02.11.2026; дані — Supabase dept_cases під RLS.
       { text: '📋 Офіс відділу', path: 'spravy/index.html', role: 'expert' },
+      // Робочі групи — особистий розділ власника порталу (з 02.12.2026): зустрічі з нагадуванням,
+      // заклади, документи, хроніка. Дані — Supabase wg_* під RLS на власника. Пункт бачить лише він.
+      ...(role === 'admin' ? [{ text: '🧬 Робочі групи', path: 'robochi-hrupy/index.html' }] : []),
       {
         text: '🧭 СКО-Д', items: [
           { text: 'Внесення роботи', path: 'cabinet/index.html', role: 'expert' },
@@ -2848,6 +2856,7 @@ function buildMobileTabbar(prefix, hasAccess, isActive) {
   const moreSections = [
     { icon: '🗺️', label: 'Карта порталу', path: 'map/index.html' },
     { icon: '📋', label: 'Офіс відділу', path: 'spravy/index.html', role: 'expert' },
+    ...(role === 'admin' ? [{ icon: '🧬', label: 'Робочі групи', path: 'robochi-hrupy/index.html' }] : []),
     { icon: '📄', label: 'Роз\'яснення', path: 'rozjasnennya/index.html' },
     { icon: '💡', label: 'AI-пошук', path: 'rozjasnennya_semantic.html' },
     { icon: '📦', label: 'Пакети 2026', path: 'pakety/index.html' },

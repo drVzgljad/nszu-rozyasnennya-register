@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2f6b9e">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>НавігаторПМГ26 | Робочі групи</title>
+  <link rel="stylesheet" href="../styles.css?v=20260808b">
+  <link rel="stylesheet" href="hrupy.css?v=20261202a">
+  <link rel="stylesheet" href="../auth-v2.css?v=20261119a">
+  <script type="module" src="../auth-v2.js?v=20261202a"></script>
+</head>
+<body id="top" data-required-role="admin">
+  <header class="hero wg-hero">
+    <div class="hero-copy">
+      <div class="overline">Сервіси · Особисте</div>
+      <div class="header-nav-row">
+        <div class="nav-row-1">
+          <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
+            <img class="brand-shield" src="../assets/nszu-shield.svg" alt="" aria-hidden="true">
+            <div class="brand-text">
+              <div class="brand-name">НавігаторПМГ26</div>
+              <div class="brand-subtitle">швидкий помічник з роз'яснень, пакетів і постанови</div>
+            </div>
+          </a>
+          <div class="auth-container"></div>
+        </div>
+        <div class="nav-row-2">
+          <nav class="section-switch" aria-label="Розділи сайту"></nav>
+        </div>
+      </div>
+      <h1>Робочі групи</h1>
+      <p>Особистий розділ: зустрічі з нагадуванням, заклади на розгляді, документи, хроніка обговорення,
+      питання і строки. Бачите його лише ви.</p>
+    </div>
+  </header>
+
+  <main class="wg-main">
+    <div class="wg-bar">
+      <div class="wg-groups" id="wgGroups" aria-label="Робочі групи"></div>
+      <div class="wg-bar-actions">
+        <button type="button" class="wg-btn ghost" id="wgEditGroup" hidden>Налаштувати групу</button>
+        <button type="button" class="wg-btn ghost" id="wgNewGroup">+ Нова група</button>
+      </div>
+    </div>
+
+    <p class="wg-state" id="wgState" role="status">Завантаження…</p>
+
+    <div id="wgBody" hidden>
+      <section class="wg-glance" id="wgGlance" aria-label="На очах"></section>
+
+      <div class="wg-tabs-row">
+        <div class="wg-tabs" id="wgTabs" role="tablist" aria-label="Розділи групи"></div>
+        <label class="wg-search">
+          <span class="wg-sr">Пошук у групі</span>
+          <input id="wgSearch" type="search" placeholder="Пошук у групі: заклад, документ, прізвище…" autocomplete="off">
+        </label>
+      </div>
+
+      <section class="wg-panel" id="wgPanel" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <dialog class="wg-dialog" id="wgDialog">
+    <form method="dialog" id="wgForm" novalidate>
+      <h2 id="wgFormTitle"></h2>
+      <div class="wg-fields" id="wgFields"></div>
+      <p class="wg-form-err" id="wgFormErr" role="alert" hidden></p>
+      <div class="wg-form-actions">
+        <button type="button" class="wg-btn danger" id="wgFormDelete" hidden>Видалити</button>
+        <span class="wg-grow"></span>
+        <button type="button" class="wg-btn ghost" id="wgFormCancel">Скасувати</button>
+        <button type="submit" class="wg-btn primary" id="wgFormSave">Зберегти</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-copy">
+        <div class="footer-agency">НСЗУ</div>
+        <div class="footer-department">Департамент стратегії універсального охоплення населення медичними послугами</div>
+        <p>Особистий робочий розділ. Вміст зберігається в закритій базі порталу й доступний лише власникові;
+        хроніка — стислий переказ обговорення в групі, а не офіційний протокол.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="hrupy.js?v=20261202a"></script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+/* Робочі групи. Кольори — власний шар --wg-*, перевизначений для темної теми. */
+:root {
+  --wg-ok-bg: #e6f6ee; --wg-ok-ink: #17643f;
+  --wg-warn-bg: #fff5dc; --wg-warn-ink: #8a5a00;
+  --wg-bad-bg: #fdeaea; --wg-bad-ink: #a52222;
+  --wg-info-bg: #e9f2fb; --wg-info-ink: #24598a;
+  --wg-plain-bg: var(--soft); --wg-plain-ink: var(--muted);
+}
+:root.dark-theme {
+  --wg-ok-bg: #173526; --wg-ok-ink: #86dbab;
+  --wg-warn-bg: #3a2e12; --wg-warn-ink: #ecc06c;
+  --wg-bad-bg: #40201f; --wg-bad-ink: #f3a19c;
+  --wg-info-bg: #1b3348; --wg-info-ink: #8ec5ec;
+}
+
+.wg-main { max-width: 1180px; margin: 18px auto 40px; padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+#wgBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+#wgBody[hidden] { display: none; }
+.wg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.wg-grow { flex: 1; }
+
+/* Групи */
+.wg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.wg-groups, .wg-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wg-chip {
+  padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--ink); font: inherit; font-weight: 600; cursor: pointer;
+}
+.wg-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wg-state { margin: 0; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); background: var(--surface); }
+
+/* Кнопки */
+.wg-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px;
+  font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.wg-btn.sm { padding: 5px 10px; font-size: 13px; }
+.wg-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wg-btn.ghost:hover, .wg-chip:hover { border-color: var(--accent); }
+.wg-btn.danger { color: var(--wg-bad-ink); border-color: currentColor; background: transparent; }
+.wg-btn:disabled { opacity: .55; cursor: default; }
+.wg-btn[hidden] { display: none; }
+.wg-panel > .wg-btn { justify-self: start; }
+.wg-btn:focus-visible, .wg-chip:focus-visible, .wg-tab:focus-visible, .wg-tile:focus-visible, .wg-link:focus-visible,
+.wg-check:focus-visible, .wg-fac-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wg-link { padding: 0; border: 0; background: none; color: var(--accent-dark, var(--accent)); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.wg-link:hover { text-decoration: underline; }
+
+/* На очах */
+.wg-glance { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.wg-tile {
+  display: grid; gap: 3px; align-content: start; text-align: left; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
+  box-shadow: var(--shadow); min-width: 0;
+}
+.wg-tile:hover { border-color: var(--accent); }
+.wg-tile-l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.wg-tile strong { font-size: 19px; line-height: 1.2; }
+.wg-tile-s { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-tile.warn { background: var(--wg-warn-bg); border-color: transparent; }
+.wg-tile.warn strong, .wg-tile.warn .wg-tile-l, .wg-tile.warn .wg-tile-s { color: var(--wg-warn-ink); }
+.wg-tile.bad { background: var(--wg-bad-bg); border-color: transparent; }
+.wg-tile.bad strong, .wg-tile.bad .wg-tile-l, .wg-tile.bad .wg-tile-s { color: var(--wg-bad-ink); }
+.wg-tile.muted strong { color: var(--muted); font-weight: 600; }
+
+/* Вкладки */
+.wg-tabs-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.wg-tabs { display: flex; gap: 4px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+.wg-tab {
+  padding: 8px 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted);
+  font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.wg-tab.on { color: var(--ink); border-bottom-color: var(--accent); }
+.wg-n { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; text-align: center; }
+.wg-search input {
+  width: 320px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--surface); color: var(--ink); font: inherit;
+}
+
+/* Панель */
+.wg-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.wg-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 8px; }
+.wg-head h2, .wg-sub { margin: 0; font-size: 18px; color: var(--ink); }
+.wg-sub { margin-top: 14px; }
+.wg-lead { margin: 0; color: var(--muted); }
+.wg-note-line { margin: 0; font-size: 13px; color: var(--muted); }
+.wg-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; }
+.wg-cols > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
+.wg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.wg-empty { display: grid; gap: 10px; justify-items: start; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; }
+.wg-empty p { margin: 0; color: var(--muted); }
+
+.wg-card, .wg-row {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0;
+}
+.wg-card { display: flex; }
+.wg-card-b { flex: 1; min-width: 0; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+.wg-card h3, .wg-row h3 { margin: 0; font-size: 15.5px; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+.wg-meta { margin: 0; min-width: 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wg-text { font-size: 14px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.wg-text.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-summary { padding: 8px 10px; border-radius: 8px; background: var(--wg-ok-bg); color: var(--wg-ok-ink); }
+.wg-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Зустріч */
+.wg-when {
+  flex: 0 0 112px; display: grid; align-content: center; justify-items: center; gap: 2px; padding: 12px 8px;
+  border-radius: 12px 0 0 12px; background: var(--wg-info-bg); color: var(--wg-info-ink);
+}
+.wg-when strong { font-size: 16px; }
+.wg-when span { font-size: 22px; font-weight: 700; }
+.wg-when em { font-style: normal; font-size: 12px; }
+.wg-meeting.past .wg-when { background: var(--soft); color: var(--muted); }
+
+/* Рядки */
+.wg-row { display: flex; gap: 12px; align-items: flex-start; padding: 11px 14px; }
+.wg-row-b { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.wg-row-act { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+.wg-day { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.wg-author { color: var(--accent-dark, var(--accent)); }
+.wg-doc-ic {
+  flex: 0 0 46px; height: 46px; display: grid; place-items: center; border-radius: 9px; background: var(--wg-info-bg);
+  color: var(--wg-info-ink); font-size: 11px; font-weight: 800; overflow: hidden;
+}
+.wg-check {
+  flex: 0 0 22px; height: 22px; margin-top: 1px; border: 2px solid var(--muted); border-radius: 6px; background: var(--surface); cursor: pointer;
+}
+.wg-q.done .wg-check { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--surface); }
+.wg-q.done h3 { color: var(--muted); text-decoration: line-through; }
+.wg-q.warn .wg-due { color: var(--wg-warn-ink); font-weight: 700; }
+.wg-q.bad { border-color: var(--wg-bad-ink); }
+.wg-q.bad .wg-due { color: var(--wg-bad-ink); font-weight: 700; }
+.wg-done summary { cursor: pointer; color: var(--muted); font-weight: 600; margin: 6px 0; }
+.wg-done { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.wg-fac-chip {
+  padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); color: var(--ink);
+  font: inherit; font-size: 12px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Заклад */
+.wg-fac-top { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.wg-status { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--wg-info-bg); color: var(--wg-info-ink); white-space: nowrap; }
+.wg-status.s-voting { background: var(--wg-warn-bg); color: var(--wg-warn-ink); }
+.wg-status.s-approved { background: var(--wg-ok-bg); color: var(--wg-ok-ink); }
+.wg-status.s-rejected { background: var(--wg-bad-bg); color: var(--wg-bad-ink); }
+.wg-status.s-paused { background: var(--wg-plain-bg); color: var(--wg-plain-ink); }
+.wg-dirs { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.wg-dirs li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 14px; }
+.wg-dir-s { flex: none; min-width: 84px; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; text-align: center; background: var(--wg-plain-bg); color: var(--wg-plain-ink); }
+.d-ok .wg-dir-s { background: var(--wg-ok-bg); color: var(--wg-ok-ink); }
+.d-dispute .wg-dir-s { background: var(--wg-warn-bg); color: var(--wg-warn-ink); }
+.d-out .wg-dir-s { background: var(--wg-bad-bg); color: var(--wg-bad-ink); }
+.d-out .wg-dir-n { text-decoration: line-through; color: var(--muted); }
+.wg-dir-n { color: var(--ink); font-weight: 600; }
+.wg-dir-c { color: var(--muted); font-size: 13px; }
+.wg-fac-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wg-fac-list li {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 9px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+}
+
+/* Форма */
+.wg-dialog {
+  width: min(680px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line);
+  border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+}
+.wg-dialog::backdrop { background: rgba(10, 20, 30, .55); }
+.wg-dialog form { display: grid; gap: 14px; padding: 20px; }
+.wg-dialog h2 { margin: 0; font-size: 19px; }
+.wg-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.wg-field { display: grid; gap: 4px; align-content: start; font-size: 13px; color: var(--muted); min-width: 0; }
+.wg-field.wide { grid-column: 1 / -1; }
+.wg-field input, .wg-field select, .wg-field textarea {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 15px;
+}
+.wg-field textarea { resize: vertical; }
+.wg-hint { font-size: 12px; color: var(--muted); }
+.wg-form-err { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--wg-bad-bg); color: var(--wg-bad-ink); font-size: 14px; }
+.wg-form-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+@media (max-width: 980px) {
+  .wg-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wg-cols, .wg-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .wg-main { padding: 0 12px; }
+  .wg-search, .wg-search input { width: 100%; }
+  .wg-fields { grid-template-columns: minmax(0, 1fr); }
+  .wg-row { flex-wrap: wrap; }
+  .wg-row-b { flex: 1 1 60%; }
+  .wg-row-act { width: 100%; justify-content: flex-start; }
+  .wg-when { flex-basis: 84px; }
+  .wg-when span { font-size: 18px; }
+  .wg-fac-top { flex-direction: column; }
+  .wg-btn { white-space: normal; }
+}
