@@ -118,6 +118,84 @@
       </table></div></section>`;
   }
 
+  /* ── Онкологічні заклади: таблиці Л1–Л5 бюлетеня (лікарняні канцер-реєстри) ──
+     Дані — passport/data/ncru/hcr.json (tools/build_ncru_hcr.py), вантажаться, коли блок
+     розкрили. Числа — як у бюлетені, без перерахунків; сортування — лише порядок рядків. */
+  const H = { d: null, p: null, open: false, pkg: null, table: null, group: null, sort: null, dir: -1 };
+
+  function loadHcr() {
+    if (!H.p) H.p = fetch("data/ncru/hcr.json").then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((d) => { H.d = d || false; return d; });
+    return H.p;
+  }
+
+  function hcrDefaults() {
+    const def = (H.d.packages || {})[N.pkg] || { table: "L1", sort: null };
+    H.pkg = N.pkg; H.table = def.table; H.group = def.group || null; H.dir = -1;
+    H.sort = def.sort ? H.d.tables[def.table].cols.findIndex((c) => c[0] === def.sort) : null;
+  }
+
+  function drawHcr() {
+    const box = $("ncHcrBody");
+    if (!box) return;
+    if (H.d === null) { box.innerHTML = '<div class="ap-skel"><i></i><i></i></div>'; return; }
+    if (H.d === false) { box.innerHTML = '<p class="ap-empty">Таблиці лікарняних канцер-реєстрів не завантажилися.</p>'; return; }
+    if (H.pkg !== N.pkg) hcrDefaults();
+    const t = H.d.tables[H.table];
+    const grouped = t.groups.length > 1;
+    const g = grouped ? (t.groups.find((x) => x.code === H.group) || t.groups[0]) : t.groups[0];
+    const rows = g.rows.slice();
+    if (H.sort != null && H.sort >= 0) {
+      const k = H.sort + 1;
+      rows.sort((a, b) => (a[k] == null) - (b[k] == null) || (a[k] - b[k]) * H.dir);
+    }
+    const fmt = (v, type) => v == null ? "—" : type === "i" ? num(v)
+      : v.toLocaleString("uk-UA", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const src = H.d.source;
+    box.innerHTML = `
+      <div class="nc-ctl">
+        <label>Таблиця <select data-nc="table">${Object.entries(H.d.tables).map(([id, x]) =>
+          `<option value="${esc(id)}"${id === H.table ? " selected" : ""}>${esc(x.label)} — ${esc(x.title)}</option>`).join("")}</select></label>
+        ${grouped ? `<label>Нозологічна група <select data-nc="group">${t.groups.map((x) =>
+          `<option value="${esc(x.code)}"${x.code === g.code ? " selected" : ""}>${esc(x.name)} (${esc(x.code)})</option>`).join("")}</select></label>` : ""}
+      </div>
+      <div class="ap-table-wrap nc-wrap"><table class="ap-table rg-tbl nc-tbl">
+        <thead><tr><th>Заклад (як у бюлетені)</th>${t.cols.map((c, i) =>
+          `<th class="n${i === H.sort ? " is-sorted" : ""}"><button type="button" data-nc-sort="${i}" title="Сортувати за стовпчиком">${esc(c[0])}${i === H.sort ? (H.dir < 0 ? " ↓" : " ↑") : ""}</button></th>`).join("")}</tr></thead>
+        <tbody>${rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${t.cols.map((c, i) =>
+          `<td class="n">${esc(fmt(r[i + 1], c[1]))}</td>`).join("")}</tr>`).join("")}</tbody>
+      </table></div>
+      <p class="rg-note">${esc(src.title)}, розділ «${esc(src.section)}» · <a href="${esc(src.url)}" target="_blank" rel="noopener">бюлетень на сайті реєстру</a> · ліцензія ${esc(src.license)}. ${esc(H.d.facilities)} закладів по всій Україні — від вибраної області таблиця не залежить. «—» — випадків не зареєстровано.</p>
+      <p class="rg-note">У цих таблицях «госпіталізація» — епізод перебування в стаціонарі, а «хворих за рік» — особи; один пацієнт може мати кілька госпіталізацій. Хірургічні втручання включають діагностичні, симптоматичні й пробні. Числа перенесено з бюлетеня без перерахунків.</p>`;
+  }
+
+  function wireHcr(box) {
+    const det = box.querySelector("#ncHcr");
+    if (!det) return;
+    det.addEventListener("toggle", () => {
+      H.open = det.open;
+      if (det.open) { drawHcr(); loadHcr().then(drawHcr); }
+    });
+    det.addEventListener("change", (ev) => {
+      const k = ev.target && ev.target.dataset ? ev.target.dataset.nc : null;
+      if (k === "table") {
+        H.table = ev.target.value; H.sort = null;
+        H.group = H.group && H.d.tables[H.table].groups.some((x) => x.code === H.group) ? H.group : null;
+      } else if (k === "group") H.group = ev.target.value;
+      else return;
+      drawHcr();
+    });
+    det.addEventListener("click", (ev) => {
+      const b = ev.target.closest ? ev.target.closest("[data-nc-sort]") : null;
+      if (!b) return;
+      const i = Number(b.dataset.ncSort);
+      H.dir = H.sort === i ? -H.dir : -1;
+      H.sort = i;
+      drawHcr();
+    });
+    if (H.open) { drawHcr(); loadHcr().then(drawHcr); }
+  }
+
   function draw() {
     const box = $("apNcru");
     if (!box) return;
@@ -143,7 +221,12 @@
       ${body}
       <p class="rg-note">${esc(link.why)}</p>
       <p class="rg-note">З 2022 року — без тимчасово окупованих територій і територій, де ведуться бойові дії. Стадії, пацієнти на обліку й роки з позначкою «оперативні» — попередні дані, їх уточнить наступний бюлетень.</p>
-      <p class="rg-note">Реєстр рахує людей за місцем постійної реєстрації, пакет — послуги за закладом, де їх надано. Ці числа — орієнтир потреби поруч з обсягами пакета, ділити одне на одне не можна.</p>`;
+      <p class="rg-note">Реєстр рахує людей за місцем постійної реєстрації, пакет — послуги за закладом, де їх надано. Ці числа — орієнтир потреби поруч з обсягами пакета, ділити одне на одне не можна.</p>
+      <details class="ap-inline-more nc-hcr" id="ncHcr"${H.open ? " open" : ""}>
+        <summary>Онкологічні заклади: робота стаціонарів за даними лікарняних канцер-реєстрів, 2025 · таблиці Л1–Л5</summary>
+        <div id="ncHcrBody"></div>
+      </details>`;
+    wireHcr(box);
   }
 
   window.PkgNcru = { render, draw };

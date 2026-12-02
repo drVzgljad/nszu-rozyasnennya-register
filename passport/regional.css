@@ -32,3 +32,22 @@
   .rg-vol { grid-template-columns: minmax(0, 1fr); }
   .rg-staff .rg-barc { display: none; }
 }
+
+/* Блок «Потреба за даними канцер-реєстру» (ncru.js): таблиці Л1–Л5 лікарняних канцер-реєстрів */
+.nc-hcr { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line, #e3edf3); }
+.nc-ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 8px; font-size: .8rem; color: var(--muted, #647688); }
+.nc-ctl label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.nc-ctl select { max-width: 100%; min-width: 0; font: inherit; font-size: .82rem; padding: 4px 8px; border: 1px solid var(--line, #e3edf3);
+  border-radius: 8px; background: var(--ap-card, #fff); color: var(--ink, #1c2b3a); }
+.nc-wrap { max-height: 70vh; overflow: auto; }
+.nc-tbl thead th, .nc-tbl thead th.n { position: sticky; top: 0; z-index: 2; vertical-align: bottom; white-space: normal;
+  min-width: 11ch; max-width: 18ch; line-height: 1.25; }
+.nc-tbl thead th button { all: unset; cursor: pointer; font: inherit; color: inherit; }
+.nc-tbl thead th button:hover, .nc-tbl thead th button:focus-visible { text-decoration: underline; }
+.nc-tbl thead th.is-sorted { color: var(--accent-deep, #2f6b9e); }
+.nc-tbl tbody th, .nc-tbl thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--ap-card, #fff);
+  white-space: nowrap; max-width: none; }
+.nc-tbl thead th:first-child { z-index: 3; }
+@media (max-width: 640px) {
+  .nc-tbl tbody th, .nc-tbl thead th:first-child { white-space: normal; min-width: 12ch; max-width: 16ch; }
+}
