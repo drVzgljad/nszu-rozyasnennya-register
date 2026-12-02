@@ -2260,6 +2260,7 @@ function draw() {
   safe(renderCases);
   // Звіт НСЗУ (regional.js) іде за тим самим зрізом
   if (window.PkgRegional) safe(window.PkgRegional.draw);
+  if (window.PkgNcru) safe(window.PkgNcru.draw);
   safe(renderMoney, list, st);
   safe(renderWork, list, st);
   safe(renderAccess);

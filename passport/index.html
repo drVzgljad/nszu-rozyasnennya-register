@@ -173,6 +173,11 @@
               <div class="ap-row">
                 <section class="ap-card ap-regional-card" id="apRegional" aria-label="Звіт НСЗУ щодо стану реалізації ПМГ"></section>
               </div>
+              <!-- Потреба за даними Національного канцер-реєстру (ncru.js, tools/build_passport_ncru.py), 02.12.2026;
+                   лише онкологічні пакети — в інших ряд сховано -->
+              <div class="ap-row" hidden>
+                <section class="ap-card ap-regional-card ap-ncru-card" id="apNcru" aria-label="Потреба за даними канцер-реєстру"></section>
+              </div>
               <!-- Випадки ЕСОЗ (пілот, 21.09.2026) — 30_випадки_ЕСОЗ/build_cases.py; ряд ховається, коли файлу за пакетом немає -->
               <div class="ap-row" hidden>
                 <section class="ap-card ap-cases-card" id="apCases" aria-label="Випадки ЕСОЗ"></section>
@@ -520,10 +525,11 @@
 <script type="module" src="zoz-volumes.js?v=20260913a"></script>
 <script src="../provider-private.js?v=20260913a" defer></script>
 <script src="regional.js?v=20261127c" defer></script>
+<script src="ncru.js?v=20261202a" defer></script>
 <script src="../pmg-year.js?v=20261201a" defer></script>
-<script src="passport.js?v=20261201a" defer></script>
+<script src="passport.js?v=20261202a" defer></script>
 <script src="map-drill.js?v=20260921d" defer></script>
-<script src="analytics-panel.js?v=20261201a" defer></script>
+<script src="analytics-panel.js?v=20261202a" defer></script>
 <script src="kpi-drill.js?v=20261009a" defer></script>
 <script src="signals.js?v=20261127a" defer></script>
 </body>

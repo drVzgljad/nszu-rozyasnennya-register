@@ -341,6 +341,8 @@ function selectPackage(pkgNum) {
   if (window.AnalyticsPanel) window.AnalyticsPanel.render(pkgNum);
   // Звіт НСЗУ щодо стану реалізації ПМГ (regional.js) — картка в тій самій панелі
   if (window.PkgRegional) window.PkgRegional.render(pkgNum);
+  // Потреба за даними канцер-реєстру (ncru.js) — лише онкологічні пакети
+  if (window.PkgNcru) window.PkgNcru.render(pkgNum);
   // Приладова панель у шапці: горить лише відхилення (signals.js, alerts.json)
   if (window.PkgSignals) window.PkgSignals.render(pkgNum);
   renderAnatomy();
