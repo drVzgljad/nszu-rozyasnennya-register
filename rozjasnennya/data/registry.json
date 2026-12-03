@@ -1,6 +1,6 @@
 {
-  "generated": "2026-11-29T06:47:47.288775+00:00",
-  "archive_fetched_at": "2026-11-29T06:47:45.042324+00:00",
+  "generated": "2026-12-03T06:17:46.939379+00:00",
+  "archive_fetched_at": "2026-12-03T06:17:46.194032+00:00",
   "archive_source": "https://nszu.gov.ua/arxiv-dokumentiv?groups[2][attributes][]=36",
   "archive_records": 192,
   "total": 201,
@@ -4821,6 +4821,5 @@
         "unreadable": 0
       }
     }
-  ],
-  "docs_built_at": "2026-11-29T06:47:49.147864+00:00"
+  ]
 }
