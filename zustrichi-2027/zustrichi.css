@@ -109,3 +109,14 @@ mark { background: var(--warning-bg, #fff3c4); color: inherit; padding: 0 1px; b
   .zm-main { padding: 0 12px; }
   .zm-card { padding: 14px; }
 }
+
+/* Асистент: підбір відповідей на вставлене питання */
+.zm-as-hint { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.zm-assist textarea {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--soft); color: var(--ink); font: inherit; font-size: 15px; resize: vertical; min-height: 70px;
+}
+.zm-as-out { display: grid; gap: 10px; margin-top: 10px; }
+.zm-as-out .zm-item .zm-score { margin-left: auto; color: var(--muted); font-size: 12px; }
+.zm-as-out .zm-empty { padding: 8px 0; }
+

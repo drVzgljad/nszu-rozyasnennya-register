@@ -21,8 +21,12 @@ NAME_IN_PARENS = re.compile(r"\s*\((?:[А-ЯІЇЄҐ][а-яіїєґ’']+)(?:\s+
 DASH = str.maketrans({"—": "-", "–": "-"})
 
 
+# Ініціали й прізвище працівника НСЗУ в дужках - «(Є. Горох)», «Голосом (О. Ревенчук):» - на сайт не йдуть.
+STAFF = re.compile(r"\s*\((?:[А-ЯІЇЄҐ]\.\s*)+[А-ЯІЇЄҐ][а-яіїєґ’']+(?:,\s*(?:[А-ЯІЇЄҐ]\.\s*)+[А-ЯІЇЄҐ][а-яіїєґ’']+)*\)")
+
+
 def clean(s):
-    return (s or "").translate(DASH).strip()
+    return STAFF.sub("", (s or "").translate(DASH)).strip()
 
 
 def convert(src):

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>НавігаторПМГ26 | Зустрічі з ЗОЗ: контрактування 2027</title>
   <link rel="stylesheet" href="../styles.css?v=20260808b">
-  <link rel="stylesheet" href="zustrichi.css?v=20261201a">
+  <link rel="stylesheet" href="zustrichi.css?v=20261203a">
   <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
   <script type="module" src="../auth-v2.js?v=20261202b"></script>
 </head>
@@ -49,6 +49,14 @@
       <ol class="zm-key" id="zmKey"></ol>
     </section>
 
+    <section class="zm-card zm-assist" aria-labelledby="zmAsTitle">
+      <h2 id="zmAsTitle">Асистент: чи вже питали?</h2>
+      <p class="zm-as-hint">Вставте питання закладу, як його поставили (голосом чи в чаті), - асистент знайде найближчі відповіді з усіх зустрічей циклу.
+      Це той самий підбір, що працює в панелі відділу під час наради.</p>
+      <textarea id="zmAsk" rows="3" placeholder="Наприклад: у нас трирічний договір, інсульт діє до кінця 2026 року - подаватися знову?"></textarea>
+      <div class="zm-as-out" id="zmAsOut" aria-live="polite"></div>
+    </section>
+
     <section class="zm-card" aria-labelledby="zmQaTitle">
       <h2 id="zmQaTitle">Питання й відповіді</h2>
       <div class="zm-filters">
@@ -75,6 +83,6 @@
     </div>
   </footer>
 
-  <script src="zustrichi.js?v=20261201a" defer></script>
+  <script src="zustrichi.js?v=20261203a" defer></script>
 </body>
 </html>
