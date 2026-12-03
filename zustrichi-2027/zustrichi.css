@@ -110,13 +110,18 @@ mark { background: var(--warning-bg, #fff3c4); color: inherit; padding: 0 1px; b
   .zm-card { padding: 14px; }
 }
 
-/* Асистент: підбір відповідей на вставлене питання */
-.zm-as-hint { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
-.zm-assist textarea {
-  width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--soft); color: var(--ink); font: inherit; font-size: 15px; resize: vertical; min-height: 70px;
-}
-.zm-as-out { display: grid; gap: 10px; margin-top: 10px; }
-.zm-as-out .zm-item .zm-score { margin-left: auto; color: var(--muted); font-size: 12px; }
-.zm-as-out .zm-empty { padding: 8px 0; }
-
+/* Нарада наживо (live.html) */
+.zm-live-link { display: grid; gap: 4px; text-decoration: none; color: var(--ink); border-left: 4px solid var(--accent); }
+.zm-live-link b { font-size: 17px; color: var(--accent-dark); }
+.zm-live-link span { font-size: 14px; color: var(--muted); }
+.zm-live-bar { margin: 0 0 12px; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.zm-live-dot { width: 10px; height: 10px; border-radius: 50%; background: #d11a2a; display: inline-block; animation: zmPulse 1.2s ease-in-out infinite; }
+@keyframes zmPulse { 50% { opacity: .3; } }
+.zm-live-alert { background: #c1121f; color: #fff; font-weight: 700; font-size: 18px; text-align: center; padding: 10px; border-radius: 10px; margin-bottom: 12px; }
+.zm-live-cur .zm-q { font-size: 16px; }
+.zm-live-zoz { font-size: 17px; color: var(--ink); }
+.zm-live-say { margin: 10px 0 4px; font-weight: 700; font-style: italic; font-size: 20px; line-height: 1.35; color: var(--accent-dark); border-left: 4px solid var(--accent); padding: 2px 0 2px 10px; }
+.zm-live-say.mine { color: var(--zm-ok); border-color: var(--zm-ok); }
+.zm-live-more { margin: 4px 0; font-size: 13.5px; color: var(--muted); }
+.zm-live-nszu { margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); font-style: italic; color: var(--zm-draft); font-size: 14px; }
+.zm-live-h { cursor: pointer; }
