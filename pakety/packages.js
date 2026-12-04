@@ -421,28 +421,34 @@ function renderOutline() {
 // й експерти). Старий реєстр (data/documents_index.json) групував документи за напрямами,
 // і лист про ПЕТ-КТ лежав там у «Без-пакета» — звідти беремо лише те, чого в новому немає.
 function relatedClarifications(pkg) {
-  const docs = packageState.clarifications || [];
-  return docs.filter((d) => (d.packages || []).includes(pkg.number))
-    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  // правило відбору — спільне з паспортом пакета: pmg-rozjasnennya.js
+  return PMG_CLAR.forPackage(pkg, packageState.clarifications, packageState.explanations);
 }
 
 function readerRelated(pkg) {
   if (packageState.clarifications === null) return "<p>Завантажуємо роз'яснення…</p>";
-  const fresh = relatedClarifications(pkg);
-  const legacy = fresh.length ? [] : pkg.related_document_ids
-    .map((id) => packageState.explanations.find((doc) => doc.id === id)).filter(Boolean);
+  const { fresh, legacy } = relatedClarifications(pkg);
   if (!fresh.length && !legacy.length) return "<p>Роз'яснень НСЗУ до цього пакета в базі немає.</p>";
-  const ua = (iso) => (iso || "").slice(0, 10).split("-").reverse().join(".");
   return fresh.map((d) => {
     const years = (d.applies_to_years || []).length ? ` · стосується ${d.applies_to_years.join(", ")} р.` : "";
-    return `<a class="law-related-link" href="../rozjasnennya/index.html?doc=${encodeURIComponent(d.id)}">
-      <strong>${escapeHtml(d.title)}</strong>
-      <span>${escapeHtml([d.kind, d.number ? "№ " + d.number : "", d.date ? "від " + ua(d.date) : ""].filter(Boolean).join(" "))}${escapeHtml(years)}</span>
+    const req = PMG_CLAR.requisites(d);
+    return `<div class="law-related-link linked-card">
+      <a class="linked-title" href="${PMG_CLAR.url(d)}"><strong>${escapeHtml(d.title)}</strong></a>
+      ${reqLine(req, `${req} «${d.title}»`)}
+      <span>${escapeHtml(years.replace(/^ · /, ""))}</span>
       ${d.summary ? `<span class="linked-why">${escapeHtml(d.summary)}</span>` : ""}
-    </a>`;
-  }).join("") + legacy.map((doc) =>
-    `<a class="related-link" href="../index.html?package=${encodeURIComponent(doc.package)}">${escapeHtml(doc.title)}</a>`
-  ).join("");
+    </div>`;
+  }).join("") + (legacy.length ? `<h4 class="linked-role">Зі старого архіву НСЗУ</h4>` : "") + legacy.map((doc) => {
+    const req = [doc.document_number ? "№ " + doc.document_number : "", doc.document_date_display ? "від " + doc.document_date_display : (doc.year || "")]
+      .filter(Boolean).join(" ") || (doc.format || "документ");
+    const href = doc.source_url || "";
+    return `<div class="law-related-link linked-card">
+      ${href ? `<a class="linked-title" href="${escapeHtml(href)}" target="_blank" rel="noopener"><strong>${escapeHtml(doc.title)}</strong></a>`
+             : `<strong>${escapeHtml(doc.title)}</strong>`}
+      ${reqLine(req, `${doc.title} (${req})`)}
+      <span>${escapeHtml((doc.direction || "").replace(/-/g, " "))}${doc.format ? " · " + escapeHtml(doc.format) : ""}</span>
+    </div>`;
+  }).join("");
 }
 
 // Регламентні документи пакета: прив'язки з доказом (tools/package_acts.py) і шар
@@ -511,7 +517,7 @@ function linkedCount(pkg, key) {
   if (key === "_reg") return packageState.regulatory === null ? null : ((packageState.regulatory.packages || {})[pkg.number] || []).length;
   if (key === "_rel") {
     if (packageState.clarifications === null) return null;
-    return relatedClarifications(pkg).length || pkg.related_document_ids.length;
+    return PMG_CLAR.count(pkg, packageState.clarifications, packageState.explanations);
   }
   const cats = getLinkedCategoriesForPackage(pkg.number);
   if (!cats.length) return 0;
@@ -795,7 +801,7 @@ async function loadLinkedLayers() {
   packageState.regulatory = (await grab("../regulatory/data/by_package.json", (d) => d)) || { packages: {}, common: [] };
   renderOutline();
   if (packageState.selectedSection?.virtual) renderReader();
-  packageState.clarifications = (await grab("../rozjasnennya/data/index.json", (d) => d.documents || [])) || [];
+  packageState.clarifications = await PMG_CLAR.load("../");
   renderOutline();
   if (packageState.selectedSection?.virtual) renderReader();
 }

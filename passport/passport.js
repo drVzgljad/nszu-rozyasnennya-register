@@ -11,6 +11,7 @@ const passportState = {
   decDocuments: [],
   decLinks: {},
   explanations: [],
+  clarifications: [],
   resolution: null,
   
   // Hospital Table State
@@ -61,31 +62,14 @@ function providerServices(c) {
 
 const el = (id) => document.getElementById(id);
 
-// 2026 Package Groups mapping for clarifications
-const PACKAGE_GROUPS = {
-  "01": ["ПМД"],
-  "03": ["Хірургія-стаціонар"],
-  "04": ["Стаціонарна-допомога-без-операцій"],
-  "05": ["Інсульт"],
-  "06": ["Інфаркт"],
-  "07": ["Допомога-при-пологах"],
-  "08": ["Допомога-новонародженим"],
-  "09": ["Амбулаторна-допомога"],
-  "16": ["Гемодіаліз"],
-  "18": ["Радіологічне-лікування"],
-  "19": ["Психіатрична-допомога"],
-  "20": ["Туберкульоз-ПМД"],
-  "23": ["Паліативна-допомога"],
-  "24": ["Паліативна-допомога"],
-  "34": ["Стоматологічна-допомога"],
-  "37": ["Перитонеальний-діаліз"],
-  "53": ["Реабілітація", "Пакети-53-54"],
-  "54": ["Реабілітація", "Пакети-53-54"],
-  "60": ["Медогляд-ТЦК"],
-  "63": ["Лікування-безпліддя-ДРТ"],
-  "64": ["Трансплантація"],
-  "86": ["Медична-допомога-дітям"],
-};
+// Роз'яснення пакета — правило відбору спільне з навігатором пакетів (pmg-rozjasnennya.js)
+function packageClarifications(pkg) {
+  const r = window.PMG_CLAR
+    ? PMG_CLAR.forPackage(pkg, passportState.clarifications, passportState.explanations)
+    : { fresh: [], legacy: [] };
+  return { ...r, count: r.fresh.length + r.legacy.length };
+}
+
 
 // Formatting helpers
 function formatCurrency(val) {
@@ -194,6 +178,9 @@ async function init() {
     passportState.anatomy = anatomyRes && anatomyRes.pkgs ? anatomyRes : null;
     passportState.volReq = volReqRes && volReqRes.packages ? volReqRes : null;
     passportState.explanations = docsRes.documents || [];
+    // Роз'яснення пакета — за спільним правилом з навігатором пакетів (pmg-rozjasnennya.js).
+    // Окремим запитом після основних: паралельні запити тестовий сервер рве.
+    passportState.clarifications = window.PMG_CLAR ? await PMG_CLAR.load("../") : [];
     passportState.resolution = resolutionRes;
 
     // Дата вивантажки договорів — у шапці термометра. З серпня 2026 вивантажка
@@ -463,13 +450,10 @@ function renderHeaderAndMetrics() {
 
   // Лічильники в закладках. Бюджет пакета і кількість ЗОЗ звідси прибрані:
   // ті самі числа стоять на плитках «Термометра» просто нижче.
-  const groupCodes = PACKAGE_GROUPS[pkg.number.padStart(2, '0')] || [];
-  const linkedDocs = passportState.explanations.filter(doc =>
-    pkg.related_document_ids.includes(doc.id) || groupCodes.includes(doc.package)
-  );
+  const linkedCount = packageClarifications(pkg).count;
   const linkedCategories = getLinkedCategoriesForPackage(pkg.number);
   const decDocs = passportState.decDocuments.filter(doc => (doc.categories || [doc.category]).some((c) => linkedCategories.includes(c)));
-  el("tabCountExplanations").textContent = linkedDocs.length;
+  el("tabCountExplanations").textContent = linkedCount;
   el("tabCountDec").textContent = decDocs.length;
 }
 
@@ -3124,15 +3108,34 @@ function renderExplanations() {
   const container = el("explanationsList");
   container.innerHTML = "";
 
-  const groupCodes = PACKAGE_GROUPS[pkg.number.padStart(2, '0')] || [];
-  const linkedDocs = passportState.explanations.filter(doc => 
-    pkg.related_document_ids.includes(doc.id) || groupCodes.includes(doc.package)
-  );
+  const { fresh, legacy: linkedDocs, count } = packageClarifications(pkg);
 
-  if (linkedDocs.length === 0) {
+  if (count === 0) {
     container.innerHTML = `<div class="no-results">Пов'язаних листів-роз'яснень або додатків НСЗУ не виявлено.</div>`;
     return;
   }
+
+  // Нова підсистема роз'яснень: той самий перелік, що й у навігаторі пакетів
+  fresh.forEach(d => {
+    const card = document.createElement("div");
+    card.className = "explanation-card";
+    const years = (d.applies_to_years || []).length ? `стосується ${d.applies_to_years.join(", ")} р.` : "";
+    card.innerHTML = `
+      <div class="explanation-card-header">
+        <div class="explanation-badge-row">
+          ${(d.topics || []).slice(0, 3).map(t => `<span class="tag" style="background:#eef6fc;color:#2f6b9e;">${escapeHtml(t)}</span>`).join("")}
+        </div>
+        <span class="exp-date">${escapeHtml(PMG_CLAR.requisites(d))}${years ? " · " + escapeHtml(years) : ""}</span>
+      </div>
+      <h3>${escapeHtml(d.title)}</h3>
+      ${d.summary ? `<div class="explanation-excerpt">${escapeHtml(d.summary)}</div>` : ""}
+      <div class="explanation-actions">
+        <a class="exp-link primary" href="${PMG_CLAR.url(d)}">📄 Відкрити в «Роз'ясненнях»</a>
+        ${d.url ? `<a class="exp-link" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">🌐 Офіційне джерело НСЗУ</a>` : ""}
+      </div>
+    `;
+    container.appendChild(card);
+  });
 
   linkedDocs.forEach(doc => {
     const card = document.createElement("div");
@@ -3523,10 +3526,14 @@ function exportPassportToExcel() {
   const expData = [
     ["Дата документа", "Номер", "Назва документа", "Формат", "Напрям НСЗУ", "Посилання джерела", "Локальний файл"]
   ];
-  const groupCodes = PACKAGE_GROUPS[pkg.number.padStart(2, '0')] || [];
-  const linkedDocs = passportState.explanations.filter(doc => 
-    pkg.related_document_ids.includes(doc.id) || groupCodes.includes(doc.package)
-  );
+  const clar = packageClarifications(pkg);
+  const linkedDocs = clar.legacy;
+  clar.fresh.forEach(d => {
+    expData.push([
+      (d.date || "").split("-").reverse().join("."), d.number || "", d.title, d.extension || "",
+      d.kind || "", d.url || "", ""
+    ]);
+  });
 
   linkedDocs.forEach(doc => {
     expData.push([
