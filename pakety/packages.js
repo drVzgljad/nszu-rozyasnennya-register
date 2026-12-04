@@ -132,7 +132,9 @@ function letterCaseTitle(raw) {
 
 async function copyToClipboard(text) {
   try {
-    await navigator.clipboard.writeText(text);
+    // буфер обміну інколи чекає дозволу без кінця — тоді за 1,2 с беремо старий спосіб
+    await Promise.race([navigator.clipboard.writeText(text),
+      new Promise((_, no) => setTimeout(() => no(new Error("clipboard timeout")), 1200))]);
     return true;
   } catch {
     const area = document.createElement("textarea");
@@ -462,7 +464,7 @@ document.addEventListener("click", async (event) => {
   setTimeout(() => { button.textContent = "⧉"; button.classList.remove("copied"); }, 1400);
 });
 
-const HOW_LABEL = { auto: "за текстом специфікації", passport: "з паспорта пакета" };
+const HOW_LABEL = { auto: "за текстом специфікації", resolution: "за главою Порядку", passport: "з паспорта пакета" };
 function readerRegulatory(pkg) {
   const reg = packageState.regulatory;
   if (reg === null) return "<p>Завантажуємо регламентні документи…</p>";
