@@ -388,3 +388,33 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
 /* Пошук переписав запит (інша форма, словник, розкладка, опечатка) — кажемо, як саме */
 .search-note { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .requirement-text .loinc-link { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+/* ── Пов'язані документи пакета: окремі пункти середньої колонки (04.12.2026) ── */
+.package-outline, .package-reader { --linked-ink: #0f5a8f; --linked-soft: #eef6fd; --linked-why: #33506a; --linked-off: #8a6d1f; }
+:root.dark-theme .package-outline, :root.dark-theme .package-reader { --linked-ink: #8cc4ef; --linked-soft: rgba(140,196,239,.10); --linked-why: #b7c9d9; --linked-off: #e3b34c; }
+.linked-heading { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.linked-link { font-weight: 600; }
+.linked-panel { margin-top: 6px; padding-top: 4px; border-top: 0; }
+.linked-role {
+  margin: 18px 0 8px;
+  color: var(--linked-ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.linked-role:first-child { margin-top: 4px; }
+.law-related-link .linked-why { margin-top: 6px; color: var(--linked-why); font-size: 12px; line-height: 1.45; }
+.law-related-link .linked-src { margin-top: 4px; font-size: 11px; font-style: italic; }
+.linked-text { font-style: normal; color: var(--linked-ink); }
+.linked-text.off { color: var(--linked-off); }
+.linked-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: #9b2c2c;
+  background: #fdecec;
+  font-size: 10px;
+}
+.linked-note { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }

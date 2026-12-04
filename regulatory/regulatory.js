@@ -136,10 +136,19 @@
       k === key && (norm(label).includes(q) || norm(title).includes(q))).map((r) => r[1]));
   }
 
+  // «пакет 70», «пакет №70» — акти, на які спирається пакет (прив'язки з доказом і шар
+  // нормативного підкріплення), а не пошук слова «пакет» у текстах
+  function pkgQuery(q) {
+    const m = String(q || '').trim().match(/^пакет\w*\s*№?\s*(\d{1,3})$/i);
+    return m ? String(Number(m[1])) : null;
+  }
+
   function docsForView() {
     let docs = state.index.documents;
     if (state.chip === 'text') docs = docs.filter((d) => d.nodes > 0);
     if (state.chip === 'pkg') docs = docs.filter((d) => d.packages.length > 0);
+    const pkg = pkgQuery(state.query);
+    if (pkg) return docs.filter((d) => d.packages.some((p) => p.n === pkg));
     if (state.query) {
       const q = norm(state.query);
       docs = docs.filter((d) => docMatches(d, q) || hitIdsFor(d.key).size > 0);
@@ -162,7 +171,11 @@
       byGroup.get(d.group).push(d);
     });
     let html = '';
-    if (state.query) {
+    if (pkgQuery(state.query)) {
+      const n = pkgQuery(state.query);
+      html += `<div class="rg-count">Пакет ${esc(n)}: ${docs.length} ${plural(docs.length, 'акт', 'акти', 'актів')} · ` +
+        `<a href="../pakety/index.html?package=${encodeURIComponent(n)}&section=_reg">з поясненнями — у навігаторі пакетів</a></div>`;
+    } else if (state.query) {
       const total = docs.reduce((s, d) => s + (hitIdsFor(d.key) || new Set()).size, 0);
       html += `<div class="rg-count">Знайдено ${total} ${plural(total, 'збіг', 'збіги', 'збігів')} у ${docs.length} ${plural(docs.length, 'акті', 'актах', 'актах')}</div>`;
     }
@@ -241,15 +254,21 @@
     return `<span class="rg-badge ${d.in_force ? 'ok' : 'no'}">${esc(d.status || (d.in_force ? 'чинний' : 'нечинний'))}</span>`;
   }
 
+  // Пакет з прив'язкою з доказом (tools/package_acts.py, поле why) веде в навігатор пакетів,
+  // на пункт «Регламентні документи»; пакет із шару нормативного підкріплення — у паспорт.
   function packagesHTML(d) {
     if (!d.packages || !d.packages.length) return '';
     const total = d.packages.reduce((s, p) => s + p.refs, 0);
+    const proved = d.packages.filter((p) => p.why);
     return `<div class="rg-pkgbox">
       <div class="rg-pkg-cap">📦 На цей акт спираються пакети ПМГ-2026</div>
-      <div class="rg-pkg-list">${d.packages.map((p) =>
-        `<a class="rg-pkg" href="../passport/index.html?package=${encodeURIComponent(p.n)}"
+      <div class="rg-pkg-list">${d.packages.map((p) => p.why
+        ? `<a class="rg-pkg" href="../pakety/index.html?package=${encodeURIComponent(p.n)}&section=_reg"
+            title="${esc(p.why)}">Пакет ${esc(p.n)}<i>✓</i></a>`
+        : `<a class="rg-pkg" href="../passport/index.html?package=${encodeURIComponent(p.n)}"
             title="${p.refs} ${plural(p.refs, 'посилання', 'посилання', 'посилань')} у вимогах пакета">Пакет ${esc(p.n)}<i>${p.refs}</i></a>`).join('')}</div>
-      <div class="rg-pkg-hint">${total} ${plural(total, 'посилання', 'посилання', 'посилань')} у вкладці «Вимоги закупівлі» паспортів — шар нормативного підкріплення, а не норма закону.</div>
+      ${proved.map((p) => `<div class="rg-pkg-hint"><b>Пакет ${esc(p.n)}:</b> ${esc(p.why)}</div>`).join('')}
+      ${total ? `<div class="rg-pkg-hint">${total} ${plural(total, 'посилання', 'посилання', 'посилань')} у вкладці «Вимоги закупівлі» паспортів — шар нормативного підкріплення, а не норма закону.</div>` : ''}
     </div>`;
   }
 

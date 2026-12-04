@@ -3,8 +3,13 @@ const packageState = {
   explanations: [],
   resolution: null,
   decDocuments: [],
+  decLoaded: false,
   decLinks: {},
   news: {},
+  // «Регламентні документи» (regulatory/data/by_package.json) і роз'яснення з packages
+  // (rozjasnennya/data/index.json) — додаткові шари, вантажаться після основних
+  regulatory: null,
+  clarifications: null,
   visible: [],
   selected: null,
   selectedUnit: null,
@@ -314,9 +319,22 @@ function renderCards() {
   });
 }
 
+/* Пов'язані документи пакета — окремі пункти середньої колонки зі своїм вікном у читалці
+   (рішення власника 04.12.2026: «винеси … окремими пунктами зі своїми віконцями»). До того
+   стандарти ДЕЦ і роз'яснення дописувались під кожен розділ специфікації. */
+const LINKED_SECTIONS = [
+  { key: "_reg", label: "Регламентні документи", virtual: true, items: [] },
+  { key: "_dec", label: "Клінічні стандарти та настанови", virtual: true, items: [] },
+  { key: "_rel", label: "Пов'язані роз'яснення", virtual: true, items: [] },
+];
+const linkedSection = (key) => LINKED_SECTIONS.find((s) => s.key === key) || null;
+
 function selectPackage(pkg, sectionKey = "", unitId = "") {
   packageState.selected = pkg;
-  if (!pkg) {
+  if (pkg && !pkg.pilot && linkedSection(sectionKey)) {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = linkedSection(sectionKey);
+  } else if (!pkg) {
     packageState.selectedUnit = null;
     packageState.selectedSection = null;
   } else {
@@ -353,7 +371,25 @@ function renderOutline() {
         aria-label="Скопіювати назву пакета у форматі листа">⧉</button>
     </div>
     <div class="tag-row">${pkg.tags.map((tag) => `<span class="package-tag">${escapeHtml(tag)}</span>`).join("")}</div>
-    ${units}`;
+    ${units}
+    ${pkg.pilot ? "" : `<div class="unit-heading linked-heading">Пов'язані документи</div>
+    ${LINKED_SECTIONS.map((s) => {
+      const n = linkedCount(pkg, s.key);
+      return `<button class="outline-link linked-link ${s === packageState.selectedSection ? "active" : ""}"
+        data-linked="${s.key}">${escapeHtml(s.label)} <span>${n === null ? "…" : n}</span></button>`;
+    }).join("")}`}`;
+  container.querySelectorAll("[data-linked]").forEach((button) => {
+    button.addEventListener("click", () => {
+      packageState.selectedUnit = pkg.units[0];
+      packageState.selectedSection = linkedSection(button.dataset.linked);
+      renderOutline();
+      renderReader();
+      updateUrl();
+      if (window.innerWidth <= 820) {
+        byId("packageReader").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
   container.querySelector(".copy-title-btn")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const ok = await copyToClipboard(letterCaseTitle(pkg.title));
@@ -379,12 +415,86 @@ function renderOutline() {
   container.querySelector(".outline-link.active")?.scrollIntoView({ block: "nearest" });
 }
 
+// Роз'яснення пакета — з розділу «Роз'яснення» (поле packages, його ставить конвеєр розділу
+// й експерти). Старий реєстр (data/documents_index.json) групував документи за напрямами,
+// і лист про ПЕТ-КТ лежав там у «Без-пакета» — звідти беремо лише те, чого в новому немає.
+function relatedClarifications(pkg) {
+  const docs = packageState.clarifications || [];
+  return docs.filter((d) => (d.packages || []).includes(pkg.number))
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+}
+
 function readerRelated(pkg) {
-  const related = pkg.related_document_ids.map((id) => packageState.explanations.find((doc) => doc.id === id)).filter(Boolean);
-  if (!related.length) return "<p>Пов'язані роз'яснення не визначено.</p>";
-  return related.map((doc) =>
+  if (packageState.clarifications === null) return "<p>Завантажуємо роз'яснення…</p>";
+  const fresh = relatedClarifications(pkg);
+  const legacy = fresh.length ? [] : pkg.related_document_ids
+    .map((id) => packageState.explanations.find((doc) => doc.id === id)).filter(Boolean);
+  if (!fresh.length && !legacy.length) return "<p>Роз'яснень НСЗУ до цього пакета в базі немає.</p>";
+  const ua = (iso) => (iso || "").slice(0, 10).split("-").reverse().join(".");
+  return fresh.map((d) => {
+    const years = (d.applies_to_years || []).length ? ` · стосується ${d.applies_to_years.join(", ")} р.` : "";
+    return `<a class="law-related-link" href="../rozjasnennya/index.html?doc=${encodeURIComponent(d.id)}">
+      <strong>${escapeHtml(d.title)}</strong>
+      <span>${escapeHtml([d.kind, d.number ? "№ " + d.number : "", d.date ? "від " + ua(d.date) : ""].filter(Boolean).join(" "))}${escapeHtml(years)}</span>
+      ${d.summary ? `<span class="linked-why">${escapeHtml(d.summary)}</span>` : ""}
+    </a>`;
+  }).join("") + legacy.map((doc) =>
     `<a class="related-link" href="../index.html?package=${encodeURIComponent(doc.package)}">${escapeHtml(doc.title)}</a>`
   ).join("");
+}
+
+// Регламентні документи пакета: прив'язки з доказом (tools/package_acts.py) і шар
+// нормативного підкріплення паспорта; збирає tools/build_regulatory.py.
+function readerRegulatory(pkg) {
+  const reg = packageState.regulatory;
+  if (reg === null) return "<p>Завантажуємо регламентні документи…</p>";
+  const rows = (reg.packages || {})[pkg.number] || [];
+  const ua = (iso) => (iso || "").slice(0, 10).split("-").reverse().join(".");
+  const actLine = (r) => `${r.kind} від ${ua(r.date)} № ${r.num}`;
+  const card = (r, why, src) => {
+    const text = r.nodes ? `<em class="linked-text">повний текст на порталі</em>` : `<em class="linked-text off">лише картка</em>`;
+    const badge = r.in_force ? "" : `<b class="linked-badge">${escapeHtml(r.status)}</b>`;
+    return `<a class="law-related-link" href="../regulatory/index.html#/doc/${encodeURIComponent(r.key)}">
+      <strong>${escapeHtml(r.title)}</strong>
+      <span>${escapeHtml(actLine(r))} · ${text}${badge}</span>
+      <span class="linked-why">${escapeHtml(why)}</span>
+      ${src ? `<span class="linked-src">Підстава: ${escapeHtml(src)}</span>` : ""}
+    </a>`;
+  };
+  let html = "";
+  if (!rows.length) {
+    html += "<p>Профільних регламентних документів для цього пакета ще не визначено. Нижче — акти, на яких стоїть кожен пакет.</p>";
+  } else {
+    const roles = [...new Set(rows.map((r) => r.role))];
+    html += roles.map((role) => `<h4 class="linked-role">${escapeHtml(role)}</h4>` +
+      rows.filter((r) => r.role === role).map((r) => card(r, r.why, r.src)).join("")).join("");
+    const manual = rows.some((r) => r.manual);
+    html += `<p class="linked-note">${manual
+      ? "Кожен документ прив'язано з доказом: що саме в пакеті на нього спирається і де це видно."
+      : "Перелік — з шару нормативного підкріплення вимог паспорта пакета."}</p>`;
+  }
+  html += `<h4 class="linked-role">Для всіх пакетів</h4>` +
+    (reg.common || []).map((r) => card(r, r.why, "")).join("");
+  return html;
+}
+
+function readerLinked(pkg, key) {
+  if (key === "_reg") return readerRegulatory(pkg);
+  if (key === "_dec") return readerDec(pkg);
+  return readerRelated(pkg);
+}
+
+// Лічильник у середній колонці; null — дані ще їдуть
+function linkedCount(pkg, key) {
+  if (key === "_reg") return packageState.regulatory === null ? null : ((packageState.regulatory.packages || {})[pkg.number] || []).length;
+  if (key === "_rel") {
+    if (packageState.clarifications === null) return null;
+    return relatedClarifications(pkg).length || pkg.related_document_ids.length;
+  }
+  const cats = getLinkedCategoriesForPackage(pkg.number);
+  if (!cats.length) return 0;
+  if (!packageState.decLoaded) return null;
+  return packageState.decDocuments.filter((doc) => (doc.categories || [doc.category]).some((c) => cats.includes(c))).length;
 }
 
 function readerResolution(pkg) {
@@ -430,13 +540,12 @@ function readerNews(pkg) {
 }
 
 function readerDec(pkg) {
-  if (!packageState.decDocuments || !packageState.decDocuments.length) {
-    return "<p>Завантажуємо стандарти ДЕЦ...</p>";
-  }
   const linkedCategories = getLinkedCategoriesForPackage(pkg.number);
   if (!linkedCategories.length) {
     return "<p>Клінічні стандарти для цього пакета не визначено.</p>";
   }
+  if (!packageState.decLoaded) return "<p>Завантажуємо стандарти ДЕЦ...</p>";
+  if (!packageState.decDocuments.length) return "<p>Реєстр стандартів ДЕЦ не завантажився. Оновіть сторінку.</p>";
   const pkgLinks = packageState.decLinks[pkg.number] || {};
   const relatedDocs = packageState.decDocuments.filter(doc => (doc.categories || [doc.category]).some((c) => linkedCategories.includes(c)));
   if (!relatedDocs.length) {
@@ -483,6 +592,18 @@ function renderReader() {
     return;
   }
   container.classList.remove("reader-empty");
+  if (section.virtual && !pkg.pilot) {
+    const intro = {
+      _reg: "Закони, постанови й накази, на які спираються специфікація, умови закупівлі та оплата цього пакета.",
+      _dec: "Стандарти медичної допомоги, клінічні протоколи й настанови ДЕЦ МОЗ за діагнозами пакета.",
+      _rel: "Листи-роз'яснення НСЗУ, у яких ідеться про цей пакет.",
+    }[section.key];
+    container.innerHTML = `
+      <h2>${escapeHtml(section.label)}</h2>
+      <p class="reader-context">Пакет ${escapeHtml(pkg.number)} · ${escapeHtml(intro)}</p>
+      <section class="related-explanations linked-panel">${readerLinked(pkg, section.key)}</section>`;
+    return;
+  }
   const query = queryText();
   const context = pkg.units.length > 1 ? packageState.selectedUnit.label : `Пакет ${pkg.number}`;
   const link = sectionLinks(pkg, section);
@@ -527,14 +648,6 @@ function renderReader() {
     <section class="related-explanations resolution-connections">
       <h3>Оплата за постановою № 1808</h3>
       ${readerResolution(pkg)}
-    </section>
-    <section class="related-explanations dec-connections" style="border-top-color: #d7e4ef;">
-      <h3>Клінічні стандарти та настанови ДЕЦ МОЗ</h3>
-      ${readerDec(pkg)}
-    </section>
-    <section class="related-explanations">
-      <h3>Пов'язані роз'яснення</h3>
-      ${readerRelated(pkg)}
     </section>
     <section class="related-explanations news-connections" style="border-top-color: #e4dcef;">
       <h3>Новини НСЗУ про цей пакет</h3>
@@ -643,6 +756,26 @@ async function loadPackageNews() {
   }
 }
 
+// Регламентні документи й роз'яснення — після основних даних і по черзі (однопотоковий
+// тестовий сервер рве паралельні запити). Не приїхали — пункт так і скаже.
+async function loadLinkedLayers() {
+  const grab = async (url, pick) => {
+    try {
+      const res = await fetch(url);
+      return res.ok ? pick(await res.json()) : undefined;
+    } catch (e) {
+      console.warn("Не вдалося завантажити", url, e);
+      return undefined;
+    }
+  };
+  packageState.regulatory = (await grab("../regulatory/data/by_package.json", (d) => d)) || { packages: {}, common: [] };
+  renderOutline();
+  if (packageState.selectedSection?.virtual) renderReader();
+  packageState.clarifications = (await grab("../rozjasnennya/data/index.json", (d) => d.documents || [])) || [];
+  renderOutline();
+  if (packageState.selectedSection?.virtual) renderReader();
+}
+
 async function initPackages() {
   const [packagesResponse, docsResponse, decLinksResponse] = await Promise.all([
     PMG_YEAR.url("packages").then(fetch),
@@ -668,15 +801,19 @@ async function initPackages() {
   // Новини — додатковий шар, не критичний шлях: тягнемо окремо, після
   // основних даних. У Promise.all вони ставали п'ятим паралельним запитом і
   // однопотоковий тестовий сервер їх рвав.
-  loadPackageNews();
-
-  // Документи ДЕЦ — лише локальний реєстр (dec/build_dec.py); таблиця dec_documents у Supabase не ведеться
-  try {
-    const decDocsResponse = await fetch("../data/dec_documents.json");
-    if (decDocsResponse.ok) packageState.decDocuments = (await decDocsResponse.json()).documents || [];
-  } catch (e) {
-    console.warn("Failed to load local dec documents", e);
-  }
+  // Документи ДЕЦ — лише локальний реєстр (dec/build_dec.py); таблиця dec_documents у Supabase не ведеться.
+  // Шари йдуть по черзі: ДЕЦ → новини → акти й роз'яснення (паралельні запити тестовий сервер рве).
+  const loadDec = async () => {
+    try {
+      const decDocsResponse = await fetch("../data/dec_documents.json");
+      if (decDocsResponse.ok) packageState.decDocuments = (await decDocsResponse.json()).documents || [];
+    } catch (e) {
+      console.warn("Failed to load local dec documents", e);
+    }
+    packageState.decLoaded = true;
+    if (packageState.selected) { renderOutline(); renderReader(); }
+  };
+  loadDec().then(loadPackageNews).then(loadLinkedLayers);
   const params = new URLSearchParams(location.search);
   byId("packageSearch").value = params.get("q") || "";
   packageState.scope = params.get("scope") === "title" ? "title" : "all";
