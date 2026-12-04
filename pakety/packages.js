@@ -445,6 +445,24 @@ function readerRelated(pkg) {
 
 // Регламентні документи пакета: прив'язки з доказом (tools/package_acts.py) і шар
 // нормативного підкріплення паспорта; збирає tools/build_regulatory.py.
+// Реквізити документа — виділений рядок, що копіюється одним кліком (⧉) або виділяється цілим.
+// Копіюємо «реквізити + назва в лапках» — так, як пишуть у листі.
+function reqLine(req, citation) {
+  return `<span class="req-row"><code class="req" title="Клацніть, щоб виділити реквізити">${escapeHtml(req)}</code>` +
+    `<button type="button" class="req-copy" data-copy="${escapeHtml(citation)}" title="Копіювати: ${escapeHtml(citation)}" aria-label="Копіювати реквізити">⧉</button></span>`;
+}
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest(".req-copy");
+  if (!button) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const ok = await copyToClipboard(button.dataset.copy);
+  button.textContent = ok ? "✓ скопійовано" : "✗";
+  button.classList.toggle("copied", ok);
+  setTimeout(() => { button.textContent = "⧉"; button.classList.remove("copied"); }, 1400);
+});
+
+const HOW_LABEL = { auto: "за текстом специфікації", passport: "з паспорта пакета" };
 function readerRegulatory(pkg) {
   const reg = packageState.regulatory;
   if (reg === null) return "<p>Завантажуємо регламентні документи…</p>";
@@ -454,12 +472,13 @@ function readerRegulatory(pkg) {
   const card = (r, why, src) => {
     const text = r.nodes ? `<em class="linked-text">повний текст на порталі</em>` : `<em class="linked-text off">лише картка</em>`;
     const badge = r.in_force ? "" : `<b class="linked-badge">${escapeHtml(r.status)}</b>`;
-    return `<a class="law-related-link" href="../regulatory/index.html#/doc/${encodeURIComponent(r.key)}">
-      <strong>${escapeHtml(r.title)}</strong>
-      <span>${escapeHtml(actLine(r))} · ${text}${badge}</span>
+    return `<div class="law-related-link linked-card">
+      <a class="linked-title" href="../regulatory/index.html#/doc/${encodeURIComponent(r.key)}"><strong>${escapeHtml(r.title)}</strong></a>
+      ${reqLine(actLine(r), `${actLine(r)} «${r.title}»`)}
+      <span>${text}${badge}</span>
       <span class="linked-why">${escapeHtml(why)}</span>
-      ${src ? `<span class="linked-src">Підстава: ${escapeHtml(src)}</span>` : ""}
-    </a>`;
+      ${src ? `<span class="linked-src">Підстава: ${escapeHtml(src)}${HOW_LABEL[r.how] ? ` · ${HOW_LABEL[r.how]}` : ""}</span>` : ""}
+    </div>`;
   };
   let html = "";
   if (!rows.length) {
@@ -468,13 +487,14 @@ function readerRegulatory(pkg) {
     const roles = [...new Set(rows.map((r) => r.role))];
     html += roles.map((role) => `<h4 class="linked-role">${escapeHtml(role)}</h4>` +
       rows.filter((r) => r.role === role).map((r) => card(r, r.why, r.src)).join("")).join("");
-    const manual = rows.some((r) => r.manual);
-    html += `<p class="linked-note">${manual
-      ? "Кожен документ прив'язано з доказом: що саме в пакеті на нього спирається і де це видно."
-      : "Перелік — з шару нормативного підкріплення вимог паспорта пакета."}</p>`;
+    html += `<p class="linked-note">Кожен документ прив'язано з доказом: що саме в пакеті на нього спирається і де це видно.
+      «За текстом специфікації» — пункт специфікації прямо називає акт або вимогу, яку встановлює цей акт (ліцензія,
+      Національний перелік, інфекційний контроль…). Чи виконано вимогу — дивіться в самому акті.</p>`;
   }
-  html += `<h4 class="linked-role">Для всіх пакетів</h4>` +
-    (reg.common || []).map((r) => card(r, r.why, "")).join("");
+  const listed = new Set(rows.map((r) => r.key));
+  const common = (reg.common || []).filter((r) => !listed.has(r.key));
+  if (common.length) html += `<h4 class="linked-role">Для всіх пакетів</h4>` +
+    common.map((r) => card(r, r.why, "")).join("");
   return html;
 }
 
@@ -568,17 +588,19 @@ function readerDec(pkg) {
     const stageInfo = stage ? `<span style="font-size: 11px; margin-left: 6px; padding: 2px 6px; background: rgba(74, 143, 199, 0.12); color: var(--accent-dark, #2f6b9e); border-radius: 4px; font-weight: 700;">${escapeHtml(stage)}</span>` : "";
     const noteHtml = note ? `<span style="font-size: 12px; color: #0284c7; margin-top: 4px; display: block; font-weight: 600;">💡 Коментар: ${escapeHtml(note)}</span>` : "";
 
-    return `<a class="law-related-link" href="../dec/index.html?q=${encodeURIComponent(doc.title)}" target="_blank">
+    const decReq = [doc.number || doc.type, doc.published ? `від ${doc.published}` : ""].filter(Boolean).join(" ");
+    return `<div class="law-related-link linked-card">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;">
         <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
-          <strong>${escapeHtml(doc.title)}</strong>
+          <a class="linked-title" href="../dec/index.html?q=${encodeURIComponent(doc.title)}" target="_blank"><strong>${escapeHtml(doc.title)}</strong></a>
           ${stageInfo}
         </div>
         <span class="${statusClass}" style="font-size:11px; padding:2px 6px; border-radius:6px; font-weight:700; background:var(--accent-soft); color:var(--accent-dark);">${escapeHtml(doc.status)}</span>
       </div>
-      <span style="font-size: 12px; color: var(--muted); margin-top: 4px; display: block;">Категорія: ${escapeHtml(doc.category)} · ${escapeHtml(doc.type)} ${doc.number ? '· ' + escapeHtml(doc.number) : ''}</span>
+      ${reqLine(decReq, `${doc.title} (${decReq})`)}
+      <span style="font-size: 12px; color: var(--muted); margin-top: 4px; display: block;">Категорія: ${escapeHtml(doc.category)} · ${escapeHtml(doc.type)}${doc.document_url ? ` · <a href="${escapeHtml(doc.document_url)}" target="_blank" rel="noopener">PDF на dec.gov.ua</a>` : ""}</span>
       ${noteHtml}
-    </a>`;
+    </div>`;
   }).join("");
 }
 

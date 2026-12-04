@@ -418,3 +418,36 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
   font-size: 10px;
 }
 .linked-note { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+/* Реквізити документа в пов'язаних документах: виділені й легко копіюються (04.12.2026) */
+.package-reader { --req-bg: #e7f1fb; --req-ink: #0b4f80; --req-line: #0f6fb8; }
+:root.dark-theme .package-reader { --req-bg: rgba(140,196,239,.14); --req-ink: #cfe6fa; --req-line: #8cc4ef; }
+.linked-card .linked-title { color: inherit; text-decoration: none; }
+.linked-card .linked-title:hover strong { text-decoration: underline; }
+.law-related-link .req-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.law-related-link .req {
+  display: inline-block;
+  padding: 3px 8px;
+  border-left: 3px solid var(--req-line);
+  border-radius: 4px;
+  color: var(--req-ink);
+  background: var(--req-bg);
+  font: 700 12.5px/1.35 inherit;
+  font-family: inherit;
+  user-select: all;
+  -webkit-user-select: all;
+  cursor: text;
+}
+.law-related-link .req-copy {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--req-ink);
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.law-related-link .req-copy:hover { border-color: var(--req-line); background: var(--req-bg); }
+.law-related-link .req-copy.copied { color: #1f7a3d; border-color: #1f7a3d; }
