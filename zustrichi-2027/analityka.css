@@ -1,0 +1,147 @@
+/* Аналітика питань зустрічей із ЗОЗ. Вигляд - як аналітичні панелі НСЗУ (Power BI Аналітичного управління):
+   темна шапка й ліва панель фільтрів, світле поле, білі картки із заголовком під рискою. Власний шар змінних,
+   темна тема перевизначає його під :root.dark-theme. */
+.za {
+  --za-navy: #26364c;
+  --za-navy-2: #31445e;
+  --za-field: #e9edf2;
+  --za-card: #ffffff;
+  --za-ink: #26323f;
+  --za-muted: #5d6b7a;
+  --za-rule: #d5dce4;
+  --za-teal: #6fa8bd;
+  --za-pill: #e4e9ef;
+  --za-pill-on: #6b98b3;
+  --za-tab-on: #6a5acd;
+  --za-voice: #2f5f86;
+  --za-chat: #7fb2c6;
+  --za-draft: #e2a43c;
+  --za-route: #b9c2cc;
+  --za-bar: #4f6d87;
+  --za-line: #d06f9b;
+  --za-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: var(--za-ink);
+  background: var(--za-field);
+  border: 1px solid var(--za-rule);
+  margin: 18px auto 40px;
+  max-width: 1320px;
+}
+:root.dark-theme .za {
+  --za-navy: #18222f;
+  --za-navy-2: #223042;
+  --za-field: #121a23;
+  --za-card: #1a2531;
+  --za-ink: #e3e9ef;
+  --za-muted: #9aa8b6;
+  --za-rule: #2c3a4a;
+  --za-pill: #233140;
+  --za-pill-on: #4f87a6;
+  --za-voice: #6ea3cc;
+  --za-chat: #3f7f97;
+  --za-route: #5a6776;
+  --za-bar: #7c9bb6;
+}
+.za-top {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: var(--za-navy); color: #fff; padding: 10px 16px;
+}
+.za-top .za-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; line-height: 1.15; padding-right: 14px; border-right: 1px solid rgba(255,255,255,.35); }
+.za-top .za-logo img { width: 26px; height: 26px; }
+.za-top h2 { margin: 0; font-size: 16px; font-weight: 600; color: #fff; flex: 1 1 auto; }
+.za-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.za-tabs button {
+  border: 0; border-radius: 4px; padding: 7px 12px; font: 600 12px/1 "Segoe UI", system-ui, sans-serif;
+  background: #e7ebf0; color: #26364c; cursor: pointer;
+}
+.za-tabs button[aria-selected="true"] { background: var(--za-tab-on); color: #fff; }
+.za-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+.za-side { background: var(--za-navy-2); color: #fff; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+.za-side label { display: block; font-size: 12px; font-weight: 600; }
+.za-side select, .za-side input {
+  width: 100%; margin-top: 5px; box-sizing: border-box; background: transparent; color: #fff;
+  border: 1px solid rgba(255,255,255,.75); border-radius: 2px; padding: 5px 6px; font: 13px "Segoe UI", system-ui, sans-serif;
+}
+.za-side select option { color: #26323f; background: #fff; }
+.za-side input::placeholder { color: rgba(255,255,255,.6); }
+.za-clear { border: 0; background: transparent; color: #fff; font: 600 12px "Segoe UI", system-ui, sans-serif; text-align: left; cursor: pointer; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.3); }
+.za-clear::before { content: "⌫  "; opacity: .8; }
+.za-upd { margin-top: auto; text-align: center; font-size: 12px; border: 1px solid var(--za-teal); border-radius: 8px; padding: 8px 6px; line-height: 1.5; }
+.za-upd b { display: block; font-size: 13px; }
+.za-main { padding: 12px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.za-scope { font-size: 12px; color: var(--za-muted); }
+.za-scope b { color: var(--za-ink); }
+.za-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.za-kpi { background: var(--za-card); border: 1px solid var(--za-rule); border-radius: 6px; padding: 12px 14px; }
+.za-kpi .v { font: 600 28px/1.1 var(--za-mono); font-variant-numeric: tabular-nums; }
+.za-kpi .v small { font-size: 15px; color: var(--za-muted); margin-left: 6px; }
+.za-kpi .t { font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.za-kpi .d { font-size: 12px; color: var(--za-muted); margin-top: 6px; line-height: 1.4; }
+.za-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.za-card { background: var(--za-card); border: 1px solid var(--za-rule); border-radius: 6px; padding: 10px 14px 14px; min-width: 0; }
+.za-card.wide { grid-column: 1 / -1; }
+.za-card h3 { margin: 0 0 2px; font-size: 13.5px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--za-rule); }
+.za-card .src { font-size: 11.5px; color: var(--za-muted); margin: 6px 0 10px; }
+.za-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--za-muted); margin-bottom: 8px; }
+.za-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+.za-num { font-family: var(--za-mono); font-variant-numeric: tabular-nums; }
+/* горизонтальні смуги */
+.za-hb { display: grid; grid-template-columns: minmax(120px, 34%) minmax(0, 1fr) 78px; gap: 5px 10px; align-items: center; font-size: 12.5px; }
+.za-hb .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.za-hb .l button { all: unset; cursor: pointer; }
+.za-hb .l button:hover, .za-hb .l button:focus-visible { text-decoration: underline; }
+.za-hb .r { font-family: var(--za-mono); font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; white-space: nowrap; }
+.za-stack { display: flex; height: 16px; background: transparent; }
+.za-stack span { display: block; height: 100%; }
+/* стовпці за часом */
+.za-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: end; height: 170px; padding-top: 18px; }
+.za-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; }
+.za-col .cap { position: absolute; left: 0; right: 0; text-align: center; font: 11.5px var(--za-mono); color: var(--za-ink); }
+.za-col span { display: block; width: 100%; }
+.za-cols-x { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; font-size: 11.5px; color: var(--za-muted); text-align: center; margin-top: 4px; }
+/* таблиці */
+.za-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.za-tbl th { text-align: left; font-weight: 600; color: var(--za-muted); border-bottom: 1px solid var(--za-rule); padding: 5px 6px; white-space: nowrap; }
+.za-tbl td { border-bottom: 1px solid var(--za-rule); padding: 5px 6px; vertical-align: top; }
+.za-tbl td.n, .za-tbl th.n { text-align: right; font-family: var(--za-mono); font-variant-numeric: tabular-nums; }
+.za-heat { text-align: center !important; }
+.za-tbl th.za-th { font-family: inherit; white-space: normal; line-height: 1.25; }
+.za-tbl th.za-th i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; vertical-align: 0; }
+.za-tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.za-tag.route { background: var(--za-route); color: #1f2a36; }
+.za-tag.draft { background: var(--za-draft); color: #2b1e05; }
+.za-tag.voice { background: var(--za-voice); color: #fff; }
+.za-tag.chat { background: var(--za-chat); color: #10303d; }
+.za-findings { display: grid; gap: 10px; }
+.za-findings article { background: var(--za-card); border: 1px solid var(--za-rule); border-left: 4px solid var(--za-teal); border-radius: 4px; padding: 10px 14px; }
+.za-findings h4 { margin: 0 0 4px; font-size: 14px; }
+.za-findings p { margin: 4px 0; font-size: 13px; line-height: 1.55; }
+.za-findings .todo { color: var(--za-muted); }
+.za-note { font-size: 12px; color: var(--za-muted); line-height: 1.5; }
+.za-page[hidden] { display: none; }
+.za-empty { color: var(--za-muted); font-size: 13px; padding: 8px 0; }
+@media (max-width: 980px) {
+  .za-body { grid-template-columns: minmax(0, 1fr); }
+  .za-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .za-upd, .za-clear { grid-column: 1 / -1; }
+  .za-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .za-grid { grid-template-columns: minmax(0, 1fr); }
+  .za-hb { grid-template-columns: minmax(90px, 38%) minmax(0, 1fr) 64px; }
+  .za-tbl.wrap { display: block; overflow-x: auto; }
+}
+@media (max-width: 520px) {
+  .za-side { grid-template-columns: minmax(0, 1fr); }
+  .za-kpi .v { font-size: 23px; }
+}
+@media (max-width: 600px) {
+  /* перелік без відповіді - картками */
+  #zaOpen .za-tbl, #zaOpen .za-tbl tbody, #zaOpen .za-tbl tr, #zaOpen .za-tbl td { display: block; }
+  #zaOpen .za-tbl thead { display: none; }
+  #zaOpen .za-tbl tr { border-bottom: 1px solid var(--za-rule); padding: 8px 0; }
+  #zaOpen .za-tbl td { border: 0; padding: 1px 0; text-align: left !important; }
+  #zaOpen .za-tbl td:nth-child(1)::before { content: "Зустріч № "; color: var(--za-muted); }
+  #zaOpen .za-tbl td:nth-child(1), #zaOpen .za-tbl td:nth-child(2) { display: inline; margin-right: 8px; }
+  #zaOpen .za-tbl td:nth-child(3) { font-weight: 600; }
+  #zaOpen .za-tbl td:nth-child(4), #zaOpen .za-tbl td:nth-child(5) { display: inline; color: var(--za-muted); font-size: 12px; margin-right: 8px; }
+  #zaOpen .za-tbl td:nth-child(5):not(:empty)::before { content: "пакет "; }
+}

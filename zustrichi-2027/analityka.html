@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2f6b9e">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>НавігаторПМГ26 | Зустрічі з ЗОЗ: аналітика питань</title>
+  <link rel="stylesheet" href="../styles.css?v=20260808b">
+  <link rel="stylesheet" href="zustrichi.css?v=20261203b">
+  <link rel="stylesheet" href="analityka.css?v=20261205b">
+  <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
+  <script type="module" src="../auth-v2.js?v=20261204a"></script>
+</head>
+<body id="top" data-required-role="expert">
+  <header class="hero zm-hero">
+    <div class="hero-copy">
+      <div class="overline">Сервіси · Взаємодія</div>
+      <div class="header-nav-row">
+        <div class="nav-row-1">
+          <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
+            <img class="brand-shield" src="../assets/nszu-shield.svg" alt="" aria-hidden="true">
+            <div class="brand-text">
+              <div class="brand-name">НавігаторПМГ26</div>
+              <div class="brand-subtitle">швидкий помічник з роз'яснень, пакетів і постанови</div>
+            </div>
+          </a>
+          <div class="auth-container"></div>
+        </div>
+        <div class="nav-row-2">
+          <nav class="section-switch" aria-label="Розділи сайту"></nav>
+        </div>
+      </div>
+      <h1>Зустрічі з ЗОЗ: аналітика питань</h1>
+      <p>Про що питають заклади на зустрічах щодо контрактування 2027, на що НСЗУ відповідає одразу, а що лишається
+      без відповіді. <a href="index.html">← До питань і відповідей</a></p>
+    </div>
+  </header>
+
+  <main class="za" aria-label="Аналітика питань">
+    <div class="za-top">
+      <div class="za-logo"><img src="../assets/nszu-shield.svg" alt="" aria-hidden="true"><span>Національна служба<br>здоров’я України</span></div>
+      <h2>Зустрічі із закладами. Аналітика питань</h2>
+      <div class="za-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="za-p1">Огляд</button>
+        <button type="button" role="tab" data-tab="za-p2">Теми й пакети</button>
+        <button type="button" role="tab" data-tab="za-p3">Без відповіді</button>
+        <button type="button" role="tab" data-tab="za-p4">Висновки</button>
+      </div>
+    </div>
+    <div class="za-body">
+      <aside class="za-side" aria-label="Фільтри">
+        <button type="button" class="za-clear" id="zaClear">Очистити фільтри</button>
+        <label>Зустріч<select id="zaN"></select></label>
+        <label>Як питали<select id="zaCh"></select></label>
+        <label>Результат<select id="zaSt"></select></label>
+        <label>Тема<select id="zaTh"></select></label>
+        <label>Пакет<select id="zaPkg"></select></label>
+        <label>Пошук у тексті<input id="zaQ" type="search" placeholder="слово, заклад"></label>
+        <div class="za-upd" id="zaUpd"></div>
+      </aside>
+
+      <div class="za-main">
+        <section class="za-page" id="za-p1">
+          <div class="za-scope"></div>
+          <div class="za-kpis" id="zaKpis" style="margin-top:10px"></div>
+          <div class="za-grid" style="margin-top:12px">
+            <div class="za-card" id="zaMeet"></div>
+            <div class="za-card" id="zaChan"></div>
+            <div class="za-card" id="zaTheme"></div>
+            <div class="za-card" id="zaTime"></div>
+          </div>
+        </section>
+
+        <section class="za-page" id="za-p2" hidden>
+          <div class="za-scope"></div>
+          <div class="za-grid" style="margin-top:10px">
+            <div class="za-card wide" id="zaHeat"></div>
+            <div class="za-card" id="zaThemeAll"></div>
+            <div class="za-card" id="zaPkgs"></div>
+          </div>
+        </section>
+
+        <section class="za-page" id="za-p3" hidden>
+          <div class="za-scope"></div>
+          <div class="za-card" id="zaOpen" style="margin-top:10px"></div>
+        </section>
+
+        <section class="za-page" id="za-p4" hidden>
+          <div class="za-card">
+            <h3>Висновки: 4 зустрічі (01-04.12.2026), 273 питання, на зустрічі відповіли на 177 (65 %)</h3>
+            <div class="src">Розбір складено 05.12.2026 за реєстрами питань відділу (транскрипт і чат Teams). Числа у вкладках
+              рахуються наживо й оновлюються з кожною новою зустріччю, текст висновків - ні.</div>
+            <div class="za-findings">
+              <article>
+                <h4>1. Голосом відповідають на 83 % питань, у чаті - лише на 53 %</h4>
+                <p>Голосом заклади поставили 106 питань, НСЗУ відповіла на 88. У чаті питань 167: 70 закрито відповіддю в чаті,
+                  ще 19 НСЗУ зачитала й відповіла вголос, а 78 лишились без відповіді (36 - з проєктом відділу, 42 - для інших підрозділів).
+                  Чат - головний канал (61 % усіх питань), і саме він дає майже всі «хвости».</p>
+                <p class="todo">Що з цим робити: окремий черговий на чат на час зустрічі й письмова відповідь на решту в той самий
+                  день - на сайті зустрічей разом з усіма.</p>
+              </article>
+              <article>
+                <h4>2. Найбільша прогалина - «Кадри»: 32 питання, відповідь отримала лише половина (17)</h4>
+                <p>12 кадрових питань передано іншим підрозділам, на 3 - проєкт відділу. Тема виросла з 1 питання на першій
+                  зустрічі до 9, 12 і 10 на наступних. Ядро - «лікар-невролог» і «лікар-невропатолог», посада в записі ЕСОЗ і
+                  те, як система рахує спеціалістів (питання «система показує 0 неврологів»).</p>
+                <p class="todo">Що з цим робити: одне письмове роз'яснення з кадрових питань (посада, спеціальність, запис в ЕСОЗ, як
+                  рахується вимога) - замість відповідей у кожному чаті окремо.</p>
+              </article>
+              <article>
+                <h4>3. «Підрядники» - найчастіша тема (41), але на неї вже відповідають: 83 %</h4>
+                <p>Сплеск - на третій зустрічі (17 питань): підрядники за трирічними договорами й тендер на внесення змін. На четвертій
+                  - уже 7. Відповідь НСЗУ стала усталеною, і питання сходять.</p>
+              </article>
+              <article>
+                <h4>4. Пакет 9 - найбільше проєктів відповіді відділу (9 з 32)</h4>
+                <p>За пакетами пакет 9 згадано в 48 питаннях - більше, ніж пакети 3 (22), 1 (21) і 5 (16) разом узяті без пакета 1.
+                  У темі «Пакет 9» відповідь на зустрічі отримали 56 %. Найчастіше - облік послуг і класи, кольпоскопія у звіті,
+                  пакет 9 за трирічними договорами.</p>
+              </article>
+              <article>
+                <h4>5. Обладнання й ЕСОЗ, паліатив, реабілітація - половина й менше без відповіді</h4>
+                <p>«Обладнання й ЕСОЗ» - 11 з 21 з відповіддю (9 передано: облік обладнання в ЕСОЗ - не наша компетенція).
+                  «Паліатив» - 4 з 10, «Реабілітація» - 3 з 8 (4 проєкти відділу). Тем мало за кількістю, але питання в них
+                  стабільні від зустрічі до зустрічі.</p>
+              </article>
+              <article>
+                <h4>6. Теми зміщуються: «Переліки МОЗ» зникли, «Лабораторія» й «Трирічні договори» з'явились</h4>
+                <p>«Переліки МОЗ і окремі пакети»: 12 → 5 → 1 → 0. «Лабораторія» (мікробіологічного профілю): 0 → 0 → 5 → 5.
+                  «Трирічні договори»: 1 → 1 → 5 → 6. Заклади перейшли від «що буде в 2027» до «що робити з чинним договором».</p>
+              </article>
+              <article>
+                <h4>7. Питання надходять рівно всю годину; провал відповідей - на 30-40 хвилині (53 %)</h4>
+                <p>У кожні 10 хвилин - від 31 до 55 питань, пік - 30-40 хвилина (55). Саме там частка відповідей найменша, а
+                  найкраща - на 20-30 хвилині (76 %). Після 60-ї хвилини - лише 3 питання: зустріч завершують за розкладом.</p>
+              </article>
+              <article>
+                <h4>8. Питають 154 заклади, 13 - на кількох зустрічах</h4>
+                <p>Ще 58 питань поставлено без назви закладу («Медичний заклад», «Заклад ПМД»). Повторно приходили, зокрема,
+                  обласні лікарні й перинатальний центр, що питали на трьох зустрічах. Повторне питання від того самого закладу -
+                  ознака, що попередня відповідь не закрила його ситуацію.</p>
+              </article>
+            </div>
+            <p class="za-note" style="margin-top:12px">Обмеження: реєстр - переказ відділу, а не стенограма; тему й пакет визначено за змістом.
+              «Передати» означає, що питання не нашого департаменту, а не що НСЗУ на нього не відповіла поза зустріччю.
+              Субтитри 03.12 о 09:33-09:36 не збереглися, чат 04.12 видно з 09:40.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="analityka.js?v=20261205b" defer></script>
+</body>
+</html>
