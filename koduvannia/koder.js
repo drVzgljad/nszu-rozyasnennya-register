@@ -149,6 +149,8 @@
     // «Доступні ліки»: МНН, форми й групи пункту 194 Порядку (postanova/build_reimbursement.py)
     // адреса — від чинного року програми (pmg-year.js)
     reimb: { url: () => PMG_YEAR.url('reimbursement'), prep: indexReimb },
+    // переліки реімбурсації попередніх років (tools/reimb_acts.py, полиця редакцій zakon.rada)
+    reimbHist: { url: '../postanova/data/reimbursement_history.json' },
   };
 
   function indexReimb(d) {
@@ -1264,7 +1266,25 @@
     return r;
   }
 
+  /* Чи був засіб у переліках попередніх років і в якій формі. Шукаємо за назвою МНН
+     до дужки (латинська назва — у дужках), без урахування регістру. */
+  function drugHistory(names) {
+    const H = LAZY.reimbHist.data;
+    if (!H || !H.years) return '';
+    const keys = names.filter(Boolean).map((n) => String(n).replace(/\s*\(.*$/, '').trim().toLowerCase());
+    const rows = Object.entries(H.years).map(([y, v]) => {
+      const m = (v.mnn || []).find((x) => keys.includes(x.mnn.replace(/\s*\(.*$/, '').trim().toLowerCase()));
+      return `<div class="kr-row"><span class="kr-c">${esc(y)}</span><span class="kr-t">${m
+        ? esc(m.forms.join('; ')) + ` <span class="kr-fine">· ${esc(m.groups.join('; '))}${(m.terms || []).length ? ' · ' + esc(m.terms.join('; ')) : ''}</span>`
+        : '<span class="kr-fine">у переліку немає</span>'}</span></div>`;
+    }).join('');
+    return `<details class="kr-fold"><summary>У переліках 2019–2025 років</summary>${rows}
+      <p class="kr-fine">${esc(H.about || '')} Знімок текстів: ${esc(H.snapshot || '')}.</p>
+      ${more('../regulatory/index.html', 'тексти актів у «Нормативній базі»')}</details>`;
+  }
+
   function renderDrug(p) {
+    need('reimbHist');
     const settled = need('reimb');
     const R = LAZY.reimb.data;
     const src = R ? `пункт 194 розділу III Порядку · редакція ${R.edition || ''}` : 'розділ III Порядку';
@@ -1299,7 +1319,8 @@
         more(P194 + encodeURIComponent(e0.inn), 'текст пункту 194') +
         (rows.some((e) => e.conditions) ? more(P195 + encodeURIComponent(e0.inn), 'додаткові умови — пункт 195') : '');
     }
-    return side('Ліки · «Доступні ліки»', src, html, true);
+    const hist = drugHistory([rows[0] && rows[0].inn, ...absent.map((g) => g.to[0]), p.name]);
+    return side('Ліки · «Доступні ліки»', src, html + hist, true);
   }
 
   function renderWords(p) {
