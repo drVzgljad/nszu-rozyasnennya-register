@@ -27,7 +27,9 @@
   <link rel="stylesheet" href="auth-v2.css?v=20261202a">
   <link rel="stylesheet" href="home-live.css?v=20261124a">
   <link rel="stylesheet" href="home-doors.css?v=20261124a">
+  <link rel="stylesheet" href="zustrichi-2027/live-glow.css?v=20261208a">
   <script type="module" src="auth-v2.js?v=20261204a"></script>
+  <script type="module" src="zustrichi-2027/live-badge.js?v=20261208b"></script>
   <style>
     /* Знак проєкту в шапці. Правила тримаємо тут, а не в спільному portal.css:
        правка спільного файлу потягла б за собою бамп мітки на всіх сторінках */
@@ -354,8 +356,12 @@
        кнопки стоять у стовпчик — ці дві тримаємо парою в один рядок */
     .home-work-quick { display: flex; gap: inherit; flex-wrap: wrap; }
     .home-work-action.quick.voice { border-color: rgba(58, 132, 98, 0.45); }
+    .home-work-action.zm-live-btn { border-color: rgba(139, 92, 246, 0.5); color: #6d28d9; }
+    :root.dark-theme .home-work-action.zm-live-btn { color: #c4b5fd; }
+    .home-work-action.zm-live-btn[hidden] { display: none; }
     @media (max-width: 980px) {
       .home-work-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .home-work-quick .zm-live-btn { grid-column: 1 / -1; }
       .home-work-quick .home-work-action { min-width: 0; padding-inline: 6px; white-space: normal; line-height: 1.15; text-align: center; font-size: 13px; }
     }
 
@@ -703,6 +709,8 @@
           <div class="home-work-quick">
             <a class="home-work-action quick" href="spravy/index.html" title="Дошка справ відділу і голосова кімната відділу">🗂 Офіс відділу</a>
             <a class="home-work-action quick voice" href="zviazok/index.html?voice=1" title="Одразу в голос усього департаменту (мікрофон увімкнеться)">🎙 Голос департаменту</a>
+            <!-- Лише на час наради з ЗОЗ, з фіолетовим вогником по рамці (zustrichi-2027/live-badge.js) -->
+            <a class="home-work-action quick zm-live-btn" href="zustrichi-2027/live.html" data-zm-live hidden title="Нарада з ЗОЗ іде: хто питає, що питає, готова відповідь відділу">📡 Нарада наживо</a>
           </div>
         </div>
       </div>

@@ -1,17 +1,21 @@
-/* Плитка «Нарада наживо» на сторінці зустрічей: коли трансляція йде (оновлення в zustrich_live
-   за сьогодні не старші за 5 хв, те саме правило, що «наживо» в live.js), по рамці біжить
-   фіолетовий вогник (клас is-on, стилі в zustrichi.css). Без входу RLS нічого не віддасть, і вогник не горить. */
+/* «Нарада наживо»: коли трансляція йде (оновлення в zustrich_live за сьогодні не старші за 5 хв,
+   те саме правило, що «наживо» в live.js), елементи [data-zm-live] отримують клас is-on, і по рамці
+   біжить фіолетовий вогник (live-glow.css). Елемент з атрибутом hidden (кнопка на головній) показується
+   лише на час трансляції; .zm-live-state усередині - мітка «йде зараз». Без входу RLS нічого не віддасть. */
 const sb = window.__pmgSb;
-const link = document.querySelector('.zm-live-link');
-const state = link && link.querySelector('.zm-live-state');
+const els = [...document.querySelectorAll('[data-zm-live]')];
+const hide = els.map((e) => e.hidden);
 const d0 = new Date();
 const DATE = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
 let lastAt = 0;
 
 function paint() {
   const on = lastAt && Date.now() - lastAt < 5 * 60 * 1000;
-  link.classList.toggle('is-on', !!on);
-  if (state) state.hidden = !on;
+  els.forEach((e, i) => {
+    e.classList.toggle('is-on', !!on);
+    if (hide[i]) e.hidden = !on;
+    const st = e.querySelector('.zm-live-state'); if (st) st.hidden = !on;
+  });
 }
 
 async function check() {
@@ -22,7 +26,7 @@ async function check() {
 }
 
 async function start() {
-  if (!sb || !link) return;
+  if (!sb || !els.length) return;
   const { data } = await sb.auth.getSession();
   if (!data.session) return;
   await check();

@@ -1,0 +1,19 @@
+/* Нарада з ЗОЗ іде: фіолетовий вогник неквапливо біжить по рамці елемента [data-zm-live]
+   (клас is-on ставить live-badge.js). Підключають сторінка зустрічей і головна порталу.
+   Той самий прийом, що тривога на головній (home-live.css): кут конічного градієнта через @property,
+   маска лишає видимим лише обідок. Елементу потрібен border-radius; position задаємо тут */
+@property --zm-run { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+[data-zm-live] { position: relative; --zm-glow: #8b5cf6; }
+[data-zm-live].is-on::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  border-radius: inherit; padding: 2px;
+  background: conic-gradient(from var(--zm-run), transparent 0deg 250deg,
+    color-mix(in srgb, var(--zm-glow) 30%, transparent) 300deg, var(--zm-glow) 345deg, #efe7ff 354deg, transparent 359deg);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--zm-glow) 70%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: zm-run 6s linear infinite;
+}
+@keyframes zm-run { to { --zm-run: 360deg; } }
+@media (prefers-reduced-motion: reduce) { [data-zm-live].is-on::after { animation: none; } }
