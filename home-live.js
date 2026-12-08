@@ -6,7 +6,7 @@
  *   погода   — api.open-meteo.com напряму;
  *   тривога  — воркер pmg-alerts (tools/alerts-worker): siren.pp.ua + стрічка
  *              Повітряних сил; браузер ці джерела напряму не читає (CORS);
- *   світло   — дзеркало графіків ДТЕК github.com/Baskerville42/outage-data-ua
+ *   світло   — дзеркало графіків ДТЕК github.com/uapowerguardkit/outage-data-ua (до 08.12.2026 — Baskerville42, той репозиторій видалено)
  *              (лише м. Київ, Київщина, Дніпропетровщина, Одещина).
  * Вибране місце (область і черга) — таблиця user_home_settings, поки її
  * немає — localStorage.
@@ -15,7 +15,7 @@
 import { moonPhase } from './home-moon.js?v=20261124a';
 
 const ALERTS_URL ='https://pmg-alerts.doktorvzgljad.workers.dev/';
-const OUTAGE_URL = 'https://raw.githubusercontent.com/Baskerville42/outage-data-ua/main/data/';
+const OUTAGE_URL = 'https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/';
 const MAP_URL = 'assets/ua-oblasts.json';
 const TZ = 'Europe/Kyiv';
 const LS_KEY = 'pmg-home-place';
@@ -506,7 +506,7 @@ function renderPower(d, src) {
       ${queue ? '' : '<option value="" selected>Оберіть свою чергу…</option>'}
       ${groups.map((g) => `<option value="${esc(g)}"${g === queue ? ' selected' : ''}>${esc(qName(g))}</option>`).join('')}
     </select>`;
-  const srcLine = `<div class="hl-src">${esc(src.who)} · графік від ${esc(fact.update || d.preset?.updateFact || '—')} · <a href="https://github.com/Baskerville42/outage-data-ua" target="_blank" rel="noopener">outage-data-ua</a></div>`;
+  const srcLine = `<div class="hl-src">${esc(src.who)} · графік від ${esc(fact.update || d.preset?.updateFact || '—')} · <a href="https://github.com/uapowerguardkit/outage-data-ua" target="_blank" rel="noopener">outage-data-ua</a></div>`;
   // Вибір черги — у заголовку картки: так графік не росте вниз і вміщається в екран
   $(root, '[data-f="pwq"]').innerHTML = select;
   if (!queue) {
