@@ -111,7 +111,7 @@ mark { background: var(--warning-bg, #fff3c4); color: inherit; padding: 0 1px; b
 }
 
 /* Нарада наживо (live.html) */
-.zm-live-link { display: grid; gap: 4px; text-decoration: none; color: var(--ink); border-left: 4px solid var(--accent); }
+.zm-live-link { position: relative; display: grid; gap: 4px; text-decoration: none; color: var(--ink); border-left: 4px solid var(--accent); }
 .zm-live-link b { font-size: 17px; color: var(--accent-dark); }
 .zm-live-link span { font-size: 14px; color: var(--muted); }
 .zm-live-bar { margin: 0 0 12px; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
@@ -125,3 +125,24 @@ mark { background: var(--warning-bg, #fff3c4); color: inherit; padding: 0 1px; b
 .zm-live-more { margin: 4px 0; font-size: 13.5px; color: var(--muted); }
 .zm-live-nszu { margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); font-style: italic; color: var(--zm-draft); font-size: 14px; }
 .zm-live-h { cursor: pointer; }
+
+/* Трансляція йде: фіолетовий вогник неквапливо біжить по рамці плитки «Нарада наживо» (live-badge.js ставить is-on).
+   Той самий прийом, що тривога на головній (home-live.css): кут конічного градієнта через @property, маска лишає обідок */
+@property --zm-run { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.zm-live-link { --zm-glow: #8b5cf6; }
+.zm-live-link.is-on { border-left-color: var(--zm-glow); }
+.zm-live-link.is-on::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  border-radius: inherit; padding: 2px;
+  background: conic-gradient(from var(--zm-run), transparent 0deg 250deg,
+    color-mix(in srgb, var(--zm-glow) 30%, transparent) 300deg, var(--zm-glow) 345deg, #efe7ff 354deg, transparent 359deg);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--zm-glow) 70%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: zm-run 6s linear infinite;
+}
+@keyframes zm-run { to { --zm-run: 360deg; } }
+.zm-live-state { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--zm-glow); white-space: nowrap; }
+.zm-live-state .zm-live-dot { width: 8px; height: 8px; background: var(--zm-glow); }
+@media (prefers-reduced-motion: reduce) { .zm-live-link.is-on::after { animation: none; } }
