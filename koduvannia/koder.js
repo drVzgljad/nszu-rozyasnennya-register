@@ -103,6 +103,17 @@
     for (const e of NK025) { e._t = PMG_SEARCH.text(e.n); N25.set(e.c, e); }
     for (const e of NK026) { e._t = PMG_SEARCH.text(e.n); N26.set(e.c, e); }
     for (const e of ESOZ) { e._t = PMG_SEARCH.text(e.n); ESOZM.set(e.c, e); }
+    // Повний перелік кодів посад - «Коди посад НСЗУ 2026» (довідник кодування персоналу для договірної кампанії) у
+    // кадровому графі. У документах НСЗУ названо лише частину посад, і Кодер відповідав «такого коду немає» на P254,
+    // P255 (08.12.2026). Посади, яких документи не згадують, беремо звідти з позначкою src: 'kadry'.
+    try {
+      for (const n of await get('../classifiers/data/kadry/nodes_code.json')) {
+        const c = n.id.slice(5);
+        if (!RE_POS.test(c) || ESOZM.has(c)) continue;
+        const e = { c, n: n.name, k: 'position', t: '', p: [], src: 'kadry' };
+        e._t = PMG_SEARCH.text(e.n); ESOZ.push(e); ESOZM.set(c, e);
+      }
+    } catch (e) { /* без кадрового переліку лишаються посади з документів НСЗУ */ }
     ESOZ_LETTERS = new Set(ESOZ.filter((e) => RE_ESOZ.test(e.c)).map((e) => e.c[0]));
     CORE.groups.forEach((g, i) => { g._i = i; g._t = PMG_SEARCH.text(g.t); GROUP.set(g.c, g); });
     CORE.odk.forEach((o, i) => { o._i = i; ODKN.set(PMG_SEARCH.code(o.num), o); });
@@ -1164,6 +1175,12 @@
       ? `<p class="kr-fine">Джерела називають цей код по-різному:</p><ul class="kr-why">${card.names.map((n) =>
           `<li>${esc(n.n)} <span class="kr-fine">— ${esc((n.src || []).join(', '))}</span></li>`).join('')}</ul>` : '';
     const note = card && card.note ? `<p>${tag('Застереження Таблиці співставлення: ' + card.note, 'kr-warn')}</p>` : '';
+    if (e.src === 'kadry') {
+      return side('Посада ЕСОЗ', 'коди посад НСЗУ 2026 (довідник кодування персоналу для договірної кампанії)',
+        `<div class="kr-row"><span class="kr-c">${esc(e.c)}</span><span class="kr-t">${esc(e.n)}</span></div>
+        <p class="kr-fine">У документах НСЗУ (роз'ясненнях, листі про амбулаторні послуги) цей код не згадується.</p>
+        ${more('../classifiers/kadry.html?q=' + encodeURIComponent(e.c), 'посада, характеристика й вимоги пакетів - розділ «Кадри»')}`, true);
+    }
     let html = side(isPos ? 'Посада ЕСОЗ' : 'Послуга ЕСОЗ', 'зібрано з документів НСЗУ; офіційного довідника немає',
       `<div class="kr-row"><span class="kr-c">${esc(e.c)}</span><span class="kr-t">${esc(e.n || 'назви немає')}
         ${e.t && /[а-яіїє]/i.test(e.t) ? tag(e.t) : ''} ${(e.p || []).map((x) => chip('пакет ' + x, 'пакет ' + x)).join(' ')}</span></div>
