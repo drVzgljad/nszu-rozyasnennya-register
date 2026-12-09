@@ -1,6 +1,6 @@
 {
  "corpus": "Нормативна база ПМГ-2026",
- "built": "2026-12-07",
+ "built": "2026-12-09",
  "groups": [
   {
    "key": "zakony",
@@ -25,7 +25,7 @@
   {
    "key": "moz-clin",
    "title": "Накази МОЗ: клінічні",
-   "count": 33
+   "count": 34
   },
   {
    "key": "moz-org",
@@ -53,8 +53,8 @@
    "count": 1
   }
  ],
- "built_nodes": 11798,
- "with_text": 135,
+ "built_nodes": 13624,
+ "with_text": 136,
  "packages": [
   "1",
   "2",
@@ -3596,6 +3596,27 @@
    ],
    "nodes": 29,
    "chars": 65203,
+   "text_source": "corpus",
+   "summary": ""
+  },
+  {
+   "key": "v0117282-07",
+   "id": "c9fef22e-29d2-5902-a30c-509583817dc5",
+   "kind": "Наказ МОЗ",
+   "num": "117",
+   "date": "2007-03-15",
+   "title": "Про затвердження протоколів надання медичної допомоги за спеціальністю «Офтальмологія»",
+   "group": "moz-clin",
+   "category": "Клінічні протоколи МОЗ",
+   "status": "втратив чинність з 01.09.2023 (наказ МОЗ від 28.02.2020 № 590)",
+   "in_force": false,
+   "url": "https://zakon.rada.gov.ua/rada/show/v0117282-07",
+   "url_is_search": false,
+   "owners": [],
+   "revision": "15.03.2007",
+   "packages": [],
+   "nodes": 1826,
+   "chars": 404624,
    "text_source": "corpus",
    "summary": ""
   },
