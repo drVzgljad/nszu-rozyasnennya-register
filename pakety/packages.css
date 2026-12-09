@@ -451,3 +451,80 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
 }
 .law-related-link .req-copy:hover { border-color: var(--req-line); background: var(--req-bg); }
 .law-related-link .req-copy.copied { color: #1f7a3d; border-color: #1f7a3d; }
+
+/* ── Рік вимог і шар змін (з 09.12.2026) ─────────────────────────────────
+   Власний шар змінних: нове/змінене — зелене, вилучене — червоне, рівень вимоги — бузкове.
+   У темній темі перевизначається нижче, кольори по правилах не розкидані. */
+.packages-layout {
+  --ch-add-ink: #0b6b3a; --ch-add-bg: #dff5e6; --ch-add-line: #2f9e5e;
+  --ch-del-ink: #a32a2a; --ch-del-bg: #fdeaea; --ch-del-line: #d66;
+  --ch-lvl-ink: #5b3fa0; --ch-lvl-bg: #efe9fb;
+  --ch-move-line: #c58a12; --ch-flag-ink: #fff;
+}
+:root.dark-theme .packages-layout {
+  --ch-add-ink: #8fe0ae; --ch-add-bg: rgba(72,187,120,.18); --ch-add-line: #48bb78;
+  --ch-del-ink: #f2a3a3; --ch-del-bg: rgba(229,83,83,.16); --ch-del-line: #e57373;
+  --ch-lvl-ink: #c9b5f5; --ch-lvl-bg: rgba(159,122,234,.20);
+  --ch-move-line: #e3b34c; --ch-flag-ink: #10202e;
+}
+.year-switch { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.year-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
+.year-tab {
+  display: block; padding: 9px 10px; border: 1px solid var(--line); border-radius: 11px;
+  color: var(--ink); background: var(--surface); font-size: 14px; font-weight: 700;
+  text-align: center; text-decoration: none; line-height: 1.25;
+}
+.year-tab small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
+.year-tab:hover { border-color: var(--accent); }
+.year-tab.active { border-color: var(--accent); color: var(--accent-dark); background: var(--accent-soft); }
+.ch-toggle { display: flex; align-items: center; gap: 8px; margin-top: 11px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ch-toggle input { width: 17px; height: 17px; accent-color: var(--accent); }
+.ch-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; font-size: 12px; }
+.ch-legend[hidden] { display: none; }
+.year-status { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.year-status a { color: var(--accent-dark); }
+
+.package-reader ins, .ch-legend ins {
+  padding: 0 2px; border-radius: 3px; color: var(--ch-add-ink); background: var(--ch-add-bg);
+  font-weight: 700; text-decoration: none;
+}
+.package-reader del, .ch-legend del {
+  padding: 0 2px; border-radius: 3px; color: var(--ch-del-ink); background: var(--ch-del-bg);
+  text-decoration: line-through;
+}
+.ch-level ins { color: var(--ch-lvl-ink); background: var(--ch-lvl-bg); font-weight: 600; }
+.ch-level del { color: var(--ch-lvl-ink); background: var(--ch-lvl-bg); }
+.requirement-item.ch-mod, .requirement-item.ch-add, .requirement-item.ch-del, .requirement-item.ch-move {
+  padding: 5px 8px 5px 0; border-left: 3px solid var(--ch-add-line); border-radius: 0 8px 8px 0;
+}
+.requirement-item.ch-add { background: var(--ch-add-bg); font-weight: 700; }
+.requirement-item.ch-add .requirement-text { color: var(--ch-add-ink); }
+.requirement-item.ch-del { border-left-color: var(--ch-del-line); }
+.requirement-item.ch-del del { background: transparent; padding: 0; }
+.requirement-item.ch-move { border-left-color: var(--ch-move-line); }
+.source-heading.ch-mod { border-left: 3px solid var(--ch-add-line); }
+.ch-flag {
+  display: inline-block; margin-right: 7px; padding: 0 6px; border-radius: 999px;
+  color: var(--ch-flag-ink); background: var(--ch-add-line);
+  font-size: 10px; font-weight: 700; line-height: 17px; letter-spacing: .03em; text-transform: uppercase;
+  vertical-align: 1px;
+}
+.ch-del .ch-flag { background: var(--ch-del-line); }
+.ch-move .ch-flag { background: var(--ch-move-line); }
+.ch-note { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 400; font-style: italic; }
+.ch-card { display: block; margin-top: 3px; color: var(--ch-add-ink); font-size: 11px; font-weight: 600; }
+.ch-card-absent { color: var(--ch-del-ink); }
+.absent-card { opacity: .78; }
+.absent-card .package-number { text-decoration: line-through; }
+.outline-link .ch-badge {
+  float: right; margin-right: 7px; padding: 0 6px; border-radius: 999px;
+  color: var(--ch-add-ink); background: var(--ch-add-bg);
+  font-size: 11px; font-style: normal; font-weight: 700; line-height: 17px;
+}
+.ch-left-link { color: var(--ch-del-ink); }
+.ch-title-was { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.ch-left-group { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ch-left-group h3 { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.ch-left-group h3 a { margin-left: 6px; color: var(--accent-dark); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.ch-left-section { margin: 12px 0 6px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ch-gone del { background: transparent; }

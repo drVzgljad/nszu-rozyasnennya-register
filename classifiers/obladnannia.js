@@ -97,6 +97,7 @@
     return cardsPromise;
   }
 
+  let NEXT = null;
   function onReady() {
     renderStats();
     renderIssues();
@@ -113,6 +114,7 @@
     if (text) { el.search.value = text; refilter(); }
     // словник скорочень довантажується окремо — з ним запит може дати більше
     if (window.PMG_FIND) PMG_FIND.ready().then(() => { if (el.search.value.trim()) refilter(); });
+    if (window.PMG_NEXT) PMG_NEXT.load().then((data) => { NEXT = data; if (data && el.search.value.trim()) refilter(); });
   }
 
   // ══════════════════════════════════════════════════════════
@@ -215,6 +217,8 @@
       note = n ? `Пакет ${esc(pkg)}: обладнання за специфікацією. <a href="../pakety/index.html?package=${
           encodeURIComponent(pkg)}&section=equipment">блок обладнання у специфікації →</a>`
         : `У специфікації пакета ${esc(pkg)} вимог до обладнання немає або такого пакета не існує.`;
+      // вимоги наступного року — рядок спільного модуля pmg-next-year.js
+      if (window.PMG_NEXT) note += PMG_NEXT.line(NEXT, pkg, "equipment");
     } else if (ask.kind === "nk024" || ask.kind === "nk031" || ask.kind === "tabel") {
       if (!CARDS) {
         how("Шукаю серед кандидатів у картках виробів…");

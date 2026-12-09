@@ -123,6 +123,7 @@
     if (q) $('krQ').value = q;
     fit();
     run();
+    if (window.PMG_NEXT) PMG_NEXT.load().then((data) => { NEXT = data; if (data && /^\s*пакет/i.test($('krQ').value)) run(); });
     loadExact();
   }
 
@@ -976,14 +977,17 @@
     return html;
   }
 
+  // Вимоги наступного року до пакета — рядок спільного модуля pmg-next-year.js (Кодер нічого не рахує)
+  let NEXT = null;
+  const nextLine = (num) => (window.PMG_NEXT ? PMG_NEXT.line(NEXT, num) : '');
   function renderPackage(p) {
     const rows = SVC.filter((s) => s.p.includes(p.num));
-    if (!rows.length) return `<p class="kr-none">У Таблиці співставлення немає послуг пакета ${esc(p.num)}.</p>`;
+    if (!rows.length) return `<p class="kr-none">У Таблиці співставлення немає послуг пакета ${esc(p.num)}.</p>` + nextLine(p.num);
     const body = rows.slice(0, 120).map((s) => `<div class="kr-row">${s.c && GROUP.has(s.c) ? chip(s.c, 'ДСГ ' + s.c) : `<span class="kr-c">${esc(s.c || '—')}</span>`}
       <span class="kr-t">${esc(s.n.length > 160 ? s.n.slice(0, 160) + '…' : s.n)}
         ${s.k && s.k[0] && s.k[0].k[0] ? tag('вага ' + s.k[0].k[0]) : ''}</span></div>`).join('');
     return level('service', `<p class="kr-fine">Послуг пакета ${esc(p.num)} у Таблиці співставлення: ${nf(rows.length)}</p>${body}` +
-      more('../mapping/index.html', 'Таблиця співставлення'), { entry: true, src: 'Таблиця співставлення, таблиця 1' });
+      more('../mapping/index.html', 'Таблиця співставлення'), { entry: true, src: 'Таблиця співставлення, таблиця 1' }) + nextLine(p.num);
   }
 
   // ── поза ланцюжком: послуги й посади ЕСОЗ, LOINC ───────────────────────

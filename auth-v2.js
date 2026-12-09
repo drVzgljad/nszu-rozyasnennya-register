@@ -128,7 +128,7 @@ async function openGlobalSearch() {
   try {
     if (!globalSearchModule) {
       // Шлях відносно МОДУЛЯ auth-v2.js (обидва лежать у корені), а не сторінки
-      globalSearchModule = await import('./global-search.js?v=20261204a');
+      globalSearchModule = await import('./global-search.js?v=20261209a');
     }
     globalSearchModule.open(getPathPrefix());
   } catch (err) {
@@ -345,8 +345,12 @@ function applyAccess() {
       return currentPath.includes('collector.html');
     }
     
-    if (normalized === 'pakety/index.html') {
-      return currentPath.includes('/pakety/') && !currentPath.includes('report.html') && !currentPath.includes('collector.html');
+    // «Пакети 2026» і «Пакети 2027» — одна сторінка навігатора, рік у ?year= (як ?view= у довідниках)
+    if (normalized === 'pakety/index.html' || normalized.startsWith('pakety/index.html?')) {
+      if (!currentPath.includes('/pakety/') || currentPath.includes('report.html') || currentPath.includes('collector.html')) return false;
+      const wantedYear = new URLSearchParams(normalized.split('?')[1] || '').get('year') || '';
+      const openedYear = new URLSearchParams(window.location.search).get('year') || '';
+      return wantedYear === openedYear;
     }
 
     // Загальне правило — збіг за текою розділу. Звіряємо саме сегменти шляху:
@@ -448,6 +452,7 @@ function applyAccess() {
     // різних місцях меню, хоча шукають їх там само, де й пакет.
     const packagesItems = [
       { text: '📗 Пакети ПМГ 2026', path: 'pakety/index.html' },
+      { text: '📘 Пакети 2027 · зміни', path: 'pakety/index.html?year=2027' },
       { text: '🪪 Паспорт пакета', path: 'passport/index.html', role: 'expert' },
       { text: '📄 Роз\'яснення', path: 'rozjasnennya/index.html' },
       { text: '🧪 Пілотні проєкти', path: 'pilots/index.html' },
@@ -2863,6 +2868,7 @@ function buildMobileTabbar(prefix, hasAccess, isActive) {
     { icon: '📄', label: 'Роз\'яснення', path: 'rozjasnennya/index.html' },
     { icon: '💡', label: 'AI-пошук', path: 'rozjasnennya_semantic.html' },
     { icon: '📦', label: 'Пакети 2026', path: 'pakety/index.html' },
+    { icon: '📘', label: 'Пакети 2027 · зміни', path: 'pakety/index.html?year=2027' },
     { icon: '🪪', label: 'Паспорт пакета', path: 'passport/index.html', role: 'expert' },
     { icon: '🧪', label: 'Пілотні проєкти', path: 'pilots/index.html' },
     { icon: '📜', label: 'Постанова 1808', path: 'postanova/index.html' },

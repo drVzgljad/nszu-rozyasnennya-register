@@ -77,6 +77,20 @@ function loadIndex(prefix) {
 let sharedPromise = null;
 const W = typeof window !== 'undefined' ? window : globalThis;
 
+// Вимоги наступного року (pmg-next-year.js): на «пакет 9» Ctrl+K додає рядок «вимоги на 2027 рік».
+// Якщо модуль не завантажився, рядка просто немає.
+let nextData = null, nextPromise = null;
+function loadNext(prefix) {
+  if (nextPromise) return nextPromise;
+  const ready = W.PMG_NEXT ? Promise.resolve() : new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = prefix + 'pmg-next-year.js?v=20261209a'; s.onload = resolve; s.onerror = resolve;
+    document.head.appendChild(s);
+  });
+  nextPromise = ready.then(() => (W.PMG_NEXT ? W.PMG_NEXT.load() : null)).then((data) => { nextData = data; }).catch(() => {});
+  return nextPromise;
+}
+
 function loadShared(prefix) {
   if (W.PMG_FIND) return Promise.resolve(W.PMG_FIND.ready()).catch(() => {});
   if (!sharedPromise) {
@@ -118,6 +132,13 @@ export function quickJumps(query) {
     koder('ОДК ' + m[1], `ОДК ${m[1]}: діагнози і групи`, 'Кодер');
     return out;
   }
+  // «пакет 9 2027» — вимоги саме цього року в навігаторі пакетів (рік без набору вимог навігатор
+  // сам зводить до чинного)
+  if ((m = text.match(/^пакет\s*№?\s*(\d{1,2})\s*[,·]?\s+(20\d{2})(?:\s*р(?:ік|оку|\.)?)?$/i))) {
+    out.push([9, `Пакет ${m[1]}: вимоги на ${m[2]} рік`, 'Навігатор пакетів · специфікація, умови закупівлі, зміни проти чинного року', '',
+      `pakety/index.html?year=${m[2]}&package=${m[1]}`]);
+    return out;
+  }
   if ((m = text.match(/^пакет\s*№?\s*(\d{1,2})$/i))) {
     go('classifiers/kadry.html', 'пакет ' + m[1], `Пакет ${m[1]}: кадрові вимоги`, 'Кадри · вимога → спеціальність → посада → код');
     go('classifiers/obladnannia.html', 'пакет ' + m[1], `Пакет ${m[1]}: обладнання за специфікацією`, 'Обладнання');
@@ -127,6 +148,14 @@ export function quickJumps(query) {
     nav('_reg', `Пакет ${m[1]}: регламентні документи`, 'Навігатор пакетів · закони, постанови й накази, на які спирається пакет');
     nav('_dec', `Пакет ${m[1]}: клінічні стандарти та настанови`, 'Навігатор пакетів · ДЕЦ МОЗ');
     nav('_rel', `Пакет ${m[1]}: пов'язані роз'яснення`, 'Навігатор пакетів · листи НСЗУ');
+    const next = nextData && W.PMG_NEXT ? W.PMG_NEXT.pkg(nextData, m[1]) : { state: 'none' };
+    if (next.state === 'present') {
+      out.push([9, `Пакет ${m[1]}: вимоги на ${nextData.to} рік`, `Навігатор пакетів · оприлюднено НСЗУ · ${next.text || 'текст без змін'}`, '',
+        `pakety/index.html?year=${nextData.to}&package=${m[1]}`]);
+    } else if (next.state === 'absent') {
+      out.push([9, `Пакет ${m[1]}: у вимогах на ${nextData.to} рік його немає`, `Навігатор пакетів · ${next.note}`, '',
+        `pakety/index.html?year=${nextData.to}&package=${next.into || 'absent-' + m[1]}${next.into && next.left_out ? '&section=_left' : ''}`]);
+    }
     return out;
   }
   if ((m = text.match(/^(?:ліки|мнн|реімбурсація)\s*[:·]?\s*(.{2,60})$/i))) {
@@ -371,7 +400,7 @@ export async function open(prefix) {
   if (!state.entries.length) {
     list.innerHTML = '<div class="gs-empty">Завантаження індексу…</div>';
     try {
-      await Promise.all([loadIndex(state.prefix), loadShared(state.prefix)]);
+      await Promise.all([loadIndex(state.prefix), loadShared(state.prefix), loadNext(state.prefix)]);
     } catch (err) {
       list.innerHTML = '<div class="gs-empty">Не вдалося завантажити індекс пошуку. Спробуйте оновити сторінку.</div>';
       return;

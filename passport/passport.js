@@ -2844,6 +2844,16 @@ function renderRequirements() {
     return;
   }
 
+  // Вимоги наступного року — рядок спільного модуля pmg-next-year.js над специфікацією
+  if (window.PMG_NEXT) {
+    const nextBox = document.createElement("div");
+    container.appendChild(nextBox);
+    const token = container.dataset.renderToken;
+    PMG_NEXT.load().then((data) => {
+      if (container.dataset.renderToken === token) nextBox.innerHTML = PMG_NEXT.line(data, pkg.number);
+    });
+  }
+
   pkg.units.forEach((unit, uIdx) => {
     // Show unit header if there are multiple units in the package
     if (pkg.units.length > 1) {

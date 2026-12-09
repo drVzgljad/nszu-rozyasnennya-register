@@ -491,6 +491,13 @@
   }
 
   /** Рядок над схемою: що саме зараз показано і чи є з ним проблема. */
+  // Вимоги наступного року: рядок спільного модуля pmg-next-year.js, сторінка сама нічого не рахує
+  let NEXT = null;
+  if (window.PMG_NEXT) PMG_NEXT.load().then((data) => {
+    NEXT = data;
+    if (data && anchor && anchor.kind === "pkg" && current) renderSummary(current);
+  });
+
   function renderSummary(w) {
     if (anchor.kind === "pkg") {
       const t = w.tone, bad = (t.warn || 0) + (t.risk || 0);
@@ -501,7 +508,8 @@
           plural(bad, "має", "мають", "мають")} посади поза Переліком МОЗ</div>`
         : '<div class="kd-sum-ok">усі вимоги виконувані посадами з Переліку МОЗ</div>'}
         <button id="kdChecklist" type="button" class="kd-checklist"
-          title="Скопіювати вимоги пакета списком із квадратиками — звірити зі штатним розписом чи вкласти в лист">⧉ Чекліст вимог</button>`;
+          title="Скопіювати вимоги пакета списком із квадратиками — звірити зі штатним розписом чи вкласти в лист">⧉ Чекліст вимог</button>
+        ${window.PMG_NEXT ? PMG_NEXT.line(NEXT, anchor.id, "specialists") : ""}`;
       $("#kdChecklist").addEventListener("click", copyChecklist);
       return;
     }

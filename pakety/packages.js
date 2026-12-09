@@ -20,6 +20,38 @@ const packageState = {
 
 const byId = (id) => document.getElementById(id);
 
+/* ── Рік вимог (з 09.12.2026) ─────────────────────────────────────────────
+   Без параметра — чинний рік, як було. «?year=2027» — вимоги наступного року, які НСЗУ вже
+   оприлюднила на своєму сайті: ті самі розділи (той самий збирач) плюс шар змін проти попереднього
+   року — pakety/build_packages_changes.py. Перемикач «Показати зміни» вмикає цей шар: змінене й
+   нове — кольором і жирним, вилучене — закресленим на своєму місці. Сторінка нічого не порівнює
+   сама: лише малює записане збирачем. */
+const YEAR_PARAM = new URLSearchParams(location.search).get("year");
+const nextYear = () => Boolean(packageState.year) && packageState.year !== packageState.currentYear;
+const showChanges = () => nextYear() && Boolean(packageState.changes) && packageState.showChanges;
+const pkgChanges = (pkg) => (showChanges() && pkg && !pkg.absent && !pkg.pilot
+  ? packageState.changes.packages[pkg.number] || null : null);
+function sectionChanges(pkg, unit, section) {
+  const changes = pkgChanges(pkg);
+  if (!changes || !unit || !section) return null;
+  return changes.units[pkg.units.indexOf(unit)]?.sections[unit.sections.indexOf(section)] || null;
+}
+// Скільки в розділі змін тексту (позначки рівня вимоги «критичні* / базові*» — окремо: їх тисячі)
+const textChanges = (rows) => (rows || []).filter((row) => row.s !== "t").length;
+const dateUa = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join(".");
+
+// «Не перенесено»: пункти пакетів, що влились у цей, яких у його тексті немає — окреме вікно читалки
+const leftSections = new Map();
+function leftSection(pkg) {
+  const changes = pkgChanges(pkg);
+  if (!changes || !(changes.left_out || []).length) return null;
+  if (!leftSections.has(pkg.number)) {
+    leftSections.set(pkg.number, { key: "_left", virtual: true, items: [],
+      label: `Не перенесено з пакетів ${changes.absorbs.join(", ")}` });
+  }
+  return leftSections.get(pkg.number);
+}
+
 function escapeHtml(value) {
   return String(value || "")
     .replace(/&/g, "&amp;")
@@ -164,6 +196,55 @@ function itemSearchText(item) {
   return `${itemMarker(item)} ${itemText(item)}`.trim();
 }
 
+// Пункт зі шаром змін. row: "~" текст змінено, "t" лише позначка рівня, "+" новий, ">" перенесено.
+function renderChangedItem(item, row, query, link) {
+  const level = Math.min(itemLevel(item), 5);
+  const kind = { "~": "ch-mod", t: "ch-level", "+": "ch-add", ">": "ch-move" }[row.s];
+  const seg = ([op, text]) => (op === 0 ? highlight(text, query)
+    : op > 0 ? `<ins>${highlight(text, query)}</ins>` : `<del>${escapeHtml(text)}</del>`);
+  let body;
+  if (row.s === "t" && link) {
+    // Текст вимоги той самий, змінилась лише позначка рівня: назви посад і виробів лишаються посиланнями
+    const cut = row.d.findIndex(([op]) => op !== 0);
+    const same = row.d.slice(0, cut < 0 ? row.d.length : cut).map(([, text]) => text).join("");
+    body = window.SpecLinks.render(same, link.pkg, (chunk) => highlight(chunk, query), link.kind)
+      + (cut < 0 ? "" : row.d.slice(cut).map(seg).join(""));
+  } else {
+    body = row.d ? row.d.map(seg).join("") : highlight(itemText(item), query);
+  }
+  const note = row.s === ">" ? `перенесено з розділу «${escapeHtml(row.from)}»`
+    : row.pkg ? `такий пункт був у пакеті ${escapeHtml(row.pkg)} у ${packageState.changes.from} році` : "";
+  const flag = { "~": "змінено", t: "", "+": "нове", ">": "перенесено" }[row.s];
+  return `<div class="requirement-item level-${level} ${kind}">
+    <span class="requirement-marker">${escapeHtml(itemMarker(item))}</span>
+    <span class="requirement-text">${flag ? `<span class="ch-flag">${flag}</span>` : ""}${body}${note ? `<span class="ch-note">${note}</span>` : ""}</span>
+  </div>`;
+}
+
+function renderRemovedItem(row) {
+  return `<div class="requirement-item level-${Math.min(Number(row.level || 0), 5)} ch-del">
+    <span class="requirement-marker">${escapeHtml(row.marker || "")}</span>
+    <span class="requirement-text"><span class="ch-flag">вилучено</span><del>${escapeHtml(row.text)}</del></span>
+  </div>`;
+}
+
+function renderItems(section, query, link, changes) {
+  if (!changes) return section.items.map((item) => renderRequirementItem(item, query, link)).join("");
+  const byIndex = new Map();
+  const removed = new Map();
+  for (const row of changes.rows) {
+    if (row.s === "-") removed.set(row.at, (removed.get(row.at) || []).concat(row));
+    else byIndex.set(row.i, row);
+  }
+  let out = "";
+  section.items.forEach((item, index) => {
+    out += (removed.get(index) || []).map(renderRemovedItem).join("");
+    const row = byIndex.get(index);
+    out += row ? renderChangedItem(item, row, query, link) : renderRequirementItem(item, query, link);
+  });
+  return out + (removed.get(section.items.length) || []).map(renderRemovedItem).join("");
+}
+
 function renderRequirementItem(item, query, link) {
   const marker = itemMarker(item);
   const level = Math.min(itemLevel(item), 5);
@@ -187,7 +268,9 @@ function renderRequirementItem(item, query, link) {
 // Пілоти нумеруються власним рядом НСЗУ, який перетинається з нумерацією
 // постанови 1808, тож карту вимог до них не прикладаємо.
 function sectionLinks(pkg, section) {
-  if (!pkg || pkg.pilot || !section || !window.SpecLinks) return null;
+  // Карта посад і виробів зібрана з вимог чинного року. До вимог наступного її теж прикладаємо:
+  // посилання стає там, де голова вимоги збігається дослівно; змінені пункти малює шар змін, без посилань.
+  if (!pkg || pkg.pilot || pkg.absent || !section || !window.SpecLinks) return null;
   const kind = section.key;
   if (!window.SpecLinks.KINDS.includes(kind)) return null;
   return window.SpecLinks.has(pkg.number, kind) ? { pkg: pkg.number, kind } : null;
@@ -213,6 +296,8 @@ const pkgKey = (pkg) => (pkg ? pkg.key || pkg.number : "");
 
 function updateUrl() {
   const params = new URLSearchParams();
+  if (nextYear()) params.set("year", packageState.year);
+  if (nextYear() && !packageState.showChanges) params.set("changes", "0");
   if (packageState.selected) params.set("package", pkgKey(packageState.selected));
   if (packageState.selectedSection) params.set("section", packageState.selectedSection.key);
   if (packageState.selectedUnit && packageState.selected.units.length > 1) params.set("unit", packageState.selectedUnit.id);
@@ -242,7 +327,7 @@ function renderStats() {
     [packageState.data.package_count, "пакетів ПМГ"],
     ...(packageState.pilotCount ? [[packageState.pilotCount, "пілотних проєктів"]] : []),
     [sectionCount, "розділів"],
-    ["2026", "рік ПМГ"],
+    [packageState.year, nextYear() ? "рік вимог" : "рік ПМГ"],
   ].map(([value, label]) => `<div class="stat"><strong>${value}</strong><span>${label}</span></div>`).join("");
 }
 
@@ -306,9 +391,15 @@ function renderCards() {
   byId("packageCards").innerHTML = packageState.visible.map((pkg) => {
     const match = showSectionMatch ? firstMatch(pkg, query) : null;
     const matchLabel = query && showSectionMatch && match ? `<span class="match-label">Збіг: ${escapeHtml(match.section.label)}</span>` : "";
-    return `<button class="package-card ${pkgKey(pkg) === pkgKey(packageState.selected) ? "active" : ""}${pkg.pilot ? " pilot-card" : ""}" data-package="${pkgKey(pkg)}"${pkg.pilot ? ' data-pilot="1"' : ""}>
+    const counts = pkgChanges(pkg)?.counts;
+    const changeLabel = counts ? `<span class="ch-card">${[
+      counts.changed ? `змінено ${counts.changed}` : "", counts.added ? `нове ${counts.added}` : "",
+      counts.removed ? `вилучено ${counts.removed}` : "", counts.moved ? `перенесено ${counts.moved}` : "",
+    ].filter(Boolean).join(" · ") || "текст без змін"}</span>` : "";
+    const absentLabel = pkg.absent ? `<span class="ch-card ch-card-absent">у вимогах ${packageState.year} року немає</span>` : "";
+    return `<button class="package-card ${pkgKey(pkg) === pkgKey(packageState.selected) ? "active" : ""}${pkg.pilot ? " pilot-card" : ""}${pkg.absent ? " absent-card" : ""}" data-package="${pkgKey(pkg)}"${pkg.pilot ? ' data-pilot="1"' : ""}>
       <span class="package-number${pkg.pilot ? " pilot-number" : ""}">${pkg.number}</span>
-      <span><strong>${highlight(pkg.title, query)}</strong>${pkg.pilot ? '<span class="pilot-flag">🧪 пілотний проєкт · поза постановою 1808</span>' : ""}${matchLabel}</span>
+      <span><strong>${highlight(pkg.title, query)}</strong>${pkg.pilot ? '<span class="pilot-flag">🧪 пілотний проєкт · поза постановою 1808</span>' : ""}${changeLabel}${absentLabel}${matchLabel}</span>
     </button>`;
   }).join("") || '<div class="no-results">За цим запитом пакетів не знайдено.</div>';
   byId("packageCards").querySelectorAll("[data-package]").forEach((card) => {
@@ -333,7 +424,10 @@ const linkedSection = (key) => LINKED_SECTIONS.find((s) => s.key === key) || nul
 
 function selectPackage(pkg, sectionKey = "", unitId = "") {
   packageState.selected = pkg;
-  if (pkg && !pkg.pilot && linkedSection(sectionKey)) {
+  if (pkg && sectionKey === "_left" && leftSection(pkg)) {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = leftSection(pkg);
+  } else if (pkg && !pkg.pilot && !nextYear() && linkedSection(sectionKey)) {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = linkedSection(sectionKey);
   } else if (!pkg) {
@@ -350,6 +444,54 @@ function selectPackage(pkg, sectionKey = "", unitId = "") {
   updateUrl();
 }
 
+function outlineBadge(pkg, unit, section) {
+  const changes = sectionChanges(pkg, unit, section);
+  if (!changes) return "";
+  const n = textChanges(changes.rows) + (changes.heading ? 1 : 0);
+  if (changes.new) return '<em class="ch-badge ch-badge-new">новий</em>';
+  return n ? `<em class="ch-badge" title="Змін тексту в розділі: ${n}">${n}</em>` : "";
+}
+
+// Рядок статусу під перемикачем року: звідки вимоги наступного року і що з актом
+function renderYearBar() {
+  const bar = byId("yearSwitch");
+  if (!bar || packageState.years.length < 2) return;
+  const params = new URLSearchParams(location.search);
+  const href = (year) => {
+    const next = new URLSearchParams();
+    if (year !== packageState.currentYear) next.set("year", year);
+    const pkg = packageState.selected;
+    if (pkg && !pkg.pilot) next.set("package", pkg.number);
+    if (params.get("q")) next.set("q", params.get("q"));
+    return `index.html?${next}`;
+  };
+  const source = packageState.data.source;
+  bar.hidden = false;
+  bar.innerHTML = `
+    <div class="year-tabs" role="group" aria-label="Рік вимог">
+      ${packageState.years.map((year) => `<a class="year-tab ${year === packageState.year ? "active" : ""}" href="${href(year)}">
+        Пакети ${year}<small>${year === packageState.currentYear ? "чинні" : "оприлюднено НСЗУ"}</small></a>`).join("")}
+    </div>
+    ${nextYear() ? `<label class="ch-toggle"><input type="checkbox" id="changesToggle" ${packageState.showChanges ? "checked" : ""}>
+        <span>Показати зміни проти ${packageState.currentYear} року</span></label>
+      <div class="ch-legend" ${packageState.showChanges ? "" : "hidden"}>
+        <span class="ch-mod"><ins>змінено / нове</ins></span><span class="ch-del"><del>вилучено</del></span>
+        <span class="ch-level"><ins>рівень вимоги</ins></span></div>
+      <p class="year-status">Вимоги на ${packageState.year} рік оприлюднено на сайті НСЗУ${source ? ` (<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener">архів документів</a>, знімок ${dateUa(source.fetched)})` : ""}. Порядок реалізації програми на ${packageState.year} рік ще не ухвалено. Чинні вимоги — у вкладці «Пакети ${packageState.currentYear}».</p>` : ""}`;
+  byId("changesToggle")?.addEventListener("change", (event) => {
+    packageState.showChanges = event.target.checked;
+    bar.querySelector(".ch-legend").hidden = !packageState.showChanges;
+    if (packageState.selectedSection?.key === "_left") {
+      selectPackage(packageState.selected);
+      return;
+    }
+    renderCards();
+    renderOutline();
+    renderReader();
+    updateUrl();
+  });
+}
+
 function renderOutline() {
   const container = byId("packageOutline");
   const pkg = packageState.selected;
@@ -361,9 +503,15 @@ function renderOutline() {
     ${pkg.units.length > 1 ? `<div class="unit-heading">${escapeHtml(unit.label)}</div>` : ""}
     ${unit.sections.map((section) =>
       `<button class="outline-link ${section === packageState.selectedSection && unit === packageState.selectedUnit ? "active" : ""}"
-        data-unit="${unit.id}" data-section="${section.key}">${escapeHtml(section.label)} <span>${Math.max(section.items.length, 1)}</span></button>`
+        data-unit="${unit.id}" data-section="${section.key}">${escapeHtml(section.label)} <span>${Math.max(section.items.length, 1)}</span>${outlineBadge(pkg, unit, section)}</button>`
     ).join("")}
   `).join("");
+  const left = leftSection(pkg);
+  const changes = pkgChanges(pkg);
+  const yearLinks = nextYear() ? `<div class="unit-heading linked-heading">${packageState.currentYear} рік</div>
+    ${left ? `<button class="outline-link linked-link ch-left-link ${left === packageState.selectedSection ? "active" : ""}"
+        data-left="1">${escapeHtml(left.label)} <span>${changes.counts.left_out}</span></button>` : ""}
+    <a class="outline-link linked-link" href="index.html?package=${encodeURIComponent(pkg.absent ? pkg.number : (changes?.from?.[0] || pkg.number))}">Цей пакет у чинних вимогах ${packageState.currentYear} →</a>` : "";
   container.innerHTML = `
     <div class="outline-number">ПАКЕТ ${escapeHtml(pkg.number)}</div>
     <div class="outline-title">
@@ -373,13 +521,23 @@ function renderOutline() {
         aria-label="Скопіювати назву пакета у форматі листа">⧉</button>
     </div>
     <div class="tag-row">${pkg.tags.map((tag) => `<span class="package-tag">${escapeHtml(tag)}</span>`).join("")}</div>
+    ${changes?.title_was ? `<p class="ch-title-was">Назва у ${packageState.changes.from} році: ${escapeHtml(changes.title_was)}</p>` : ""}
     ${units}
-    ${pkg.pilot ? "" : `<div class="unit-heading linked-heading">Пов'язані документи</div>
+    ${yearLinks}
+    ${pkg.pilot || nextYear() ? "" : `<div class="unit-heading linked-heading">Пов'язані документи</div>
     ${LINKED_SECTIONS.map((s) => {
       const n = linkedCount(pkg, s.key);
       return `<button class="outline-link linked-link ${s === packageState.selectedSection ? "active" : ""}"
         data-linked="${s.key}">${escapeHtml(s.label)} <span>${n === null ? "…" : n}</span></button>`;
     }).join("")}`}`;
+  container.querySelector("[data-left]")?.addEventListener("click", () => {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = leftSection(pkg);
+    renderOutline();
+    renderReader();
+    updateUrl();
+    if (window.innerWidth <= 820) byId("packageReader").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   container.querySelectorAll("[data-linked]").forEach((button) => {
     button.addEventListener("click", () => {
       packageState.selectedUnit = pkg.units[0];
@@ -622,6 +780,32 @@ function renderReader() {
     return;
   }
   container.classList.remove("reader-empty");
+  if (pkg.absent) {
+    const into = pkg.absent.into ? packageState.data.packages.find((other) => other.number === pkg.absent.into) : null;
+    container.innerHTML = `
+      <h2>У вимогах ${packageState.year} року цього пакета немає</h2>
+      <p class="reader-context">Пакет ${escapeHtml(pkg.number)} · ${escapeHtml(pkg.title)}</p>
+      <div class="source-heading">${escapeHtml(pkg.absent.note[0].toUpperCase() + pkg.absent.note.slice(1))}.</div>
+      <div class="package-actions">
+        <a class="action primary" href="index.html?package=${encodeURIComponent(pkg.number)}">Вимоги пакета ${escapeHtml(pkg.number)} на ${packageState.currentYear} рік</a>
+        ${into ? `<a class="action" href="index.html?year=${packageState.year}&package=${encodeURIComponent(into.number)}">Пакет ${escapeHtml(into.number)} на ${packageState.year} рік</a>` : ""}
+        ${into && pkg.absent.left_out ? `<a class="action" href="index.html?year=${packageState.year}&package=${encodeURIComponent(into.number)}&section=_left">Що не перенесено: ${pkg.absent.left_out}</a>` : ""}
+      </div>`;
+    return;
+  }
+  if (section.key === "_left") {
+    const groups = pkgChanges(pkg)?.left_out || [];
+    container.innerHTML = `
+      <h2>${escapeHtml(section.label)}</h2>
+      <p class="reader-context">Пакет ${escapeHtml(pkg.number)} · пункти вимог ${packageState.changes.from} року з пакетів, що увійшли до цього, для яких у його тексті на ${packageState.year} рік немає ні такого самого, ні близького за текстом пункту. Це порівняння рядків, а не висновок, що послугу чи вимогу скасовано.</p>
+      ${groups.map((group) => `<section class="ch-left-group">
+        <h3>Пакет ${escapeHtml(group.number)}. ${escapeHtml(letterCaseTitle(group.title))} <a href="index.html?package=${encodeURIComponent(group.number)}">вимоги ${packageState.changes.from} →</a></h3>
+        <div class="requirement-list">${group.items.map((item, index) => `${index === 0 || group.items[index - 1].section !== item.section ? `<div class="ch-left-section">${escapeHtml(item.section)}</div>` : ""}
+          <div class="requirement-item ch-del"><span class="requirement-marker">${escapeHtml(item.marker)}</span>
+          <span class="requirement-text"><del>${escapeHtml(item.text)}</del></span></div>`).join("")}</div>
+      </section>`).join("")}`;
+    return;
+  }
   if (section.virtual && !pkg.pilot) {
     const intro = {
       _reg: "Закони, постанови й накази, на які спираються специфікація, умови закупівлі та оплата цього пакета.",
@@ -637,8 +821,9 @@ function renderReader() {
   const query = queryText();
   const context = pkg.units.length > 1 ? packageState.selectedUnit.label : `Пакет ${pkg.number}`;
   const link = sectionLinks(pkg, section);
-  const items = section.items.length
-    ? `<div class="requirement-list">${section.items.map((item) => renderRequirementItem(item, query, link)).join("")}</div>`
+  const changes = sectionChanges(pkg, packageState.selectedUnit, section);
+  const items = section.items.length || (changes && changes.rows.length)
+    ? `<div class="requirement-list">${renderItems(section, query, link, changes)}</div>`
     : "<p>Окремі пункти у цьому розділі не виділено.</p>";
   // Пілотні проєкти живуть поза постановою 1808: у них немає ні DOCX,
   // ні норм оплати 1808, ні прив'язки до ДЕЦ — показуємо їхню нормативку
@@ -662,6 +847,31 @@ function renderReader() {
         <h3>Нормативна база проєкту</h3>
         ${acts}
       </section>`;
+    return;
+  }
+
+  if (nextYear()) {
+    const heading = changes?.heading
+      ? changes.heading.map(([op, text]) => (op === 0 ? highlight(text, query)
+        : op > 0 ? `<ins>${highlight(text, query)}</ins>` : `<del>${escapeHtml(text)}</del>`)).join("")
+      : highlight(section.source_heading, query);
+    const unitChanges = pkgChanges(pkg)?.units[pkg.units.indexOf(packageState.selectedUnit)];
+    const gone = (unitChanges?.gone || []).map((old) =>
+      `<a class="law-related-link ch-gone" href="index.html?package=${encodeURIComponent(pkg.number)}&section=${encodeURIComponent(old.key)}">
+        <strong><del>${escapeHtml(old.heading || old.label)}</del></strong>
+        <span>був у вимогах ${packageState.changes.from} року · рядків: ${old.items} · відкрити там →</span></a>`).join("");
+    const n = changes ? textChanges(changes.rows) : 0;
+    const levels = changes ? changes.rows.length - n : 0;
+    container.innerHTML = `
+      <h2>${escapeHtml(section.label)}</h2>
+      <p class="reader-context">${escapeHtml(context)} · вимоги на ${packageState.year} рік${changes ? ` · ${changes.new ? `розділу у ${packageState.changes.from} році не було` : n || levels ? `змін тексту: ${n}${levels ? `, позначок рівня вимоги: ${levels}` : ""}` : "без змін"}` : ""}</p>
+      ${section.source_heading ? `<div class="source-heading ${changes?.heading ? "ch-mod" : ""}">${heading}</div>` : ""}
+      ${items}
+      <div class="package-actions">
+        <a class="action primary" href="${escapeHtml(pkg.source_href)}" target="_blank" rel="noopener">Оригінал на сайті НСЗУ (DOCX)</a>
+        <a class="action" href="index.html?package=${encodeURIComponent(pkg.number)}&section=${encodeURIComponent(section.key)}">Цей розділ у вимогах ${packageState.currentYear}</a>
+      </div>
+      ${gone ? `<section class="related-explanations"><h3>Розділи, яких у вимогах ${packageState.year} року немає</h3>${gone}</section>` : ""}`;
     return;
   }
 
@@ -807,8 +1017,14 @@ async function loadLinkedLayers() {
 }
 
 async function initPackages() {
+  // Який рік показуємо: чинний або той, що в адресі, якщо для нього вже є набір вимог
+  const yearsData = await PMG_YEAR.load();
+  packageState.currentYear = PMG_YEAR._pure.currentOf(yearsData).year;
+  packageState.years = yearsData.years.filter((y) => y.files && y.files.packages && y.year >= packageState.currentYear).map((y) => y.year);
+  packageState.year = packageState.years.includes(YEAR_PARAM) ? YEAR_PARAM : packageState.currentYear;
+  packageState.showChanges = new URLSearchParams(location.search).get("changes") !== "0";
   const [packagesResponse, docsResponse, decLinksResponse] = await Promise.all([
-    PMG_YEAR.url("packages").then(fetch),
+    PMG_YEAR.url("packages", packageState.year).then(fetch),
     // Індекс без search_text (0,7 МБ замість 2,7) — тут потрібні лише назви
     // й прив'язки роз'яснень до пакетів
     fetch("../data/documents_index.json")
@@ -819,9 +1035,27 @@ async function initPackages() {
   packageState.data = await packagesResponse.json();
 
   // Пілоти йдуть після пакетів ПМГ — окремою групою в переліку
-  const pilots = await loadPilots();
+  // …але лише в чинному році: у вимогах наступного року пілотів немає, натомість є шар змін
+  const pilots = nextYear() ? [] : await loadPilots();
   packageState.pilotCount = pilots.length;
   packageState.data.packages = packageState.data.packages.concat(pilots);
+  if (nextYear()) {
+    try {
+      packageState.changes = await (await fetch(await PMG_YEAR.url("packages_changes", packageState.year))).json();
+      // Пакети попереднього року, яких серед вимог цього року немає, — окремими картками в кінці
+      packageState.data.packages = packageState.data.packages.concat(packageState.changes.absent.map((absent) => ({
+        number: absent.number, key: `absent-${absent.number}`, title: absent.title, tags: [], absent,
+        related_document_ids: [], search_text: absent.title.toLowerCase(),
+        units: [{ id: "unit-1", label: "", sections: [{ key: "absent", label: `У вимогах ${packageState.year} року немає`,
+          source_heading: "", items: [{ text: absent.note, marker: "", level: 0 }] }] }],
+      })));
+    } catch (error) {
+      console.warn("Не вдалося підвантажити зміни вимог.", error);
+    }
+    document.title = document.title.replace(packageState.currentYear, packageState.year);
+    const overline = document.querySelector(".package-hero .overline");
+    if (overline) overline.textContent = `Вимоги до надавачів на ${packageState.year} рік · оприлюднено НСЗУ`;
+  }
   packageState.explanations = (await docsResponse.json()).documents;
   if (decLinksResponse) {
     try {
@@ -856,6 +1090,7 @@ async function initPackages() {
     || packageState.data.packages.find((pkg) => pkg.number === wantedPkg)
     || packageState.data.packages[0];
   selectPackage(initial, params.get("section") || "", params.get("unit") || "");
+  renderYearBar();
   byId("packageSearch").addEventListener("input", applyPackageFilters);
   byId("clearPackages").addEventListener("click", () => {
     byId("packageSearch").value = "";
