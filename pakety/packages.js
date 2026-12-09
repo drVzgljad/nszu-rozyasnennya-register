@@ -379,7 +379,9 @@ function scrollToFirstMark() {
     const mark = byId("packageReader").querySelector(".requirement-list mark");
     if (!mark) return;
     const r = mark.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > window.innerHeight) mark.scrollIntoView({ block: "center" });
+    const box = byId("packageReader").getBoundingClientRect();
+    const top = Math.max(0, box.top), bottom = Math.min(window.innerHeight, box.bottom);
+    if (r.top < top || r.bottom > bottom) mark.scrollIntoView({ block: "center" });
   }, 700);
 }
 
@@ -770,10 +772,14 @@ function readerDec(pkg) {
   }).join("");
 }
 
+let readerKey = "";
 function renderReader() {
   const container = byId("packageReader");
   const pkg = packageState.selected;
   const section = packageState.selectedSection;
+  // Читалка прокручується сама: новий розділ відкриваємо з початку, а не з місця попереднього
+  const key = `${pkg ? pkgKey(pkg) : ""}|${section?.key || ""}|${packageState.selectedUnit?.id || ""}`;
+  if (key !== readerKey) { readerKey = key; container.scrollTop = 0; }
   if (!pkg || !section) {
     container.classList.add("reader-empty");
     container.innerHTML = "<p>Оберіть пакет, щоб переглянути його вимоги.</p>";

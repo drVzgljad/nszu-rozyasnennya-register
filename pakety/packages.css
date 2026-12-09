@@ -119,6 +119,9 @@
   box-shadow: var(--shadow);
 }
 .package-outline { max-height: calc(100vh - 32px); overflow: auto; }
+/* Читалка — власна прокрутка праворуч: довгий розділ не тягне за собою сторінку
+   й не перехоплює колесо в усіх трьох колонок (на мобільному — звичайний потік). */
+.package-reader { max-height: calc(100vh - 32px); overflow: auto; overscroll-behavior: contain; }
 .outline-number {
   color: var(--accent-dark);
   font-size: 12px;
@@ -351,7 +354,7 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
 @media (max-width: 820px) {
   .packages-layout { display: block; padding: 15px; }
   .package-cards { max-height: 43vh; margin-bottom: 14px; }
-  .package-outline, .package-reader { position: static; min-height: 0; margin-bottom: 14px; }
+  .package-outline, .package-reader { position: static; min-height: 0; max-height: none; overflow: visible; margin-bottom: 14px; }
 }
 
 /* ── Пілотні проєкти в переліку пакетів ─────────────────────────
