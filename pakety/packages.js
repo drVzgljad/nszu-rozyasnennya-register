@@ -196,7 +196,8 @@ function itemSearchText(item) {
   return `${itemMarker(item)} ${itemText(item)}`.trim();
 }
 
-// Пункт зі шаром змін. row: "~" текст змінено, "t" лише позначка рівня, "+" новий, ">" перенесено.
+// Пункт зі шаром змін. row: "~" текст змінено, "t" лише позначка рівня, "+" новий, ">" перенесено
+// (з row.same — переставлено в межах того самого розділу: був пунктом row.was у блоці row.block).
 function renderChangedItem(item, row, query, link) {
   const level = Math.min(itemLevel(item), 5);
   const kind = { "~": "ch-mod", t: "ch-level", "+": "ch-add", ">": "ch-move" }[row.s];
@@ -212,9 +213,14 @@ function renderChangedItem(item, row, query, link) {
   } else {
     body = row.d ? row.d.map(seg).join("") : highlight(itemText(item), query);
   }
-  const note = row.s === ">" ? `перенесено з розділу «${escapeHtml(row.from)}»`
-    : row.pkg ? `такий пункт був у пакеті ${escapeHtml(row.pkg)} у ${packageState.changes.from} році` : "";
-  const flag = { "~": "змінено", t: "", "+": "нове", ">": "перенесено" }[row.s];
+  const was = packageState.changes.from;
+  const note = row.s === ">" && row.same
+    ? `Текст той самий, змінилось лише місце. У ${was} році цей пункт стояв в іншій частині цього розділу`
+      + (row.block ? ` — у блоці «${escapeHtml(row.block)}»` : "")
+      + (row.was ? `, під номером ${escapeHtml(row.was)}` : "") + "."
+    : row.s === ">" ? `Текст той самий, змінилось лише місце. У ${was} році цей пункт стояв у розділі «${escapeHtml(row.from)}».`
+    : row.pkg ? `Такий пункт у ${was} році був у пакеті ${escapeHtml(row.pkg)}.` : "";
+  const flag = { "~": "змінено", t: "", "+": "нове", ">": "переміщено" }[row.s];
   return `<div class="requirement-item level-${level} ${kind}">
     <span class="requirement-marker">${escapeHtml(itemMarker(item))}</span>
     <span class="requirement-text">${flag ? `<span class="ch-flag">${flag}</span>` : ""}${body}${note ? `<span class="ch-note">${note}</span>` : ""}</span>
@@ -396,7 +402,7 @@ function renderCards() {
     const counts = pkgChanges(pkg)?.counts;
     const changeLabel = counts ? `<span class="ch-card">${[
       counts.changed ? `змінено ${counts.changed}` : "", counts.added ? `нове ${counts.added}` : "",
-      counts.removed ? `вилучено ${counts.removed}` : "", counts.moved ? `перенесено ${counts.moved}` : "",
+      counts.removed ? `вилучено ${counts.removed}` : "", counts.moved ? `переміщено ${counts.moved}` : "",
     ].filter(Boolean).join(" · ") || "текст без змін"}</span>` : "";
     const absentLabel = pkg.absent ? `<span class="ch-card ch-card-absent">у вимогах ${packageState.year} року немає</span>` : "";
     return `<button class="package-card ${pkgKey(pkg) === pkgKey(packageState.selected) ? "active" : ""}${pkg.pilot ? " pilot-card" : ""}${pkg.absent ? " absent-card" : ""}" data-package="${pkgKey(pkg)}"${pkg.pilot ? ' data-pilot="1"' : ""}>
@@ -478,7 +484,8 @@ function renderYearBar() {
         <span>Показати зміни проти ${packageState.currentYear} року</span></label>
       <div class="ch-legend" ${packageState.showChanges ? "" : "hidden"}>
         <span class="ch-mod"><ins>змінено / нове</ins></span><span class="ch-del"><del>вилучено</del></span>
-        <span class="ch-level"><ins>рівень вимоги</ins></span></div>
+        <span class="ch-level"><ins>рівень вимоги</ins></span>
+        <span class="ch-move-key">переміщено — той самий текст на іншому місці</span></div>
       <p class="year-status">Вимоги на ${packageState.year} рік оприлюднено на сайті НСЗУ${source ? ` (<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener">архів документів</a>, знімок ${dateUa(source.fetched)})` : ""}. Порядок реалізації програми на ${packageState.year} рік ще не ухвалено. Чинні вимоги — у вкладці «Пакети ${packageState.currentYear}».</p>` : ""}`;
   byId("changesToggle")?.addEventListener("change", (event) => {
     packageState.showChanges = event.target.checked;
