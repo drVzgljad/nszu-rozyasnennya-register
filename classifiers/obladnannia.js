@@ -51,8 +51,13 @@
   const RE_TABEL = /^(?:табель|наказ)\s*№?\s*(\d{2,4})$/i;
   const RE_NK024 = /^\d{5}$/;
   const RE_NK031 = /^[A-Z]\d{2}[A-Z0-9]*$/;
+  // «697», «наказ 697», «перелік 697», «проєкт 697», «перелік обладнання» — сам Перелік
+  const RE_697 = /^(?:(?:наказ|перелік|про(?:є|е)кт)\s*(?:моз\s*)?(?:№\s*)?)?697$|^перелік\s+(?:медичного\s+)?обладнання$/i;
 
   let META = null, INDEX = null, CARDS = null;
+  // Перелік наказу МОЗ № 697 і проєкт його нової редакції (розділ draft) — 50 КБ,
+  // довантажується одразу після реєстру; питання закладів — окремий ручний файл.
+  let N697 = null, FAQ697 = [], list697Mode = "all";
   let cardsPromise = null, openedId = null, readerEmptyHTML = "";
   const byId = new Map();
   const el = {};
@@ -115,6 +120,24 @@
     // словник скорочень довантажується окремо — з ним запит може дати більше
     if (window.PMG_FIND) PMG_FIND.ready().then(() => { if (el.search.value.trim()) refilter(); });
     if (window.PMG_NEXT) PMG_NEXT.load().then((data) => { NEXT = data; if (data && el.search.value.trim()) refilter(); });
+    load697().then(() => {
+      if (q.get("list") === "697") openList697();
+      else if (el.search.value.trim()) refilter();
+    });
+  }
+
+  function load697() {
+    return Promise.all([
+      fetch("data/equipment/nakaz697.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch("data/equipment/faq697.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([n, f]) => {
+      N697 = n;
+      FAQ697 = (f && f.items) || [];
+      if (N697) {
+        N697._cur = new Map((N697.types || []).map((t) => [t.code, t]));
+        N697._draft = new Map(((N697.draft && N697.draft.types) || []).map((t) => [t.code, t]));
+      }
+    });
   }
 
   // ══════════════════════════════════════════════════════════
@@ -174,6 +197,13 @@
     document.addEventListener("click", (e) => {
       const ex = e.target && e.target.closest ? e.target.closest("[data-eqq]") : null;
       if (ex) { el.search.value = ex.dataset.eqq; refilter(); }
+      const op = e.target && e.target.closest ? e.target.closest("[data-open697]") : null;
+      if (op) { e.preventDefault(); list697Mode = op.dataset.open697; openList697(); }
+      const md = e.target && e.target.closest ? e.target.closest("[data-l697mode]") : null;
+      if (md) { list697Mode = md.dataset.l697mode; renderList697(); }
+    });
+    document.addEventListener("input", (e) => {
+      if (e.target && e.target.id === "l697q") renderList697();
     });
   }
 
@@ -182,6 +212,7 @@
     const text = raw.trim();
     let m;
     if ((m = text.match(RE_PKG))) return { kind: "pkg", pkg: m[1] };
+    if (RE_697.test(text)) return { kind: "list697" };
     if ((m = text.match(RE_TABEL))) return { kind: "tabel", doc: m[1] };
     const code = window.PMG_SEARCH ? PMG_SEARCH.code(text) : text.toUpperCase();
     if (RE_NK024.test(code)) return { kind: "nk024", code };
@@ -239,7 +270,13 @@
           ? `Код ${label} ${esc(ask.code)}: вимоги пакетів, для яких він серед кандидатів. Зіставлення обчислене за назвами.`
           : `Жодна вимога пакетів не веде до коду ${label} ${esc(ask.code)}.`) +
           ` <a href="${src}.html?code=${encodeURIComponent(ask.code)}">відкрити код у ${label} →</a>`;
+        if (src === "nk031") note += line697(ask.code);
       }
+    } else if (ask.kind === "list697") {
+      base = INDEX.filter((e) => e.esoz);
+      note = `Перелік медичного обладнання за наказом МОЗ № 697 і проєкт його нової редакції — праворуч.
+        Ліворуч — вимоги пакетів, що реєструються в ЕСОЗ за чинним Переліком.`;
+      if (openedId !== "#697") openList697();
     } else if (ask.kind === "text") {
       // спершу збіг за підрядком (як було), далі — спільний пошук порталу:
       // слова в іншому відмінку чи порядку і скорочення зі словника
@@ -389,9 +426,124 @@
    * є в Переліку — заклад ВНОСИТЬ його до Реєстру, назву й код типу вказує
    * за Переліком. Тому блок стоїть вище за кандидатів із довідників.
    */
+  /** Як код виглядає в проєкті нової редакції Переліку (рядок під типом у картці). */
+  function draftMark(code) {
+    const d = N697 && N697._draft && N697._draft.get(code);
+    if (!N697 || !N697.draft) return "";
+    return d
+      ? `<span class="esoz-draft">Проєкт нової редакції: позиція ${d.n} — «${esc(d.name)}»</span>`
+      : `<span class="esoz-draft esoz-draft-out">У проєкті нової редакції цього коду немає</span>`;
+  }
+
+  /** Вимога без типу в чинному Переліку, але її точний код НК 031 є серед нових позицій проєкту. */
+  function draftHintHTML(card) {
+    if (!N697 || !N697.draft || (card.esoz || []).length || card.kind === "умова") return "";
+    const hits = (card.refs || []).filter((r) => r.src === "nk031" &&
+      (r.band === "точний" || r.band === "вручну") && N697._draft.has(r.code) && !N697._cur.has(r.code));
+    if (!hits.length) return "";
+    const rows = hits.map((r) => { const d = N697._draft.get(r.code); return `
+      <a class="esoz-type esoz-type-draft" href="nk031.html?code=${encodeURIComponent(r.code)}${backTail(card.id, card.name)}">
+        <span class="esoz-type-name">${esc(d.name)}</span>
+        <span class="esoz-type-foot"><code>${esc(d.code)}</code><span class="esoz-type-nk">${esc(d.en)}</span></span>
+        <span class="esoz-draft">Нова позиція ${d.n} у проєкті нової редакції Переліку</span></a>`; }).join("");
+    return `<section class="reader-block esoz-block esoz-block-draft">
+      <h3>Проєкт нової редакції Переліку № 697 <span class="muted">— не чинний</span></h3>
+      <p class="eq-note">У чинному Переліку цього виробу немає. Код НК 031, з яким назву вимоги
+         зіставлено точно, є серед нових позицій проєкту, який МОЗ надіслав НСЗУ на погодження.
+         Обов'язку вносити виріб до Реєстру за ним поки немає — він виникне, якщо наказ ухвалять
+         у такій редакції.</p>
+      <div class="esoz-types">${rows}</div>
+      <p class="eq-note"><a href="#" data-open697="new">усі нові позиції проєкту →</a></p></section>`;
+  }
+
+  /** Рядок під полем для коду НК 031: чи є він у Переліку зараз і в проєкті. */
+  function line697(code) {
+    if (!N697) return "";
+    const cur = N697._cur.get(code), d = N697._draft.get(code);
+    const inCat = [...N697._draft.values()].filter((t) => t.code !== code && t.code.startsWith(code));
+    const parts = [];
+    parts.push(cur ? `чинний Перелік № 697 — тип «${esc(cur.name)}»` : "у чинному Переліку № 697 цього коду немає");
+    if (N697.draft) {
+      if (d) parts.push(`проєкт нової редакції — позиція ${d.n}${d.in_force ? "" : ", <b>нова</b>"}`);
+      else if (inCat.length) parts.push(`у проєкті нової редакції — ${inCat.length} ${plural(inCat.length, "позиція", "позиції", "позицій")} усередині цієї категорії`);
+      else parts.push("у проєкті нової редакції немає");
+    }
+    return `<br>ЕСОЗ: ${parts.join("; ")}. <a href="#" data-open697="all">Перелік і проєкт →</a>`;
+  }
+
+  // ── Перелік № 697: чинний і проєкт нової редакції ─────────────────────
+  function openList697() {
+    if (!N697) { load697().then(() => N697 && openList697()); return; }
+    openedId = "#697";
+    setTab("reader");
+    renderList697();
+    const u = new URL(location.href);
+    u.searchParams.delete("id");
+    u.searchParams.set("list", "697");
+    history.replaceState(null, "", u);
+  }
+
+  function renderList697() {
+    const o = N697.order || {}, d = N697.draft;
+    const cur = N697.types || [];
+    const all = d ? d.types : cur.map((t) => Object.assign({ in_force: true }, t));
+    const mode = list697Mode;
+    const fq = (($("#l697q") || {}).value || "").trim().toLowerCase();
+    const shown = all.filter((t) => (mode === "all" || (mode === "cur" ? t.in_force : !t.in_force)) &&
+      (!fq || [t.code, t.name, t.en, (N697._cur.get(t.code) || {}).name].join(" ").toLowerCase().includes(fq)));
+    const btn = (m, label, n) => `<button type="button" class="l697-mode${mode === m ? " active" : ""}" data-l697mode="${m}">${label} <b>${n}</b></button>`;
+    const rows = shown.map((t) => {
+      const c = N697._cur.get(t.code);
+      return `<li class="l697-row${t.in_force ? "" : " l697-new"}">
+        <span class="l697-n">${t.n}</span>
+        <span class="l697-body">
+          <a class="l697-name" href="nk031.html?code=${encodeURIComponent(t.code)}">${esc(t.name || (c && c.name) || "")}</a>
+          ${c && d ? `<span class="l697-cur">у чинному Переліку: «${esc(c.name)}»</span>` : ""}
+          ${t.en ? `<span class="l697-en">${esc(t.en)}</span>` : ""}
+        </span>
+        <span class="l697-side"><code>${esc(t.code)}</code>
+          <span class="eq-tag ${t.in_force ? "" : "l697-tag-new"}">${t.in_force ? "чинний" : "новий у проєкті"}</span></span>
+      </li>`;
+    }).join("");
+    const faq = FAQ697.length ? `<section class="reader-block l697-faq"><h3>Питання закладів</h3>
+      ${FAQ697.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p>
+        ${(f.basis || []).length ? `<p class="eq-note">Підстава: ${f.basis.map(esc).join("; ")}</p>` : ""}
+        ${f.draft ? '<p class="eq-note">Відповідь спирається на проєкт — він не чинний.</p>' : ""}</details>`).join("")}
+      </section>` : "";
+    el.reader.classList.remove("reader-empty");
+    el.reader.innerHTML = `
+      <div class="reader-crumbs"><span class="crumb">Реєстрація обладнання в ЕСОЗ</span></div>
+      <h2 class="reader-name">Перелік медичного обладнання (наказ МОЗ № 697)</h2>
+      <div class="l697-facts">
+        <div class="l697-fact"><b>Чинний — ${cur.length} ${plural(cur.length, "тип", "типи", "типів")}</b>
+          <span>${esc(o.act || "")}, ${esc(o.registered || "")}; ${esc(o.amended || "")}.</span>
+          <span>Назви — мовою специфікацій пакетів, коди — НК 031. ${o.url ? `<a href="${escAttr(o.url)}" target="_blank" rel="noopener">текст на zakon.rada →</a>` : ""}</span></div>
+        ${d ? `<div class="l697-fact l697-fact-draft"><b>Проєкт нової редакції — ${d.types.length} ${plural(d.types.length, "позиція", "позиції", "позицій")}</b>
+          <span>${esc(d.act)}; ${esc(d.status)}, ${esc(d.received)}.</span>
+          <span>Усі ${cur.length} чинні коди лишаються, нових — ${d.added}${d.removed.length ? `, вилучаються: ${d.removed.map(esc).join(", ")}` : ", вилучень немає"}.
+            Назви — за НК 031:2024, англійською — за EMDN.</span>
+          <span class="l697-warn">${esc(d.effective)}.</span></div>` : ""}
+      </div>
+      <p class="eq-note eq-duty">${esc(o.purpose || "")}</p>
+      ${faq}
+      <section class="reader-block">
+        <h3>Позиції</h3>
+        <div class="l697-tools">
+          ${d ? btn("all", "усі", d.types.length) + btn("cur", "чинні", cur.length) + btn("new", "нові в проєкті", d.added) : ""}
+          <input id="l697q" type="search" placeholder="код або слово" value="${escAttr(fq)}" autocomplete="off">
+        </div>
+        <ol class="l697-list">${rows || '<li class="eq-note">Нічого не знайдено.</li>'}</ol>
+      </section>
+      <details class="eq-aliases"><summary>Що вносять у запис про обладнання</summary>
+        <ul>${(N697.attributes || []).map((a) => `<li>${esc(a)}</li>`).join("")}</ul>
+        <p class="eq-note">Зміни до Порядку ведення Реєстру, затвердженого наказом МОЗ від 18.10.2021 № 2243.</p></details>`;
+    const inp = $("#l697q");
+    if (inp && fq) { inp.focus(); inp.setSelectionRange(fq.length, fq.length); }
+  }
+
   function esozHTML(card) {
     const list = card.esoz || [];
-    if (!list.length) return "";
+    if (!list.length) return draftHintHTML(card);
     const rows = list.map((t) => `
       <a class="esoz-type" href="nk031.html?code=${encodeURIComponent(t.code)}${
         backTail(card.id, card.name)}">
@@ -399,6 +551,7 @@
         <span class="esoz-type-foot"><code>${esc(t.code)}</code>
           ${t.nk031 ? `<span class="esoz-type-nk">НК 031: ${esc(t.nk031)}</span>` : ""}</span>
         ${t.why ? `<span class="eq-ref-why">${esc(t.why)}</span>` : ""}
+        ${draftMark(t.code)}
       </a>`).join("");
     const many = list.length > 1;
     return `<section class="reader-block esoz-block">

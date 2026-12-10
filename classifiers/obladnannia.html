@@ -11,7 +11,7 @@
   <title>НавігаторПМГ26 | Обладнання</title>
   <link rel="stylesheet" href="../styles.css?v=20260808b">
   <link rel="stylesheet" href="classifiers.css?v=20261112a">
-  <link rel="stylesheet" href="obladnannia.css?v=20261201a">
+  <link rel="stylesheet" href="obladnannia.css?v=20261210a">
   <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
   <script type="module" src="../auth-v2.js?v=20261209a"></script>
 </head>
@@ -57,7 +57,7 @@
         <label class="search">
           <span>Виріб, код НК 024 / НК 031, пакет або табель</span>
           <input id="eqSearch" type="search"
-                 placeholder="Напр.: дефібрилятор · ШВЛ · 46201 · Z1203 · пакет 3 · табель 951" autocomplete="off">
+                 placeholder="Напр.: дефібрилятор · ШВЛ · 46201 · Z1203 · пакет 3 · табель 951 · 697" autocomplete="off">
         </label>
         <div class="eq-examples">
           <span>Приклади:</span>
@@ -67,6 +67,7 @@
           <button type="button" class="eq-ex" data-eqq="Z1203">код НК 031</button>
           <button type="button" class="eq-ex" data-eqq="пакет 3">пакет</button>
           <button type="button" class="eq-ex" data-eqq="табель 951">табель</button>
+          <button type="button" class="eq-ex" data-eqq="перелік 697">Перелік № 697 і проєкт змін</button>
         </div>
         <p class="eq-how" id="eqHow" hidden></p>
 
@@ -123,6 +124,7 @@
     <a href="nk024.html">Медвироби · НК 024</a>
     <a href="nk031.html">Номенклатура · НК 031</a>
     <a href="tabel.html">Табелі оснащення</a>
+    <a href="obladnannia.html?list=697">Перелік № 697 для ЕСОЗ і проєкт змін</a>
     <a href="../pakety/index.html">Пакети ПМГ-2026</a>
     <a href="kadry.html">Кадри</a>
   </nav>
@@ -138,7 +140,8 @@
            табелі матеріально-технічного оснащення (накази МОЗ). Обов'язок реєстрації обладнання
            в ЕСОЗ — Перелік медичного обладнання, затверджений наказом МОЗ від 22.04.2025
            № 697 (Мін'юст 28.04.2025 № 633/44039), зі змінами за наказом МОЗ від 30.04.2025
-           № 754. Офіційного зіставлення решти вимог
+           № 754. Проєкт нової редакції Переліку, який МОЗ надіслав НСЗУ на погодження в грудні
+           2026 року, показано окремо й позначено як не чинний. Офіційного зіставлення решти вимог
            із довідниками не існує — показані кандидати обчислені за назвами й потребують
            перевірки. У разі розбіжностей переважну силу має текст специфікації пакета.</p>
       </div>
@@ -149,6 +152,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="../pmg-next-year.js?v=20261209a" defer></script>
-  <script src="obladnannia.js?v=20261209a" defer></script>
+  <script src="obladnannia.js?v=20261210a" defer></script>
 </body>
 </html>

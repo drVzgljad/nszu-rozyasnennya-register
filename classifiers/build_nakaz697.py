@@ -24,7 +24,17 @@
      нумерації колонок «1 2 3» — його треба відкинути, інакше «1» шапки
      з'їдається як номер першої позиції.
 
+ПРОЄКТ НОВОЇ РЕДАКЦІЇ (з 10.12.2026). МОЗ надіслав НСЗУ на погодження проєкт
+наказу «Про внесення змін до Переліку медичного обладнання» — Перелік у новій
+редакції (вх. 20654-08-26, доопрацьований — вх. 23393-08-26 від 07.12.2026).
+Він НЕ чинний: набирає чинності з дня опублікування після реєстрації в Мін'юсті.
+Тому це окремий розділ `draft`, а `types` — як і було, чинний Перелік. Назви в
+проєкті вже не договірною мовою, а за НК 031:2024 і EMDN (англійською).
+Коли наказ ухвалять: новий PDF на полицю замість чинного, `DRAFT` прибрати.
+Таблицю проєкту PyMuPDF читає find_tables() — шапка повторюється, її відкидаємо.
+
 Джерело: 0_10_класификатори/…Наказ № 697 від 22.04.2025…pdf
+         0_10_класификатори/проєкти_МОЗ/697_нова_редакція_вх_23393-08-26/
 Вихід: ./data/equipment/nakaz697.json
 """
 import json, re, sys, time
@@ -38,6 +48,16 @@ BASE = Path(__file__).resolve().parent
 OUT = BASE / "data" / "equipment" / "nakaz697.json"
 SRC = next(Path(r"D:\pmg-data\0_10_класификатори").glob("*697*.pdf"), None)
 NK031 = BASE / "data" / "nk031" / "nk031_index.json"
+DRAFT_DIR = Path(r"D:\pmg-data") / "0_10_класификатори" / "проєкти_МОЗ" / "697_нова_редакція_вх_23393-08-26"
+DRAFT = {
+    "title": "Проєкт нової редакції Переліку медичного обладнання",
+    "act": "проєкт наказу МОЗ «Про внесення змін до Переліку медичного обладнання»",
+    "status": "на погодженні в НСЗУ",
+    "received": "доопрацьовану редакцію надіслано 07.12.2026 (перша — у жовтні 2026)",
+    "effective": "не чинний; за проєктом набирає чинності з дня офіційного опублікування після державної реєстрації в Мін'юсті",
+    "purpose": "Перелік викладається в новій редакції: позиції з кодами й назвами за НК 031:2024 і назвами англійською за EMDN.",
+    "file": "Перелік_медичного_обладнання_проєкт_нової_редакції.pdf",
+}
 
 CODE = re.compile(r"^[A-ZА-Я]\d{4,}$")
 # Код, що прилип до хвоста назви в тому самому рядку:
@@ -82,6 +102,64 @@ def parse(path):
     return rows
 
 
+def parse_draft(path):
+    """Таблиця проєкту: № / код НК 031 / назва НК 031 / назва EMDN."""
+    doc = fitz.open(path)
+    rows = []
+    for page in doc:
+        for t in page.find_tables().tables:
+            for r in t.extract():
+                if not r or not (r[0] or "").strip().isdigit():
+                    continue                      # шапка, повторена на сторінках
+                one = lambda x: re.sub(r"\s+", " ", (x or "")).strip()
+                code = one(r[1])
+                if not CODE.match(code):
+                    sys.exit(f"Проєкт 697: рядок {r[0]} без коду — перевір PDF")
+                rows.append({"n": int(r[0]), "code": code, "name": one(r[2]),
+                             "en": one(r[3]) if len(r) > 3 else ""})
+    # Останній рядок таблиці стоїть сам на сторінці підпису, і find_tables()
+    # його таблицею не бачить. Дочитуємо такі «хвости» з тексту сторінок:
+    # «156 / Z129010 / назва кирилицею / назва латиницею / В. о. директора…».
+    text = "\n".join(pg.get_text() for pg in doc)
+    while True:
+        n = len(rows) + 1
+        m = re.search(rf"(?m)^{n}\s*\n([A-Z]\d{{4,}})\s*\n(.*?)"
+                      rf"(?=^\s*\d+\s*\n[A-Z]\d{{4,}}|^В\. ?о\.|^Директор|\Z)",
+                      text, re.S)
+        if not m or any(r["code"] == m.group(1) for r in rows):
+            break
+        body = [l.strip() for l in m.group(2).split("\n") if l.strip()]
+        ua = " ".join(l for l in body if re.search(r"[А-ЯІЇЄҐ]", l))
+        en = " ".join(l for l in body if not re.search(r"[А-ЯІЇЄҐа-яіїєґ]", l))
+        rows.append({"n": n, "code": m.group(1), "name": ua, "en": en})
+    doc.close()
+    ns = [r["n"] for r in rows]
+    if ns != list(range(1, len(rows) + 1)):
+        sys.exit("Проєкт 697: нумерація позицій має розриви — перевір PDF")
+    return rows
+
+
+def build_draft(rows, nk):
+    src = DRAFT_DIR / DRAFT["file"]
+    if not src.exists():
+        log("! проєкту нової редакції на полиці немає — розділ draft пропущено")
+        return None
+    dr = parse_draft(src)
+    cur = {r["code"] for r in rows}
+    new = {r["code"] for r in dr}
+    for r in dr:
+        r["in_force"] = r["code"] in cur
+        if nk and r["code"] not in nk:
+            r["nk031_missing"] = True
+    removed = sorted(cur - new)
+    log(f"Проєкт нової редакції: {len(dr)} позицій; нових {len(new - cur)}, "
+        f"вилучаються {len(removed)}"
+        + (f"; коду немає в НК 031: {[r['code'] for r in dr if r.get('nk031_missing')]}"
+           if any(r.get("nk031_missing") for r in dr) else ""))
+    return dict({k: v for k, v in DRAFT.items() if k != "file"},
+                added=len(new - cur), removed=removed, types=dr)
+
+
 def build():
     if not SRC or not SRC.exists():
         sys.exit("Не знайдено PDF наказу 697")
@@ -122,6 +200,9 @@ def build():
         ],
         "types": rows,
     }
+    draft = build_draft(rows, nk)
+    if draft:
+        out["draft"] = draft
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")),
                    encoding="utf-8")

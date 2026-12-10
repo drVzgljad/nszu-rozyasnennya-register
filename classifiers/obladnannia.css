@@ -142,3 +142,38 @@
 .eq-more a { color: var(--accent-dark); text-decoration: none; font-weight: 600; }
 .eq-more a:hover { text-decoration: underline; }
 .eq-ref-why { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+/* ── Перелік № 697: чинний і проєкт нової редакції ─────────────
+   Проєкт — не норма, тому його позначки пунктирні й приглушені. */
+.esoz-draft { font-size: .74rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 2px; }
+.esoz-draft-out { color: var(--warning-text, #8a5a00); }
+.esoz-block-draft h3 { color: var(--muted); }
+.esoz-type-draft { border-left-style: dashed; }
+.l697-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; margin: 4px 0 12px; }
+.l697-fact { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: .84rem; line-height: 1.45; }
+.l697-fact b { font-size: .95rem; }
+.l697-fact-draft { border-style: dashed; }
+.l697-warn { color: var(--warning-text, #8a5a00); }
+.l697-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.l697-mode { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: .8rem; cursor: pointer; }
+.l697-mode.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+.l697-tools input { flex: 1 1 160px; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; font-size: .85rem; }
+.l697-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.l697-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--teal); border-radius: 10px; background: var(--surface); }
+.l697-new { border-left-style: dashed; border-left-color: var(--muted); }
+.l697-n { color: var(--muted); font-size: .78rem; text-align: right; padding-top: 2px; }
+.l697-body { display: grid; gap: 2px; min-width: 0; }
+.l697-name { font-weight: 600; font-size: .88rem; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.l697-name:hover { text-decoration: underline; }
+.l697-cur, .l697-en { font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
+.l697-side { display: grid; gap: 4px; justify-items: end; }
+.l697-side code { font-family: ui-monospace, monospace; font-size: .76rem; background: var(--warm); border-radius: 6px; padding: 1px 6px; color: var(--teal-dark); }
+.l697-tag-new { border-style: dashed; }
+.l697-faq details { border-top: 1px solid var(--line); padding: 7px 0; }
+.l697-faq summary { cursor: pointer; font-weight: 600; font-size: .88rem; }
+.l697-faq p { margin: 6px 0 0; font-size: .86rem; line-height: 1.5; }
+@media (max-width: 600px) {
+  .l697-row { grid-template-columns: minmax(0, 1fr); }
+  .l697-n { display: none; }
+  .l697-side { justify-items: start; grid-auto-flow: column; justify-content: start; }
+}
