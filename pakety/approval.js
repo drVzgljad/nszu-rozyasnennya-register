@@ -44,8 +44,9 @@
   }
 
   function actChain(act) {
-    const step = (s) => `<li class="ap-act-step ap-act-${s.state === "done" ? "done" : "pending"}">
-      <b>${esc(s.label)}</b><span>${esc(s.doc)}</span>${s.date && !String(s.doc).includes(dateUa(s.date)) ? `<small>${dateUa(s.date)}</small>` : ""}</li>`;
+    const step = (s) => `<li class="ap-act-step ap-act-${s.state === "done" || s.state === "info" ? s.state : "pending"}">
+      <b>${esc(s.label)}</b><span>${esc(s.doc)}</span>${s.date && !String(s.doc).includes(dateUa(s.date)) ? `<small>${dateUa(s.date)}</small>` : ""}
+      ${s.compare ? `<button type="button" class="ap-compare-btn" data-ap-compare="${esc(s.compare)}">🔒 Порівняння: наша редакція і редакція МОЗ</button>` : ""}</li>`;
     return `<section class="ap-act" aria-label="Постанова на 2027 рік">
       <h3>Постанова</h3>
       <p class="ap-act-title">${esc(act.title)}</p>
@@ -112,5 +113,78 @@
       </section>`;
   }
 
-  window.PMG_APPROVAL = { render, badge, packageOf, STATES };
+  /* Вікно «Порівняння редакцій» (з 14.12.2026). Зміст — НЕ в репозиторії: таблиця Supabase
+     pmg_act_comparisons під RLS (читання — роль expert і вище, міграція
+     migration_2026-12-14_act_comparisons.sql). Тут лише код вікна: без входу чи гостеві — один рядок
+     «Порівняння доступне після входу». Сторінка нічого не тлумачить: показує «було → стало», як у довідці. */
+  const LOCKED = "Порівняння доступне після входу.";
+
+  function compareBody(row) {
+    const d = row.payload || {};
+    const table = (s) => `<div class="ap-cmp-table-wrap"><table class="ap-cmp-table">
+      <thead><tr>${s.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
+      <tbody>${s.rows.map((r) => `<tr>${r.map((c, i) => i === 0
+        ? `<th scope="row" data-label="${esc(s.head[0])}">${esc(c)}</th>`
+        : `<td data-label="${esc(s.head[i])}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    return `${(d.heading || []).map((h) => `<p class="ap-cmp-heading">${esc(h)}</p>`).join("")}
+      <p class="ap-cmp-src">Довідка ${esc(row.src_rev || d.version || "")}${d.date ? ` від ${dateUa(d.date)}` : ""} · внутрішній матеріал: редакція МОЗ — непублічний проєкт акта.</p>
+      ${d.intro ? `<p>${esc(d.intro)}</p>` : ""}
+      ${(d.sections || []).map((s) => `<section><h3>${esc(s.title)}</h3>
+        ${(s.paras || []).map((t) => `<p>${esc(t)}</p>`).join("")}
+        ${s.rows ? table(s) : ""}
+        ${s.items ? `<ul>${s.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</section>`).join("")}
+      ${d.footer ? `<p class="ap-note">${esc(d.footer)}</p>` : ""}`;
+  }
+
+  async function loadCompare(key) {
+    const sb = window.__pmgSb;
+    if (!sb) return { text: LOCKED };
+    const { data: auth } = await sb.auth.getSession();
+    if (!auth || !auth.session) return { text: LOCKED };
+    const { data, error } = await sb.from("pmg_act_comparisons")
+      .select("title,payload,src_rev,updated_at").eq("key", key).maybeSingle();
+    if (error) {
+      // Таблиці ще немає (міграцію не застосовано) — це не помилка користувача
+      const missing = /PGRST205|42P01|does not exist|schema cache/i.test(`${error.code} ${error.message}`);
+      return { text: missing ? "Порівняння ще не завантажено." : "Не вдалося завантажити порівняння." };
+    }
+    // RLS гостеві рядків не віддає; співробітнику порожньо — значить, дані ще не залито
+    if (!data) return { text: document.documentElement.dataset.role === "guest" ? LOCKED : "Порівняння ще не завантажено." };
+    return { row: data };
+  }
+
+  async function openCompare(key) {
+    let dlg = document.getElementById("apCompare");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "apCompare";
+      dlg.className = "ap-cmp";
+      dlg.setAttribute("aria-labelledby", "apCompareTitle");
+      dlg.innerHTML = `<header class="ap-cmp-head"><h2 id="apCompareTitle">Порівняння проєкту Порядку 2027: наша редакція і редакція МОЗ</h2>
+        <button type="button" class="ap-cmp-close" aria-label="Закрити">✕</button></header><div class="ap-cmp-body"></div>`;
+      dlg.querySelector(".ap-cmp-close").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      document.body.append(dlg);
+    }
+    const body = dlg.querySelector(".ap-cmp-body");
+    body.innerHTML = `<p class="ap-cmp-msg">Завантаження…</p>`;
+    if (!dlg.open) dlg.showModal();
+    let res;
+    try { res = await loadCompare(key); } catch (e) { res = { text: "Не вдалося завантажити порівняння." }; }
+    if (res.row) {
+      dlg.querySelector("#apCompareTitle").textContent = res.row.title || res.row.payload?.title || "Порівняння";
+      body.innerHTML = compareBody(res.row);
+    } else {
+      body.innerHTML = `<p class="ap-cmp-msg">🔒 ${esc(res.text)}</p>`;
+    }
+    body.scrollTop = 0;
+  }
+
+  // Делегування: схему перемальовують фільтри, кнопка щоразу нова
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest("[data-ap-compare]");
+    if (btn) openCompare(btn.dataset.apCompare);
+  });
+
+  window.PMG_APPROVAL = { render, badge, packageOf, STATES, openCompare };
 })();

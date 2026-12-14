@@ -537,7 +537,7 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
    Власний шар змінних: світла тема тут, темна — під :root.dark-theme. На широкому екрані
    схема займає місце бічної панелі й читалки (клас ap-mode на сітці); на ≤1180px рядки
    таблиці стають картками. */
-.packages-layout {
+.packages-layout, .ap-cmp {
   --ap-ok: #2f8f57; --ap-ok-bg: #e3f4ea; --ap-ok-ink: #11643a;
   --ap-warn: #c47d0e; --ap-warn-bg: #fdf1dc; --ap-warn-ink: #7a4a00;
   --ap-wait: #7a5bc4; --ap-wait-bg: #efe9fb; --ap-wait-ink: #4b3192;
@@ -545,7 +545,7 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
   --ap-sent: #2f6b9e; --ap-sent-bg: #e6f0f9; --ap-sent-ink: #1f4f78;
   --ap-none: #9aa7b4; --ap-row-hi: #fff8e1; --ap-head: #f4f7fa;
 }
-:root.dark-theme .packages-layout {
+:root.dark-theme .packages-layout, :root.dark-theme .ap-cmp {
   --ap-ok: #48bb78; --ap-ok-bg: rgba(72,187,120,.16); --ap-ok-ink: #9be3b8;
   --ap-warn: #e3b34c; --ap-warn-bg: rgba(227,179,76,.16); --ap-warn-ink: #f0d08c;
   --ap-wait: #a98cf0; --ap-wait-bg: rgba(169,140,240,.18); --ap-wait-ink: #d2c3fa;
@@ -580,8 +580,52 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
 .ap-act-done { border-color: var(--ap-ok); background: var(--ap-ok-bg); }
 .ap-act-done::before { content: "✓"; background: var(--ap-ok); }
 .ap-act-pending { border-style: dashed; }
+/* «info» — подія без результату погодження (напр. МОЗ надіслало свою редакцію): жовтий, без галочки. */
+.ap-act-info { border-color: var(--ap-warn); background: var(--ap-warn-bg); }
+.ap-act-info::before { content: "i"; background: var(--ap-warn); }
 .ap-act-step b, .ap-act-step span, .ap-act-step small { display: block; }
 .ap-act-step span { color: var(--muted); }
+/* Вікно «Порівняння редакцій» (зміст — з Supabase під RLS, див. approval.js) */
+.ap-compare-btn {
+  display: inline-block; margin-top: 6px; padding: 4px 9px; border: 1px solid var(--ap-warn); border-radius: 8px;
+  background: var(--surface, #fff); color: var(--ap-warn-ink); font: inherit; font-size: 12px; font-weight: 600;
+  cursor: pointer; text-align: left;
+}
+.ap-compare-btn:hover, .ap-compare-btn:focus-visible { background: var(--ap-warn-bg); }
+.ap-cmp {
+  width: min(1100px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 1px solid var(--line);
+  border-radius: 14px; background: var(--surface, #fff); color: var(--ink); box-shadow: var(--shadow, 0 10px 40px rgba(0,0,0,.25));
+  overflow: hidden;
+}
+.ap-cmp[open] { display: flex; flex-direction: column; }
+.ap-cmp::backdrop { background: rgba(10, 20, 30, .45); }
+.ap-cmp-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.ap-cmp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 1.3; }
+.ap-cmp-close { flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font-size: 16px; cursor: pointer; }
+.ap-cmp-body { padding: 14px 18px 20px; overflow: auto; font-size: 14px; line-height: 1.5; }
+.ap-cmp-body h3 { margin: 18px 0 8px; font-size: 15px; }
+.ap-cmp-body p { margin: 0 0 8px; }
+.ap-cmp-body ul { margin: 0 0 8px; padding-left: 20px; }
+.ap-cmp-body li { margin-bottom: 4px; }
+.ap-cmp-heading { font-weight: 700; text-align: center; }
+.ap-cmp-src { color: var(--muted); font-size: 12px; text-align: center; }
+.ap-cmp-msg { margin: 24px 0; color: var(--muted); font-size: 15px; text-align: center; }
+.ap-cmp-table-wrap { overflow-x: auto; }
+.ap-cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ap-cmp-table th, .ap-cmp-table td { padding: 6px 8px; border: 1px solid var(--line); vertical-align: top; text-align: left; }
+.ap-cmp-table thead th { background: var(--ap-head); }
+.ap-cmp-table tbody th { width: 22%; font-weight: 600; }
+@media (max-width: 760px) {
+  .ap-cmp-head { padding: 12px; }
+  .ap-cmp-head h2 { font-size: 16px; }
+  .ap-cmp-body { padding: 10px 12px 16px; }
+  .ap-cmp-table, .ap-cmp-table tbody, .ap-cmp-table tr, .ap-cmp-table th, .ap-cmp-table td { display: block; width: auto; }
+  .ap-cmp-table thead { display: none; }
+  .ap-cmp-table tr { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .ap-cmp-table th, .ap-cmp-table td { border: 0; border-top: 1px solid var(--line); }
+  .ap-cmp-table tbody th { width: auto; border-top: 0; background: var(--ap-head); }
+  .ap-cmp-table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11px; font-weight: 700; }
+}
 .ap-act-step small { margin-top: 2px; color: var(--muted); }
 .ap-act-related { margin: 6px 0; font-size: 13px; line-height: 1.4; }
 .ap-act-related b { margin-right: 4px; }
