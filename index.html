@@ -894,7 +894,7 @@
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
   import { renderBirthdayStrip } from './birthdays.js?v=20260903a';
   import { showHomeLive, hideHomeLive } from './home-live.js?v=20261208a';
-  import { showHomeDoors, hideHomeDoors } from './home-doors.js?v=20261125d';
+  import { showHomeDoors, hideHomeDoors } from './home-doors.js?v=20261214a';
   // Демо дверей без логіна (перевірка вигляду й стуку): index.html?demo=1
   const DOORS_DEMO = new URLSearchParams(location.search).has('demo');
   const hideDoors = () => (DOORS_DEMO ? showHomeDoors({ demo: true }) : hideHomeDoors());

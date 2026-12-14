@@ -59,7 +59,8 @@ const d = {
   hall: [],           // хто в конференц-холі: [{ uid, name, muted }]
   hallMine: false,    // я в залі (голосове вікно в кімнаті департаменту)
   offWin: null,       // відписка від стану голосового вікна
-  mounted: false
+  mounted: false,
+  gen: 0              // лічильник монтувань: застарілий виклик після await нічого не робить
 };
 
 /* ───────────────────────── публічне ───────────────────────── */
@@ -71,6 +72,7 @@ export async function showHomeDoors(opts) {
   hideHomeDoors();
   d.el.addEventListener('click', onClick);
   d.mounted = true;
+  const gen = ++d.gen;
   d.demo = !!opts.demo;
   preloadKnock();
   if (d.demo) {
@@ -82,7 +84,7 @@ export async function showHomeDoors(opts) {
   }
   d.sb = opts.sb;
   const { data: p } = await d.sb.from('profiles').select('role, full_name, "Section"').eq('id', opts.userId).maybeSingle();
-  if (!d.mounted || !p || p.role === 'guest') return;
+  if (!d.mounted || gen !== d.gen || !p || p.role === 'guest') return;
   const dept = DEPTS.some(([n]) => n === p.Section) ? p.Section : '';
   d.me = { id: opts.userId, name: p.full_name || 'Колега', role: p.role || '', dept };
   d.hall = window.__pmgDeptVoice?.people || [];
@@ -131,17 +133,25 @@ function go(params) {
 
 /* ───────────────────────── мої двері: хто стукає ───────────────────────── */
 
+/** Прибрати наявний канал з цією назвою: realtime-js 2.120 (14.12.2026) на повторний `channel(name)` повертає
+ *  вже підписаний канал, і `.on()` на ньому падає. Буває, коли головна монтує двері двічі (дві події входу). */
+function freshChannel(name) {
+  d.sb.getChannels?.().filter((c) => c.topic === 'realtime:' + name).forEach((c) => d.sb.removeChannel(c));
+  return d.sb.channel(name);
+}
+
 async function watchMyDoor() {
   if (!d.me.dept) return;
+  const gen = d.gen;
   const topic = await topicFor(d.me.dept);
   const since = new Date(Date.now() - WAIT_MAX).toISOString();
   const { data, error } = await d.sb.from('voice_knocks').select('id, user_id, name, from_dept, status, created_at')
     .eq('topic', topic).eq('status', 'wait').gte('created_at', since).order('created_at');
-  if (!d.mounted) return;
+  if (!d.mounted || gen !== d.gen) return;
   if (error) { d.noKnock = MISSING.test(error.message || error.code || ''); return render(); }
   d.knocks = (data || []).filter((k) => k.user_id !== d.me.id);
   render();
-  d.chMine = d.sb.channel('home-knocks:' + topic)
+  d.chMine = freshChannel('home-knocks:' + topic)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'voice_knocks', filter: `topic=eq.${topic}` }, (p) => {
       const k = p.new;
       if (!k?.id) return;
