@@ -93,8 +93,19 @@
     throw new Error(`PMG_YEAR: файла «${key}» немає в жодному році до ${want.year}`);
   }
 
+  /** Найближчий рік ПІСЛЯ чинного, у якого вже є файл `key` (наприклад, `approval` — етапи
+   *  погодження ПМГ наступного року), або null. Щойно той рік стане чинним — null. */
+  function nextWithOf(data, key, d) {
+    const cur = currentOf(data, d);
+    const next = data.years.filter((y) => y.year > cur.year && y.files && y.files[key])
+      .sort((a, b) => (a.year > b.year ? 1 : -1))[0];
+    return next ? next.year : null;
+  }
+
   g.PMG_YEAR = {
     load,
+    /** Рік після чинного з файлом `key` або null (меню й Ctrl+K: «Етапи погодження ПМГ-…»). */
+    nextWith: (key, d) => load().then((data) => nextWithOf(data, key, d)),
     /** Адреса файла даних року (за замовчуванням — чинного). */
     url: (key, year) => load().then((data) => resolve(data, key, year).url),
     /** Те саме з поясненням: {url, year, fallback, want}. */
@@ -106,6 +117,6 @@
     /** Статус року на дату: «проєкт», «набирає чинності …», «чинна», «діяла у … році». */
     status: (year, d) => load().then((data) => statusOf(get(data, year), d)),
     // чисті функції для тестів і для сторінок, які вже мають дані
-    _pure: { currentOf, forDate, statusOf, resolve, iso },
+    _pure: { currentOf, forDate, statusOf, resolve, iso, nextWithOf },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

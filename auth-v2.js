@@ -122,13 +122,45 @@ function getPathPrefix() {
   return isInPortalSubdir() ? '../' : './';
 }
 
+// «Етапи погодження ПМГ наступного року» (з 14.12.2026) — пункт гнізда «Пакети» і плитка шторки «Ще».
+// Видимі лише тоді, коли в data/pmg_years.json у нечинного року є набір `approval` — те саме правило,
+// що й кнопка у вкладці навігатора пакетів. Рік і правило «чинний рік» рахує pmg-year.js (тут він
+// вантажиться після завантаження сторінки, якщо сторінка не підключила його сама; його ?v= — нижче).
+let approvalYearPromise = null;
+function nextApprovalYear(prefix) {
+  if (!approvalYearPromise) {
+    const ready = window.PMG_YEAR ? Promise.resolve() : new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = prefix + 'pmg-year.js?v=20261214b'; s.onload = resolve; s.onerror = resolve;
+      document.head.appendChild(s);
+    });
+    approvalYearPromise = ready
+      .then(() => (window.PMG_YEAR && window.PMG_YEAR.nextWith ? window.PMG_YEAR.nextWith('approval') : null))
+      .catch(() => null);
+  }
+  return approvalYearPromise;
+}
+function revealApprovalLinks(root, prefix) {
+  const run = () => nextApprovalYear(prefix).then((year) => {
+    if (!year) return;
+    root.querySelectorAll('[data-when="approval"]').forEach((el) => {
+      el.href = `${prefix}pakety/index.html?year=${encodeURIComponent(year)}&section=_approval`;
+      el.querySelectorAll('[data-year-label]').forEach((t) => { t.textContent = t.dataset.yearLabel.replace('{year}', year); });
+      el.style.display = '';
+    });
+  });
+  // після defer-скриптів сторінки: якщо вона сама підключає pmg-year.js, другої копії не вантажимо
+  if (document.readyState === 'complete') run();
+  else window.addEventListener('load', run, { once: true });
+}
+
 // Глобальний пошук «одне вікно» (Ctrl+K) — модуль вантажиться ліниво при першому виклику
 let globalSearchModule = null;
 async function openGlobalSearch() {
   try {
     if (!globalSearchModule) {
       // Шлях відносно МОДУЛЯ auth-v2.js (обидва лежать у корені), а не сторінки
-      globalSearchModule = await import('./global-search.js?v=20261210a');
+      globalSearchModule = await import('./global-search.js?v=20261214a');
     }
     globalSearchModule.open(getPathPrefix());
   } catch (err) {
@@ -350,7 +382,9 @@ function applyAccess() {
       if (!currentPath.includes('/pakety/') || currentPath.includes('report.html') || currentPath.includes('collector.html')) return false;
       const wantedYear = new URLSearchParams(normalized.split('?')[1] || '').get('year') || '';
       const openedYear = new URLSearchParams(window.location.search).get('year') || '';
-      return wantedYear === openedYear;
+      // «Етапи погодження» — окремий пункт: світиться він, а не «Пакети 2027»
+      const isApproval = (q) => new URLSearchParams(q).get('section') === '_approval';
+      return wantedYear === openedYear && isApproval(normalized.split('?')[1] || '') === isApproval(window.location.search);
     }
 
     // Загальне правило — збіг за текою розділу. Звіряємо саме сегменти шляху:
@@ -453,6 +487,7 @@ function applyAccess() {
     const packagesItems = [
       { text: '📗 Пакети ПМГ 2026', path: 'pakety/index.html' },
       { text: '📘 Пакети 2027 · зміни', path: 'pakety/index.html?year=2027' },
+      { text: '🗂️ Етапи погодження ПМГ-{year}', path: 'pakety/index.html?year=2027&section=_approval', when: 'approval' },
       { text: '🪪 Паспорт пакета', path: 'passport/index.html', role: 'expert' },
       { text: '📄 Роз\'яснення', path: 'rozjasnennya/index.html' },
       { text: '🧪 Пілотні проєкти', path: 'pilots/index.html' },
@@ -634,7 +669,10 @@ function applyAccess() {
     const makeMenuLink = (item) => {
       const a = document.createElement('a');
       a.href = prefix + item.path;
-      a.innerHTML = `<span>${item.text}</span>`;
+      a.innerHTML = item.when
+        ? `<span data-year-label="${item.text}">${item.text.replace('{year}', '')}</span>`
+        : `<span>${item.text}</span>`;
+      if (item.when) { a.dataset.when = item.when; a.style.display = 'none'; }
       if (isActive(item.path)) {
         a.classList.add('active');
         a.setAttribute('aria-current', 'page');
@@ -781,6 +819,7 @@ function applyAccess() {
     appendBackLink(navContainer);
     appendNavLinks(coreItems);
     appendDropdown('Пакети', packagesItems);
+    revealApprovalLinks(navContainer, prefix);
     appendDropdown('📚 Довідники', referenceItems);
     appendDropdown('Документи', documentsItems);
     appendDropdown('Сервіси', servicesItems);
@@ -2869,6 +2908,7 @@ function buildMobileTabbar(prefix, hasAccess, isActive) {
     { icon: '💡', label: 'AI-пошук', path: 'rozjasnennya_semantic.html' },
     { icon: '📦', label: 'Пакети 2026', path: 'pakety/index.html' },
     { icon: '📘', label: 'Пакети 2027 · зміни', path: 'pakety/index.html?year=2027' },
+    { icon: '🗂️', label: 'Етапи погодження ПМГ-{year}', path: 'pakety/index.html?year=2027&section=_approval', when: 'approval' },
     { icon: '🪪', label: 'Паспорт пакета', path: 'passport/index.html', role: 'expert' },
     { icon: '🧪', label: 'Пілотні проєкти', path: 'pilots/index.html' },
     { icon: '📜', label: 'Постанова 1808', path: 'postanova/index.html' },
@@ -2933,9 +2973,9 @@ function buildMobileTabbar(prefix, hasAccess, isActive) {
       <div class="mms-title">Усі розділи</div>
       <div class="mms-grid">
         ${moreSections.map(s => `
-          <a class="mms-item${isActive(s.path) ? ' active' : ''}" href="${prefix}${s.path}">
+          <a class="mms-item${isActive(s.path) ? ' active' : ''}" href="${prefix}${s.path}"${s.when ? ` data-when="${s.when}" style="display:none"` : ''}>
             <span class="mms-icon">${s.icon}</span>
-            <span class="mms-lbl">${s.label}</span>
+            <span class="mms-lbl"${s.when ? ` data-year-label="${s.label}"` : ''}>${s.label.replace('{year}', '')}</span>
           </a>`).join('')}
       </div>
       <div class="mms-title mms-settings-title">⚙️ Налаштування</div>
@@ -2957,6 +2997,7 @@ function buildMobileTabbar(prefix, hasAccess, isActive) {
   `;
   sheet.querySelector('.mms-backdrop').addEventListener('click', toggleMobileMoreSheet);
   document.body.appendChild(sheet);
+  revealApprovalLinks(sheet, prefix);
 
   // Плитки налаштувань керують тими самими кнопками, що сховані з планки
   const themeTile = sheet.querySelector('#mms-theme-tile');

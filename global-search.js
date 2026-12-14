@@ -91,6 +91,25 @@ function loadNext(prefix) {
   return nextPromise;
 }
 
+// Етапи погодження ПМГ наступного року (з 14.12.2026): «погодження 2027», «етапи погодження» →
+// схема у вкладці навігатора пакетів. Рік і чи є схема — PMG_YEAR.nextWith('approval'), те саме
+// правило, що й пункт меню в auth-v2.js; немає набору — немає й переходу.
+let approvalYear = null, approvalPromise = null;
+function loadApproval(prefix) {
+  if (approvalPromise) return approvalPromise;
+  const ready = W.PMG_YEAR ? Promise.resolve() : new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = prefix + 'pmg-year.js?v=20261214b'; s.onload = resolve; s.onerror = resolve;
+    document.head.appendChild(s);
+  });
+  approvalPromise = ready.then(() => (W.PMG_YEAR && W.PMG_YEAR.nextWith ? W.PMG_YEAR.nextWith('approval') : null))
+    .then((year) => { approvalYear = year; }).catch(() => {});
+  return approvalPromise;
+}
+// «погодж…» разом із роком, «етап», «МОЗ», «пакет», «ПМГ», «специфікац» — або саме слово «погодження»
+const RE_APPROVAL = /погодж/i;
+const RE_APPROVAL_CTX = /^погодження$|20\d{2}|етап|моз|пакет|пмг|специфікац|умов\S* закупівлі/i;
+
 function loadShared(prefix) {
   if (W.PMG_FIND) return Promise.resolve(W.PMG_FIND.ready()).catch(() => {});
   if (!sharedPromise) {
@@ -124,6 +143,12 @@ export function quickJumps(query) {
   const go = (page, q, title, sub) => out.push([9, title, sub, '', `${page}?q=${encodeURIComponent(q)}`]);
   const koder = (q, title, sub) => go('koduvannia/koder.html', q, title, sub);
   let m;
+  if (approvalYear && RE_APPROVAL.test(text) && RE_APPROVAL_CTX.test(text)) {
+    out.push([9, `Етапи погодження ПМГ-${approvalYear}: пакети та постанова`,
+      'Навігатор пакетів · кожен пакет за етапами: подання НСЗУ, зауваження й погодження МОЗ, вимоги на сайті НСЗУ', '',
+      `pakety/index.html?year=${approvalYear}&section=_approval`]);
+    return out;
+  }
   if ((m = text.match(/^(?:дсг|drg)\s*[:·]?\s*(\S+)$/i))) {
     koder('ДСГ ' + codeNorm(m[1]), `ДСГ ${codeNorm(m[1])}: вага, склад групи і сума`, 'Кодер');
     return out;
@@ -406,7 +431,7 @@ export async function open(prefix) {
   if (!state.entries.length) {
     list.innerHTML = '<div class="gs-empty">Завантаження індексу…</div>';
     try {
-      await Promise.all([loadIndex(state.prefix), loadShared(state.prefix), loadNext(state.prefix)]);
+      await Promise.all([loadIndex(state.prefix), loadShared(state.prefix), loadNext(state.prefix), loadApproval(state.prefix)]);
     } catch (err) {
       list.innerHTML = '<div class="gs-empty">Не вдалося завантажити індекс пошуку. Спробуйте оновити сторінку.</div>';
       return;
