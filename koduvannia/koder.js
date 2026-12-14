@@ -27,7 +27,7 @@
 (function () {
   'use strict';
 
-  const V = 'v=20261119a';
+  const V = 'v=20261214a';
   const GROUPER = './grouper.js?v=20261120a';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -47,6 +47,7 @@
 
   let CORE, DX, IV, VAL, NK025, NK026, SVC, BY_ICD, BY_ACHI, ESOZ;
   const N25 = new Map(), N26 = new Map(), GROUP = new Map(), ODKN = new Map(), ESOZM = new Map();
+  const PAL_STATES = [];             // стани з критеріїв паліативних послуг постанови (core.json → palliative)
   let NOTES = null;                 // накази 377, 182, роз'яснення — довантажуються після першої відповіді
   let notesWait = null;
   let hidden = new Set();
@@ -117,6 +118,18 @@
     ESOZ_LETTERS = new Set(ESOZ.filter((e) => RE_ESOZ.test(e.c)).map((e) => e.c[0]));
     CORE.groups.forEach((g, i) => { g._i = i; g._t = PMG_SEARCH.text(g.t); GROUP.set(g.c, g); });
     CORE.odk.forEach((o, i) => { o._i = i; ODKN.set(PMG_SEARCH.code(o.num), o); });
+    // стани з критеріїв паліативних послуг («стійкий вегетативний стан (апалічний синдром)» — R40.3): коду R40.3
+    // немає в НК 025:2021, тож словами його знаходить лише цей перелік (core.json → palliative)
+    for (const [pkg, pp] of Object.entries((CORE.palliative || {}).packages || {})) {
+      for (const s of pp.services) {
+        for (const st of s.states) {
+          const have = PAL_STATES.find((x) => x.n === st.name && x.dx.join() === st.dx.join());
+          if (have) { have.svc.push([pkg, s.code]); continue; }
+          PAL_STATES.push({ c: st.dx.length > 1 ? st.dx[0] + '…' : st.dx[0], n: st.name, dx: st.dx, svc: [[pkg, s.code]],
+            _t: PMG_SEARCH.text(st.name) });
+        }
+      }
+    }
     if (window.PMG_FIND) PMG_FIND.ready().then(() => { if ($('krQ').value.trim()) run(); });
 
     const q = new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('code');
@@ -852,6 +865,8 @@
         `<div id="krNotes" class="kr-notes"></div>` +
         more('../classifiers/index.html?code=' + encodeURIComponent(dx), 'паспорт коду в НК 025'),
         { entry: true, src: 'НК 025:2021' });
+      const head = html;
+      html = '';
       html += level('odk', odkBlock(dxOdk(dx)), { src: 'Таблиця співставлення, таблиця 2' });
       html += level('iv', ivs.length ? ivs.map(ivLine).join('') +
         more('../classifiers/nk026.html?code=' + encodeURIComponent(ivs[0]), 'паспорт коду в НК 026')
@@ -868,7 +883,17 @@
       html += level('tariff', groups.length ? tariffRows(groups) +
         more('index.html?q=' + q, 'покроковий розрахунок і перевірки кодування — Кодування випадку')
         : '<p class="kr-none">Немає групи — немає суми.</p>', { src: 'постанова № 1808, пункти 34 і 38' });
-      return html + ivIn9(ivs);
+      /* Стан, який постанова прямо називає в критеріях паліативної послуги (R40.3 — апалічний синдром, Z99.1 — ШВЛ…).
+         Без втручань людина питає саме про це, а сума ДСГ пакета 4 першою читається як відповідь (14.12.2026):
+         спершу паліатив, стаціонарний ланцюжок — згорнуто. З втручанням — звичайний випадок, паліатив нижче. */
+      const pal = palBlocks(dx);
+      if (pal && !ivs.length && !addDx.length) {
+        const inpatient = groups.length
+          ? `група ${groups.slice(0, 3).map((g) => g.root).join(', ')}`
+          : 'груп із вагою в постанові цей діагноз не дає';
+        return head + pal + `<details class="kr-fold kr-inpatient"><summary>Стаціонарний випадок за ДСГ: ${esc(inpatient)}</summary>${html}</details>`;
+      }
+      return head + html + pal + ivIn9(ivs);
     }
 
     // лише втручання
@@ -913,6 +938,44 @@
     html += level('tariff', groups.length ? tariffRows(groups) : '<p class="kr-none">Немає групи — немає суми.</p>',
       { src: 'постанова № 1808, пункти 34 і 38' });
     return html + ivIn9(ivs);
+  }
+
+  /* Паліативні послуги, в критеріях яких постанова називає цей код (core.json → palliative, збирач
+     20_кодування/palliative_services.py). Коефіцієнт, ставка й критерії — дослівно з пункту; Кодер не вирішує,
+     чи пацієнт відповідає критеріям, і не рахує корекцію за тривалістю. */
+  function palBlocks(dx) {
+    const P = CORE.palliative, pairs = (CORE.palliativeDx || {})[dx];
+    if (!P || !pairs || !pairs.length) return '';
+    const byPkg = new Map();
+    pairs.forEach(([pkg, code]) => pushTo(byPkg, pkg, code));
+    const r2 = (x) => Math.round(x * 100) / 100;
+    let html = '';
+    for (const [pkg, codes] of byPkg) {
+      const pp = P.packages[pkg];
+      if (!pp) continue;
+      const rows = codes.map((code) => {
+        const s = pp.services.find((x) => x.code === code);
+        if (!s) return '';
+        const st = s.states.find((x) => x.dx.includes(dx));
+        const perDay = /за кожний день/.test(s.text);
+        const sum = pp.kind === 'year'
+          ? `капітаційна ставка ${nf(pp.rate, 2)} грн на рік; за тиждень, у якому був щонайменше один візит (п. 129): 1/52 ставки ${nf(r2(pp.rate / 52), 2)} × ${kf(s.coef)} = ${nf(r2(r2(pp.rate / 52) * s.coef), 2)} грн`
+          : `${nf(pp.rate)} × ${kf(s.coef)} = ${nf(r2(pp.rate * s.coef), 2)} грн ${perDay ? 'за кожний день' : 'за пролікований випадок'}`;
+        const items = s.text.split(/;\s+/).map((t) => t.trim()).filter(Boolean);
+        return `<div class="kr-row"><span class="kr-c">${esc(s.code)}</span><span class="kr-t">
+            <b>× ${kf(s.coef)}</b> · ${esc(sum)}
+            ${st ? `<p class="kr-fine">У критеріях названо: <b>${esc(st.name)}</b> (${esc(st.dx.join(', '))})</p>` : ''}
+            <details class="kr-fold"><summary>Критерії послуги ${esc(s.code)} — дослівно</summary><ul class="kr-why">${
+              items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details></span></div>`;
+      }).join('');
+      const ch = (pp.chapter.match(/Глава\s+(\d+)/) || [])[1];
+      const href = ch ? `../postanova/index.html?node=chapter-${ch}&paragraph=chapter-${ch}-p${pp.punkt}` : '../postanova/index.html';
+      html += side(`Паліатив — пакет ${pkg}`, `${P.act}, п. ${pp.punkt}`,
+        `<p class="kr-fine">${esc(pp.chapter.replace(/^Глава\s+\d+\.\s*/, ''))}</p>` + rows +
+        (pp.extra ? `<p class="kr-fine">${tag('умова договору', 'kr-warn')} ${esc(pp.extra)} (п. ${esc(pp.factPunkt)})</p>` : '') +
+        more(href, `пункт ${pp.punkt} постанови`) + more('../pakety/index.html?package=' + pkg, `специфікація пакета ${pkg}`));
+    }
+    return html;
   }
 
   /* Втручання, яке є ще й у переліку послуг пакета 9 (амбулаторно): сервіс, клас, хто надає.
@@ -1359,6 +1422,14 @@
         (r.items.length > CAP ? `<p class="kr-fine">Показано ${CAP} з ${nf(r.items.length)}. Уточніть запит або відкрийте довідник.</p>` : '') +
         '</section>');
     };
+    // стани з критеріїв паліативних послуг: «апалічний синдром» → R40.3, якого немає в НК 025:2021
+    const pal = PAL_STATES.length && !isText(p.text) ? PMG_FIND.search(PAL_STATES, p.text, { noDrop: true }) : { items: [] };
+    if (pal.items.length) {
+      blocks.push(`<section class="kr-found"><h2>Стан у критеріях паліативних послуг · ${esc(CORE.palliative.act)}</h2>` +
+        pal.items.map((x) => `<button type="button" class="kr-hit" data-q="${esc(x.e.dx[0])}">
+          <span class="kr-c">${esc(x.e.dx.join(', '))}</span><span class="kr-t">${esc(x.e.n)}
+            <span class="kr-fine">· ${esc(x.e.svc.map(([pk, c]) => c + ' (пакет ' + pk + ')').join(', '))}</span></span></button>`).join('') + '</section>');
+    }
     one('Діагнози · НК 025', NK025, N25, (e) => e.c, (e) => e.n);
     one('Втручання · НК 026', NK026.filter((e) => RE_ACHI.test(e.c)), N26, (e) => e.c, (e) => e.n);
     one('Групи · ДСГ', CORE.groups.filter((g) => inGrid(g) && !g.sfx), GROUP, (g) => 'ДСГ ' + g.c, (g) => g.t);
