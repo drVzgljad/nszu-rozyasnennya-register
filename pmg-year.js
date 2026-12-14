@@ -25,6 +25,17 @@
     } catch (e) { return ''; }
   })();
 
+  // Версія самого модуля (?v= у тезі script). Покажчик року модуль просить із нею ж: service worker
+  // віддає дані з кешу (cache-first), і без цього змінений pmg_years.json доїжджав лише з другого
+  // відкриття (урок 14.12.2026: новий ключ `approval` → кнопка «Етапи погодження» не з'являлась).
+  // Змінив pmg_years.json — підніми ?v= у pmg-year.js у всіх HTML, де його підключено.
+  const VERSION = (function () {
+    try {
+      const src = g.document && g.document.currentScript && g.document.currentScript.src;
+      return src ? new URL(src).searchParams.get('v') || '' : '';
+    } catch (e) { return ''; }
+  })();
+
   const abs = (rel) => (ROOT ? new URL(rel, ROOT).href : rel);
   const iso = (d) => {
     if (!d) d = new Date();
@@ -39,7 +50,7 @@
   let loading = null;
   function load() {
     if (!loading) {
-      loading = fetch(abs('data/pmg_years.json'))
+      loading = fetch(abs('data/pmg_years.json') + (VERSION ? `?v=${encodeURIComponent(VERSION)}` : ''))
         .then((r) => { if (!r.ok) throw new Error('pmg_years.json: ' + r.status); return r.json(); });
     }
     return loading;
