@@ -1,0 +1,2105 @@
+{
+ "about": "Етапи погодження проєктів умов закупівлі та специфікацій ПМГ-2027 з МОЗ і стан постанови на 2027 рік. Лише хід погодження за листами; зміст проєктів портал не тлумачить.",
+ "as_of": "2026-12-09",
+ "generated_by": "tools/pmg2027_package_map.py",
+ "steps": [
+  {
+   "step": 1,
+   "label": "Подання НСЗУ до МОЗ"
+  },
+  {
+   "step": 2,
+   "label": "Зауваження МОЗ"
+  },
+  {
+   "step": 3,
+   "label": "Повторне подання НСЗУ"
+  },
+  {
+   "step": 4,
+   "label": "Погодження МОЗ"
+  },
+  {
+   "step": 5,
+   "label": "Вимоги на сайті НСЗУ"
+  }
+ ],
+ "docs": [
+  {
+   "id": "submit",
+   "step": 1,
+   "who": "НСЗУ",
+   "date": "2026-09-01",
+   "kind": "Подання на погодження",
+   "doc": "лист НСЗУ від 01.09.2026 № 20527/8-06-26",
+   "note": "проєкти умов закупівлі та специфікацій на 2027 рік за 40 напрямами (пункти 5 і 6 Порядку, затвердженого постановою КМУ від 25.04.2018 № 410); пакети 11–15 і 35 інтегровано до пакета 9"
+  },
+  {
+   "id": "moz1",
+   "step": 2,
+   "who": "МОЗ",
+   "date": "2026-09-30",
+   "kind": "Зауваження МОЗ",
+   "doc": "лист МОЗ від 30.09.2026 № 03.4.0/55063/2-26 (вх. НСЗУ 19198-08-26 від 01.10.2026)",
+   "note": "зауваження до проєктів; за пакетами 10, 70, 86 зауваження відсутні"
+  },
+  {
+   "id": "resubmit1",
+   "step": 3,
+   "who": "НСЗУ",
+   "date": "2026-11-13",
+   "kind": "Повторне подання",
+   "doc": "лист НСЗУ від 13.11.2026 № 26357/8-06-26",
+   "note": "доопрацьовані проєкти за 26 пакетами"
+  },
+  {
+   "id": "moz2",
+   "step": 4,
+   "who": "МОЗ",
+   "date": "2026-11-27",
+   "kind": "Повторний розгляд МОЗ",
+   "doc": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "note": "16 пакетів погоджено без зауважень, до 10 — повторні зауваження; за пакетами 9, 23, 24, 53, 54 МОЗ просить надати консолідовані доопрацьовані проєкти"
+  },
+  {
+   "id": "resubmit2",
+   "step": 3,
+   "who": "НСЗУ",
+   "date": "2026-12-02",
+   "kind": "Повторне подання",
+   "doc": "лист НСЗУ від 02.12.2026 № 27990/8-06-26",
+   "note": "доопрацьовані проєкти"
+  },
+  {
+   "id": "moz3",
+   "step": 4,
+   "who": "МОЗ",
+   "date": "2026-12-07",
+   "kind": "Повторний розгляд МОЗ",
+   "doc": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "note": "13 пакетів погоджено без зауважень"
+  },
+  {
+   "id": "publish",
+   "step": 5,
+   "who": "НСЗУ",
+   "date": "2026-12-09",
+   "kind": "Оприлюднення вимог",
+   "doc": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "note": "38 документів вимог до надавачів на 2027 рік"
+  }
+ ],
+ "counts": {
+  "packages": 40,
+  "published": 38,
+  "approved": 29,
+  "awaited": 2,
+  "unresolved": 9
+ },
+ "packages": [
+  {
+   "number": "1",
+   "title": "Первинна медична допомога",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7058/file"
+    }
+   ]
+  },
+  {
+   "number": "2",
+   "title": "Екстрена медична допомога",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "погоджується із зауваженнями"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7038/file"
+    }
+   ]
+  },
+  {
+   "number": "3",
+   "title": "Хірургічні операції дорослим та дітям у стаціонарних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7031/file"
+    }
+   ]
+  },
+  {
+   "number": "4",
+   "title": "Стаціонарна допомога дорослим та дітям без проведення хірургічних операцій",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7029/file"
+    }
+   ]
+  },
+  {
+   "number": "5",
+   "title": "Медична допомога при гострому мозковому інсульті",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7032/file"
+    }
+   ]
+  },
+  {
+   "number": "6",
+   "title": "Медична допомога при гострому інфаркті міокарда",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7028/file"
+    }
+   ]
+  },
+  {
+   "number": "7",
+   "title": "Медична допомога при пологах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7059/file"
+    }
+   ]
+  },
+  {
+   "number": "8",
+   "title": "Медична допомога новонародженим у складних неонатальних випадках",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7035/file"
+    }
+   ]
+  },
+  {
+   "number": "9",
+   "title": "Профілактика, діагностика, спостереження та лікування в амбулаторних умовах",
+   "absorbs": [
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "35"
+   ],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "awaited",
+     "text": "МОЗ просить консолідований доопрацьований проєкт"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7068/file"
+    }
+   ]
+  },
+  {
+   "number": "10",
+   "title": "Мамографія",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "no_remarks",
+     "text": "зауваження відсутні"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7037/file"
+    }
+   ]
+  },
+  {
+   "number": "16",
+   "title": "Лікування пацієнтів методом гемодіалізу в амбулаторних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7060/file"
+    }
+   ]
+  },
+  {
+   "number": "17",
+   "title": "Хіміотерапевтичне лікування та супровід пацієнтів з онкологічними захворюваннями у стаціонарних та амбулаторних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7061/file"
+    }
+   ]
+  },
+  {
+   "number": "18",
+   "title": "Радіологічне лікування та супровід пацієнтів з онкологічними захворюваннями в стаціонарних та амбулаторних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7034/file"
+    }
+   ]
+  },
+  {
+   "number": "19",
+   "title": "Психіатрична допомога дорослим та дітям у стаціонарних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7062/file"
+    }
+   ]
+  },
+  {
+   "number": "20",
+   "title": "Діагностика та лікування дорослих і дітей, хворих на туберкульоз, у стаціонарних та амбулаторних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7063/file"
+    }
+   ]
+  },
+  {
+   "number": "21",
+   "title": "Діагностика, лікування та супровід осіб із віл (та підозрою на віл)",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7064/file"
+    }
+   ]
+  },
+  {
+   "number": "22",
+   "title": "Лікування осіб із психічними та поведінковими розладами внаслідок вживання опіоїдів із використанням препаратів замісної підтримувальної терапії",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7065/file"
+    }
+   ]
+  },
+  {
+   "number": "23",
+   "title": "Стаціонарна паліативна медична допомога дорослим і дітям",
+   "absorbs": [],
+   "state": "awaited",
+   "state_label": "МОЗ чекає доопрацьований проєкт",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": false,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "awaited",
+     "text": "МОЗ просить консолідований доопрацьований проєкт"
+    }
+   ]
+  },
+  {
+   "number": "24",
+   "title": "Мобільна паліативна медична допомога дорослим і дітям",
+   "absorbs": [],
+   "state": "awaited",
+   "state_label": "МОЗ чекає доопрацьований проєкт",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": false,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "awaited",
+     "text": "МОЗ просить консолідований доопрацьований проєкт"
+    }
+   ]
+  },
+  {
+   "number": "25",
+   "title": "Медична реабілітація немовлят, які народились передчасно та/або хворими, протягом перших трьох років життя",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7033/file"
+    }
+   ]
+  },
+  {
+   "number": "34",
+   "title": "Стоматологічна допомога дорослим та дітям",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7030/file"
+    }
+   ]
+  },
+  {
+   "number": "37",
+   "title": "Лікування пацієнтів методом перитонеального діалізу в амбулаторних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7042/file"
+    }
+   ]
+  },
+  {
+   "number": "38",
+   "title": "Лікування та супровід пацієнтів з гематологічними та онкогематологічними захворюваннями в стаціонарних та амбулаторних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7036/file"
+    }
+   ]
+  },
+  {
+   "number": "42",
+   "title": "Готовність закладу охорони здоров’я до надання медичної допомоги в надзвичайних ситуаціях",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7041/file"
+    }
+   ]
+  },
+  {
+   "number": "47",
+   "title": "Хірургічні операції дорослим та дітям в умовах стаціонару одного дня",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7066/file"
+    }
+   ]
+  },
+  {
+   "number": "48",
+   "title": "Неонатальний скринінг",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "remarks",
+     "text": "повторні зауваження"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7067/file"
+    }
+   ]
+  },
+  {
+   "number": "49",
+   "title": "Забезпечення збереження кадрового потенціалу для надання медичної допомоги населенню, яке перебуває на територіях бойових дій",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7039/file"
+    }
+   ]
+  },
+  {
+   "number": "50",
+   "title": "Забезпечення кадрового потенціалу системи охорони здоров’я шляхом організації надання медичної допомоги із залученням лікарів-інтернів",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "not_mentioned",
+     "text": "у листі не згадано"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7040/file"
+    }
+   ]
+  },
+  {
+   "number": "53",
+   "title": "Реабілітаційна допомога дорослим і дітям у стаціонарних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "awaited",
+     "text": "МОЗ просить консолідований доопрацьований проєкт"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7069/file"
+    }
+   ]
+  },
+  {
+   "number": "54",
+   "title": "Реабілітаційна допомога дорослим і дітям у амбулаторних умовах",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ від 07.12.2026 № 03.4.0/69127/2-26 (вх. НСЗУ 23437-08-26)",
+   "basis_date": "2026-12-07",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "awaited",
+     "text": "МОЗ просить консолідований доопрацьований проєкт"
+    },
+    {
+     "doc_id": "resubmit2",
+     "step": 3,
+     "date": "2026-12-02",
+     "result": "sent",
+     "text": "подано доопрацьований проєкт"
+    },
+    {
+     "doc_id": "moz3",
+     "step": 4,
+     "date": "2026-12-07",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7070/file"
+    }
+   ]
+  },
+  {
+   "number": "55",
+   "title": "Секційне дослідження",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/6996/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  },
+  {
+   "number": "57",
+   "title": "Готовність та забезпечення надання медичної допомоги населенню, яке перебуває на території, де ведуться бойові дії",
+   "absorbs": [],
+   "state": "approved",
+   "state_label": "погоджено МОЗ",
+   "basis": "лист МОЗ, вх. НСЗУ 22861-08-26 від 27.11.2026",
+   "basis_date": "2026-11-27",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "resubmit1",
+     "step": 3,
+     "date": "2026-11-13",
+     "result": "sent",
+     "text": "подано повторно"
+    },
+    {
+     "doc_id": "moz2",
+     "step": 4,
+     "date": "2026-11-27",
+     "result": "approved",
+     "text": "погоджено без зауважень"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7043/file"
+    }
+   ]
+  },
+  {
+   "number": "60",
+   "title": "Медичний огляд осіб, який організовується територіальними центрами комплектування та соціальної підтримки",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/6997/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  },
+  {
+   "number": "63",
+   "title": "Лікування безпліддя за допомогою допоміжних репродуктивних технологій (запліднення іn vitro)",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/6998/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  },
+  {
+   "number": "64",
+   "title": "Лікування дорослих та дітей методом трансплантації органів",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/6999/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  },
+  {
+   "number": "65",
+   "title": "Лікування дорослих та дітей методом трансплантації гемопоетичних стовбурових клітин",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7001/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  },
+  {
+   "number": "68",
+   "title": "Перехідне фінансове забезпечення надання медичних послуг закладами охорони здоров’я",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7000/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  },
+  {
+   "number": "70",
+   "title": "Проведення досліджень з радіоізотопної медичної візуалізації та діагностики (позитронно-емісійної комп’ютерної томографії)",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "no_remarks",
+     "text": "зауваження відсутні"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7002/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  },
+  {
+   "number": "72",
+   "title": "Психосоціальна та психіатрична допомога дорослим та дітям, що організовується центрами ментального (психічного) здоров'я та мобільними мультидисциплінарними командами",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "remarks",
+     "text": "зауваження"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7003/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  },
+  {
+   "number": "86",
+   "title": "Медична допомога дітям, які потребують лікування та постійного спостереження",
+   "absorbs": [],
+   "state": "unresolved",
+   "state_label": "оприлюднено НСЗУ, погодження МОЗ не підтверджено",
+   "basis": "архів документів nszu.gov.ua, «Вимоги ПМГ» 2027 року (знімок 09.12.2026)",
+   "basis_date": "2026-12-09",
+   "published": true,
+   "events": [
+    {
+     "doc_id": "submit",
+     "step": 1,
+     "date": "2026-09-01",
+     "result": "sent",
+     "text": "подано"
+    },
+    {
+     "doc_id": "moz1",
+     "step": 2,
+     "date": "2026-09-30",
+     "result": "no_remarks",
+     "text": "зауваження відсутні"
+    },
+    {
+     "doc_id": "publish",
+     "step": 5,
+     "date": "2026-12-09",
+     "result": "published",
+     "text": "оприлюднено",
+     "url": "https://backend.nszu.gov.ua/documents/7004/file"
+    }
+   ],
+   "question": "вимоги оприлюднено на сайті НСЗУ, а документа МОЗ про погодження цього пакета серед листів департаменту немає; повторно на погодження не подавався — з'ясовується"
+  }
+ ],
+ "act": {
+  "title": "Постанова КМУ про реалізацію програми медичних гарантій у 2027 році (Порядок реалізації ПМГ-2027)",
+  "about": "Порядок на 2026 рік — постанова КМУ від 31.12.2025 № 1808; на 2027 рік готується окремий акт.",
+  "steps": [
+   {
+    "label": "Проєкт НСЗУ",
+    "state": "done",
+    "date": "2026-11-30",
+    "doc": "лист НСЗУ від 30.11.2026 № 27724/2.2-06-26"
+   },
+   {
+    "label": "Редакція МОЗ",
+    "state": "done",
+    "date": "2026-12-09",
+    "doc": "редакцію МОЗ отримано 09.12.2026"
+   },
+   {
+    "label": "Ухвалення Кабінетом Міністрів",
+    "state": "pending",
+    "date": null,
+    "doc": "не ухвалено"
+   }
+  ],
+  "related": [
+   {
+    "label": "Зміни до Порядку закупівлі медичних послуг (постанова КМУ від 25.04.2018 № 410)",
+    "state": "pending",
+    "doc": "проєкт змін не затверджено"
+   }
+  ]
+ },
+ "merged": [
+  {
+   "number": "11",
+   "title": "Гістероскопія",
+   "into": "9"
+  },
+  {
+   "number": "12",
+   "title": "Езофагогастродуоденоскопія",
+   "into": "9"
+  },
+  {
+   "number": "13",
+   "title": "Колоноскопія",
+   "into": "9"
+  },
+  {
+   "number": "14",
+   "title": "Цистоскопія",
+   "into": "9"
+  },
+  {
+   "number": "15",
+   "title": "Бронхоскопія",
+   "into": "9"
+  },
+  {
+   "number": "35",
+   "title": "Ведення вагітності в амбулаторних умовах",
+   "into": "9"
+  }
+ ]
+}

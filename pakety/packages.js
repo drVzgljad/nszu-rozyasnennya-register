@@ -52,6 +52,21 @@ function leftSection(pkg) {
   return leftSections.get(pkg.number);
 }
 
+// «Етапи погодження ПМГ-2027» — схема з набору approval (pakety/approval.js), окреме вікно читалки
+const approvalSection = { key: "_approval", virtual: true, items: [], label: "Етапи погодження ПМГ-2027" };
+const hasApproval = () => nextYear() && Boolean(packageState.approval) && Boolean(window.PMG_APPROVAL);
+function openApproval(pkg = packageState.selected) {
+  if (!pkg) return;
+  packageState.selected = pkg;
+  packageState.selectedUnit = pkg.units[0];
+  packageState.selectedSection = approvalSection;
+  renderCards();
+  renderOutline();
+  renderReader();
+  updateUrl();
+  if (window.innerWidth <= 820) byId("packageReader").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function escapeHtml(value) {
   return String(value || "")
     .replace(/&/g, "&amp;")
@@ -432,7 +447,10 @@ const linkedSection = (key) => LINKED_SECTIONS.find((s) => s.key === key) || nul
 
 function selectPackage(pkg, sectionKey = "", unitId = "") {
   packageState.selected = pkg;
-  if (pkg && sectionKey === "_left" && leftSection(pkg)) {
+  if (pkg && sectionKey === "_approval" && hasApproval()) {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = approvalSection;
+  } else if (pkg && sectionKey === "_left" && leftSection(pkg)) {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = leftSection(pkg);
   } else if (pkg && !pkg.pilot && !nextYear() && linkedSection(sectionKey)) {
@@ -486,7 +504,9 @@ function renderYearBar() {
         <span class="ch-mod"><ins>змінено / нове</ins></span><span class="ch-del"><del>вилучено</del></span>
         <span class="ch-level"><ins>рівень вимоги</ins></span>
         <span class="ch-move-key">переміщено — той самий текст на іншому місці</span></div>
-      <p class="year-status">Вимоги на ${packageState.year} рік оприлюднено на сайті НСЗУ${source ? ` (<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener">архів документів</a>, знімок ${dateUa(source.fetched)})` : ""}. Порядок реалізації програми на ${packageState.year} рік ще не ухвалено. Чинні вимоги — у вкладці «Пакети ${packageState.currentYear}».</p>` : ""}`;
+      <p class="year-status">Вимоги на ${packageState.year} рік оприлюднено на сайті НСЗУ${source ? ` (<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener">архів документів</a>, знімок ${dateUa(source.fetched)})` : ""}. Порядок реалізації програми на ${packageState.year} рік ще не ухвалено. Чинні вимоги — у вкладці «Пакети ${packageState.currentYear}».</p>
+      ${hasApproval() ? `<button type="button" class="ap-open" id="approvalOpen">Етапи погодження ПМГ-${packageState.year}: пакети та постанова →</button>` : ""}` : ""}`;
+  byId("approvalOpen")?.addEventListener("click", () => openApproval());
   byId("changesToggle")?.addEventListener("change", (event) => {
     packageState.showChanges = event.target.checked;
     bar.querySelector(".ch-legend").hidden = !packageState.showChanges;
@@ -517,7 +537,10 @@ function renderOutline() {
   `).join("");
   const left = leftSection(pkg);
   const changes = pkgChanges(pkg);
-  const yearLinks = nextYear() ? `<div class="unit-heading linked-heading">${packageState.currentYear} рік</div>
+  const approvalBadge = hasApproval() ? PMG_APPROVAL.badge(packageState.approval, pkg.number) : "";
+  const yearLinks = nextYear() ? `${approvalBadge ? `<div class="unit-heading linked-heading">Погодження з МОЗ</div>
+    <button class="outline-link linked-link ap-outline ${packageState.selectedSection === approvalSection ? "active" : ""}" data-approval="1">${approvalBadge}</button>` : ""}
+    <div class="unit-heading linked-heading">${packageState.currentYear} рік</div>
     ${left ? `<button class="outline-link linked-link ch-left-link ${left === packageState.selectedSection ? "active" : ""}"
         data-left="1">${escapeHtml(left.label)} <span>${changes.counts.left_out}</span></button>` : ""}
     <a class="outline-link linked-link" href="index.html?package=${encodeURIComponent(pkg.absent ? pkg.number : (changes?.from?.[0] || pkg.number))}">Цей пакет у чинних вимогах ${packageState.currentYear} →</a>` : "";
@@ -539,6 +562,7 @@ function renderOutline() {
       return `<button class="outline-link linked-link ${s === packageState.selectedSection ? "active" : ""}"
         data-linked="${s.key}">${escapeHtml(s.label)} <span>${n === null ? "…" : n}</span></button>`;
     }).join("")}`}`;
+  container.querySelector("[data-approval]")?.addEventListener("click", () => openApproval(pkg));
   container.querySelector("[data-left]")?.addEventListener("click", () => {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = leftSection(pkg);
@@ -787,12 +811,26 @@ function renderReader() {
   // Читалка прокручується сама: новий розділ відкриваємо з початку, а не з місця попереднього
   const key = `${pkg ? pkgKey(pkg) : ""}|${section?.key || ""}|${packageState.selectedUnit?.id || ""}`;
   if (key !== readerKey) { readerKey = key; container.scrollTop = 0; }
+  document.querySelector(".packages-layout")?.classList.toggle("ap-mode", Boolean(section) && section === approvalSection);
   if (!pkg || !section) {
     container.classList.add("reader-empty");
     container.innerHTML = "<p>Оберіть пакет, щоб переглянути його вимоги.</p>";
     return;
   }
   container.classList.remove("reader-empty");
+  if (section === approvalSection && hasApproval()) {
+    const draw = () => {
+      container.innerHTML = PMG_APPROVAL.render(packageState.approval,
+        { selected: pkg.number, year: packageState.year, filter: packageState.approvalFilter || "" });
+      container.querySelectorAll("[data-ap-filter]").forEach((button) => button.addEventListener("click", () => {
+        packageState.approvalFilter = button.dataset.apFilter;
+        draw();
+      }));
+      container.querySelector(".ap-selected")?.scrollIntoView({ block: "nearest" });
+    };
+    draw();
+    return;
+  }
   if (pkg.absent) {
     const into = pkg.absent.into ? packageState.data.packages.find((other) => other.number === pkg.absent.into) : null;
     container.innerHTML = `
@@ -1064,6 +1102,11 @@ async function initPackages() {
       })));
     } catch (error) {
       console.warn("Не вдалося підвантажити зміни вимог.", error);
+    }
+    try {
+      packageState.approval = await (await fetch(await PMG_YEAR.url("approval", packageState.year))).json();
+    } catch (error) {
+      console.warn("Не вдалося підвантажити етапи погодження.", error);
     }
     document.title = document.title.replace(packageState.currentYear, packageState.year);
     const overline = document.querySelector(".package-hero .overline");

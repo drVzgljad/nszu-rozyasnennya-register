@@ -532,3 +532,123 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
 .ch-left-section { margin: 12px 0 6px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .ch-gone del { background: transparent; }
 .ch-legend .ch-move-key { padding-left: 8px; border-left: 3px solid var(--ch-move-line); color: var(--muted); }
+
+/* ── Етапи погодження ПМГ-2027 (approval.js, з 14.12.2026) ─────────────────────
+   Власний шар змінних: світла тема тут, темна — під :root.dark-theme. На широкому екрані
+   схема займає місце бічної панелі й читалки (клас ap-mode на сітці); на ≤1180px рядки
+   таблиці стають картками. */
+.packages-layout {
+  --ap-ok: #2f8f57; --ap-ok-bg: #e3f4ea; --ap-ok-ink: #11643a;
+  --ap-warn: #c47d0e; --ap-warn-bg: #fdf1dc; --ap-warn-ink: #7a4a00;
+  --ap-wait: #7a5bc4; --ap-wait-bg: #efe9fb; --ap-wait-ink: #4b3192;
+  --ap-ask: #c0392b; --ap-ask-bg: #fdecea; --ap-ask-ink: #8e2418;
+  --ap-sent: #2f6b9e; --ap-sent-bg: #e6f0f9; --ap-sent-ink: #1f4f78;
+  --ap-none: #9aa7b4; --ap-row-hi: #fff8e1; --ap-head: #f4f7fa;
+}
+:root.dark-theme .packages-layout {
+  --ap-ok: #48bb78; --ap-ok-bg: rgba(72,187,120,.16); --ap-ok-ink: #9be3b8;
+  --ap-warn: #e3b34c; --ap-warn-bg: rgba(227,179,76,.16); --ap-warn-ink: #f0d08c;
+  --ap-wait: #a98cf0; --ap-wait-bg: rgba(169,140,240,.18); --ap-wait-ink: #d2c3fa;
+  --ap-ask: #ef7d6f; --ap-ask-bg: rgba(239,125,111,.16); --ap-ask-ink: #f8b9b0;
+  --ap-sent: #6fb1e8; --ap-sent-bg: rgba(111,177,232,.14); --ap-sent-ink: #b9dbf6;
+  --ap-none: #6f7f8f; --ap-row-hi: rgba(227,179,76,.12); --ap-head: rgba(255,255,255,.04);
+}
+.ap-open {
+  display: block; width: 100%; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--ap-sent);
+  border-radius: 10px; background: var(--ap-sent-bg); color: var(--ap-sent-ink);
+  font: 600 13px/1.35 inherit; text-align: left; cursor: pointer;
+}
+.ap-open:hover { filter: brightness(.97); }
+.ap-dot { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--ap-none); vertical-align: 0; flex: none; }
+.ap-dot.ap-ok { background: var(--ap-ok); }
+.ap-dot.ap-wait { background: var(--ap-wait); }
+.ap-dot.ap-ask { background: var(--ap-ask); }
+.outline-link.ap-outline { display: flex; align-items: center; }
+
+.ap-act, .ap-packages, .ap-docs { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ap-act h3, .ap-packages h3, .ap-docs h3 { margin: 0 0 8px; font-size: 15px; }
+.ap-act-title { margin: 0 0 10px; font-weight: 600; line-height: 1.4; }
+.ap-act-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; counter-reset: ap; }
+.ap-act-step {
+  position: relative; padding: 9px 10px 9px 34px; border: 1px solid var(--line); border-radius: 10px;
+  font-size: 13px; line-height: 1.35; counter-increment: ap;
+}
+.ap-act-step::before {
+  content: counter(ap); position: absolute; left: 9px; top: 9px; width: 18px; height: 18px; border-radius: 50%;
+  color: #fff; background: var(--ap-none); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.ap-act-done { border-color: var(--ap-ok); background: var(--ap-ok-bg); }
+.ap-act-done::before { content: "✓"; background: var(--ap-ok); }
+.ap-act-pending { border-style: dashed; }
+.ap-act-step b, .ap-act-step span, .ap-act-step small { display: block; }
+.ap-act-step span { color: var(--muted); }
+.ap-act-step small { margin-top: 2px; color: var(--muted); }
+.ap-act-related { margin: 6px 0; font-size: 13px; line-height: 1.4; }
+.ap-act-related b { margin-right: 4px; }
+.ap-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+.ap-flow { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 10px; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+.ap-flow li { display: flex; align-items: center; }
+.ap-flow li + li::before { content: "→"; margin: 0 7px; color: var(--ap-none); }
+.ap-step-no {
+  display: inline-block; min-width: 18px; height: 18px; margin-right: 5px; border-radius: 50%;
+  color: var(--ap-sent-ink); background: var(--ap-sent-bg); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.ap-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ap-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+.ap-table-wrap { overflow-x: auto; }
+.ap-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.35; }
+.ap-table th, .ap-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ap-table thead th { position: sticky; top: -20px; z-index: 1; background: var(--surface, #fff); box-shadow: inset 0 -1px 0 var(--line); font-weight: 700; }
+.ap-table thead th small { display: block; margin-top: 2px; color: var(--muted); font-weight: 400; }
+.ap-pkg { min-width: 150px; font-weight: 400; }
+.ap-pkg a { color: var(--ink); text-decoration: none; }
+.ap-pkg a:hover { text-decoration: underline; }
+.ap-pkg b { color: var(--accent-dark); }
+.ap-pkg small { display: block; color: var(--muted); }
+.ap-row.ap-selected { background: var(--ap-row-hi); }
+.ap-ev { display: flex; gap: 5px; align-items: flex-start; }
+.ap-ev + .ap-ev { margin-top: 5px; }
+.ap-mark { flex: none; width: 10px; height: 10px; margin-top: 3px; border-radius: 3px; background: var(--ap-none); }
+.ap-empty .ap-mark { width: auto; height: auto; margin: 0; background: none; color: var(--ap-none); }
+.ap-ev-text small { display: block; color: var(--muted); }
+.ap-ev-text a { color: inherit; }
+.ap-ev.ap-sent .ap-mark { background: var(--ap-sent); }
+.ap-ev.ap-ok .ap-mark { background: var(--ap-ok); }
+.ap-ev.ap-warn .ap-mark { background: var(--ap-warn); }
+.ap-ev.ap-wait .ap-mark { background: var(--ap-wait); }
+.ap-ev.ap-none .ap-mark { background: transparent; border: 1px dashed var(--ap-none); }
+.ap-ev.ap-ok .ap-ev-text { color: var(--ap-ok-ink); }
+.ap-ev.ap-warn .ap-ev-text { color: var(--ap-warn-ink); }
+.ap-ev.ap-wait .ap-ev-text { color: var(--ap-wait-ink); }
+.ap-legend .ap-ev { align-items: center; }
+.ap-legend .ap-mark { margin-top: 0; }
+.ap-state { min-width: 170px; }
+.ap-state b { display: flex; align-items: baseline; }
+.ap-state.ap-ok b { color: var(--ap-ok-ink); }
+.ap-state.ap-wait b { color: var(--ap-wait-ink); }
+.ap-state.ap-ask b { color: var(--ap-ask-ink); }
+.ap-basis { display: block; margin-top: 3px; color: var(--muted); }
+.ap-question { display: block; margin-top: 5px; padding: 5px 7px; border-left: 3px solid var(--ap-ask); border-radius: 0 6px 6px 0; background: var(--ap-ask-bg); color: var(--ap-ask-ink); }
+.ap-docs ol { margin: 0; padding: 0; list-style: none; }
+.ap-docs li { margin: 0 0 8px; font-size: 13px; line-height: 1.45; }
+.ap-docs li small { display: block; margin-left: 23px; color: var(--muted); }
+
+/* Широкий екран: схема на місці бічної панелі й читалки */
+@media (min-width: 1181px) {
+  .packages-layout.ap-mode .package-outline { display: none; }
+  .packages-layout.ap-mode .package-reader { grid-column: 2 / -1; }
+}
+/* ≤1180px (там читалка вузька, а на ≤980px — мобільна версія): рядок пакета — картка; етапи — список під назвою */
+@media (max-width: 1180px) {
+  .ap-act-steps { grid-template-columns: minmax(0, 1fr); }
+  .ap-table-wrap { overflow: visible; }
+  .ap-table, .ap-table tbody, .ap-table tr, .ap-table th, .ap-table td { display: block; width: auto; }
+  .ap-table thead { display: none; }
+  .ap-table tr.ap-row { margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
+  .ap-table th, .ap-table td { padding: 3px 0; border: 0; min-width: 0; }
+  .ap-table td.ap-cell { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 8px; }
+  .ap-table td.ap-cell::before { content: attr(data-label); color: var(--muted); font-size: 11px; }
+  .ap-table td.ap-empty { display: none; }
+  .ap-state { margin-top: 4px; padding-top: 6px !important; border-top: 1px solid var(--line) !important; }
+}
