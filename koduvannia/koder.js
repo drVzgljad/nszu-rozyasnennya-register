@@ -1410,13 +1410,21 @@
   function renderWords(p) {
     const blocks = [];
     let notes = [];
+    // Довідник, де слова немає, виправляє його як опечатку на схоже слово своїх назв («кольпоскопія» у ДСГ →
+    // «колоноскопія»). Якщо саме слово знайшлося хоч в одному довіднику, такі здогадки не показуємо.
+    const guesses = [];
+    let direct = 0, absentLiky = false;
     const one = (title, list, map, toQ, getName) => {
       const r = PMG_FIND.search(list, p.text);
       if (!r.items.length) return;
-      if (r.note) notes.push(r.note);
+      const guess = /^схоже написання/.test(r.note || '');
+      if (!guess) direct++;
+      const into = guess ? [] : blocks;
+      if (r.note && !guess) notes.push(r.note);
       r.items.sort((a, b) => b.score - a.score || (a.e.c < b.e.c ? -1 : 1));
       const CAP = 12;
-      blocks.push(`<section class="kr-found"><h2>${esc(title)} <span class="kr-src">${nf(r.items.length)}</span></h2>` +
+      if (guess) guesses.push({ note: r.note, html: into });
+      into.push(`<section class="kr-found"><h2>${esc(title)} <span class="kr-src">${nf(r.items.length)}</span></h2>` +
         r.items.slice(0, CAP).map((x) => `<button type="button" class="kr-hit" data-q="${esc(toQ(x.e))}">
           <span class="kr-c">${esc(x.e.c)}</span><span class="kr-t">${esc(getName(x.e))}</span></button>`).join('') +
         (r.items.length > CAP ? `<p class="kr-fine">Показано ${CAP} з ${nf(r.items.length)}. Уточніть запит або відкрийте довідник.</p>` : '') +
@@ -1425,6 +1433,7 @@
     // стани з критеріїв паліативних послуг: «апалічний синдром» → R40.3, якого немає в НК 025:2021
     const pal = PAL_STATES.length && !isText(p.text) ? PMG_FIND.search(PAL_STATES, p.text, { noDrop: true }) : { items: [] };
     if (pal.items.length) {
+      direct++;
       blocks.push(`<section class="kr-found"><h2>Стан у критеріях паліативних послуг · ${esc(CORE.palliative.act)}</h2>` +
         pal.items.map((x) => `<button type="button" class="kr-hit" data-q="${esc(x.e.dx[0])}">
           <span class="kr-c">${esc(x.e.dx.join(', '))}</span><span class="kr-t">${esc(x.e.n)}
@@ -1443,6 +1452,7 @@
         const r = PMG_FIND.search(R.list, p.text, { scope: 'liky', noDrop: true });
         if (r.items.length) {
           if (r.note) notes.push(r.note);
+          direct++;
           r.items.sort((a, b) => b.score - a.score);
           const seen = new Set();
           const uniq = r.items.filter((x) => (seen.has(x.e.inn + '|' + x.e.group) ? false : seen.add(x.e.inn + '|' + x.e.group)));
@@ -1453,6 +1463,7 @@
         }
       }
       if (absent.length) {
+        absentLiky = true;
         blocks.push(`<section class="kr-found"><h2>Ліки · «Доступні ліки»</h2>` + absent.map((g) =>
           `<button type="button" class="kr-hit" data-q="${esc('ліки ' + g.q[0])}"><span class="kr-c">—</span>
             <span class="kr-t">${esc(g.to[0])}: у розділі III Порядку немає</span></button>`).join('') + '</section>');
@@ -1463,6 +1474,7 @@
     const L = LAZY.loinc.data;
     const before = blocks.length;
     if (L) one('Лабораторні · LOINC у документах НСЗУ', L.list, null, (e) => e.c, (e) => e.n);
+    if (!direct && !absentLiky) for (const x of guesses) { blocks.push(...x.html); notes.push(x.note); }
     // довгий текст в адресу іншої сторінки не переносимо: у листах бувають персональні дані
     const allLoinc = isText(p.text) ? more('../classifiers/loinc.html', 'довідник LOINC')
       : more('../classifiers/loinc.html?q=' + encodeURIComponent(p.text),
