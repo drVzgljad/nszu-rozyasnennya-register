@@ -97,6 +97,13 @@
 .zm-badge { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; background: var(--zm-ok-soft); color: var(--zm-ok); }
 .zm-badge.draft { background: var(--zm-draft-soft); color: var(--zm-draft); }
 .zm-badge.route { background: var(--zm-route-soft); color: var(--zm-route); }
+.zm-item.outdated { border-left-style: dashed; }
+.zm-item.outdated .zm-a { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--zm-route); }
+.zm-item.flash { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }
+.zm-upd { margin: 8px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--zm-route-soft); color: var(--zm-route); font-size: 13.5px; font-weight: 600; }
+.zm-upd button { margin-left: 6px; font-size: 12.5px; }
+.zm-upd-of { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.zm-upd-of .link { background: none; border: 0; padding: 0; color: var(--accent-dark); text-decoration: underline; cursor: pointer; font: inherit; }
 .zm-q { margin: 0 0 6px; font-weight: 700; color: var(--ink); line-height: 1.45; }
 .zm-a { margin: 0; color: var(--ink); line-height: 1.5; }
 .zm-a.empty { color: var(--muted); font-style: italic; }

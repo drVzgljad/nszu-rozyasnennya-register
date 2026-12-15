@@ -91,20 +91,49 @@
     if (!shown.length) { $('zmList').innerHTML = '<div class="zm-empty">Нічого не знайдено</div>'; return; }
     $('zmList').innerHTML = shown.map((i, k) => {
       const s = STATUS[i.status];
-      return `<article class="zm-item ${s.cls}">
+      const upd = i.upd ? meetingOf(i.upd) : null;
+      const note = upd
+        ? `<p class="zm-upd">Цю відповідь НСЗУ згодом уточнила на зустрічі № ${upd.n} (${fmtDate(upd.date)}).
+            <button type="button" class="action" data-go="${esc(i.upd)}">Чинна відповідь</button></p>`
+        : (i.upd_of ? `<p class="zm-upd-of">Уточнює попередні відповіді: ${i.upd_of.map((key) => {
+            const m = meetingOf(key);
+            return `<button type="button" class="link" data-go="${esc(key)}">зустріч № ${m.n}, ${fmtDate(m.date).slice(0, 5)}</button>`;
+          }).join(', ')}.</p>` : '');
+      return `<article class="zm-item ${s.cls}${i.upd ? ' outdated' : ''}" id="zm-${cur.n}-${i.id}">
         <div class="zm-meta"><span class="zm-badge ${s.cls}">${s.label}</span>
           <span>${esc(i.time)} · ${i.src === 'чат' ? 'чат' : 'голосом'}</span>
           <span>${hl(i.zoz, terms)}</span>
           <span>${esc(i.topic)}${i.pkg ? ' · пакет ' + esc(i.pkg) : ''}</span></div>
         <p class="zm-q">${hl(i.q, terms)}</p>
         ${i.a ? `<p class="zm-a">${hl(i.a, terms)}</p>` : '<p class="zm-a empty">Відповіді немає</p>'}
+        ${note}
         ${i.a ? `<div class="zm-actions"><button type="button" class="action" data-k="${k}">Скопіювати відповідь</button></div>` : ''}
       </article>`;
     }).join('');
+    $('zmList').querySelectorAll('button[data-go]').forEach((b) => b.addEventListener('click', () => goTo(b.dataset.go)));
     $('zmList').querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(shown[+b.dataset.k].a); b.textContent = 'Скопійовано'; } catch (e) { b.textContent = 'Не вдалося'; }
       setTimeout(() => { b.textContent = 'Скопіювати відповідь'; }, 1500);
     }));
+  }
+
+  // Ключ «зустріч-id питання» (той самий, що в superseded.json і на відкритому сайті зустрічей)
+  function meetingOf(key) {
+    return data.meetings.find((m) => String(m.n) === key.split('-')[0]) || { n: key.split('-')[0], date: '' };
+  }
+
+  function goTo(key) {
+    const m = meetingOf(key);
+    if (!m.items) return;
+    cur = m;
+    st.q = ''; st.status = ''; st.topic = '';
+    $('zmSearch').value = '';
+    renderAll();
+    const el = document.getElementById('zm-' + key);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 2000);
   }
 
   function renderAll() { renderMeetings(); renderInfo(); renderList(); }
