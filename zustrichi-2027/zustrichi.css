@@ -200,3 +200,20 @@ mark { background: var(--warning-bg, #fff3c4); color: inherit; padding: 0 1px; b
 .zo-group-fold::before { content: '▾ '; color: var(--muted); }
 .zo-group-fold[aria-expanded="false"]::before { content: '▸ '; }
 .zo-group-fold:hover { color: var(--accent); }
+
+/* Документ за напрямами (16.12.2026) */
+.zo-export { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.zo-export > summary { padding: 8px 14px; cursor: pointer; font-weight: 600; color: var(--accent); }
+.zo-export[open] > summary { border-bottom: 1px solid var(--line); }
+.zo-export-body { display: grid; gap: 10px; padding: 10px 14px 14px; }
+.zo-export-tools { display: flex; gap: 14px; font-size: 13px; }
+.zo-export button.link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.zo-export button.link:hover { text-decoration: underline; }
+.zo-export-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 4px 16px; }
+.zo-export-groups label, .zo-export-opts label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.35; cursor: pointer; }
+.zo-export-groups input, .zo-export-opts input { margin-top: 3px; flex: 0 0 auto; }
+.zo-export-groups small { color: var(--muted); margin-left: 4px; }
+.zo-export-opts { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.zo-export-go { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
+.zo-export-go .action:disabled { opacity: .5; cursor: not-allowed; }
+.zo-fold-all { flex-wrap: wrap; }

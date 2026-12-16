@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>НавігаторПМГ26 | Зведені відповіді зустрічей з ЗОЗ 2027</title>
   <link rel="stylesheet" href="../styles.css?v=20260808b">
-  <link rel="stylesheet" href="zustrichi.css?v=20261216c">
+  <link rel="stylesheet" href="zustrichi.css?v=20261216d">
   <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
@@ -55,7 +55,29 @@
         <div class="zo-fold-all" id="zoFoldAll" role="group" aria-label="Вигляд списку">
           <button type="button" data-fold-all="answers" aria-pressed="false">Питання з відповідями</button>
           <button type="button" data-fold-all="questions" aria-pressed="true">Лише питання</button>
+          <button type="button" data-fold-all="all" aria-pressed="false" title="Згорнути всі теми: видно лише їхні назви">Згорнути все</button>
         </div>
+        <details class="zo-export" id="zoExport">
+          <summary>⬇ Сформувати документ за напрямами (.docx)</summary>
+          <div class="zo-export-body">
+            <div class="zo-export-tools">
+              <button type="button" class="link" data-exp-all="1">Вибрати всі</button>
+              <button type="button" class="link" data-exp-all="0">Зняти всі</button>
+            </div>
+            <div class="zo-export-groups" id="zoExportGroups"></div>
+            <div class="zo-export-opts">
+              <label><input type="checkbox" id="zoExpAnswers" checked> з відповідями</label>
+              <label><input type="checkbox" id="zoExpBasis" checked> з підставами</label>
+              <label><input type="checkbox" id="zoExpKeys"> з номерами питань зустрічей</label>
+              <label><input type="checkbox" id="zoExpPub"> лише опубліковані на відкритому сайті</label>
+              <label><input type="checkbox" id="zoExpFilter"> лише те, що відібрано пошуком і станом</label>
+            </div>
+            <div class="zo-export-go">
+              <button type="button" class="action" id="zoExpGo">Завантажити .docx</button>
+              <span id="zoExpInfo"></span>
+            </div>
+          </div>
+        </details>
         <div class="zm-count"><span id="zoCount"></span> <button type="button" class="action" id="zoReset">Скинути</button></div>
       </div>
       <div class="zo-layout">
@@ -76,7 +98,9 @@
     </div>
   </footer>
 
-  <script src="official.js?v=20261216d" defer></script>
+  <script src="../pmg-xlsx.js?v=3" defer></script>
+  <script src="../pmg-docx.js?v=20261216a" defer></script>
+  <script src="official.js?v=20261216e" defer></script>
   <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

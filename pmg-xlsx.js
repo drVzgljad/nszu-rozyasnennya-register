@@ -271,5 +271,6 @@
     return name;
   }
 
-  root.PMG_XLSX = { download, build, slug, safeName, xEsc, columnName };
+  // zip - для pmg-docx.js (документ Word той самий ZIP без стиснення)
+  root.PMG_XLSX = { download, build, slug, safeName, xEsc, columnName, zip: zipStore };
 })(window);

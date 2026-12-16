@@ -185,12 +185,15 @@
     section.querySelector('[data-fold-group]').setAttribute('aria-expanded', String(!folded));
   }
 
-  function foldAll(folded) {
-    st.folded = new Set(folded ? all.map((i) => i.id) : []);
-    st.foldedGroups = new Set();
+  /* mode: answers - усе розгорнуто; questions - лише питання; all - лише назви тем (і зміст згорнуто). */
+  function foldAll(mode) {
+    st.folded = new Set(mode === 'answers' ? [] : all.map((i) => i.id));
+    st.foldedGroups = new Set(mode === 'all' ? data.groups.map((g) => g.code) : []);
+    if (mode === 'all') st.open = new Set();
     $('zoFoldAll').querySelectorAll('[data-fold-all]').forEach((b) =>
-      b.setAttribute('aria-pressed', String((b.dataset.foldAll === 'questions') === folded)));
+      b.setAttribute('aria-pressed', String(b.dataset.foldAll === mode)));
     render();
+    if (mode === 'all') $('zoTitle').scrollIntoView({ block: 'start' });
   }
 
   /* Перед переходом зі змісту: тема й картка мають бути розгорнуті. */
@@ -203,7 +206,7 @@
 
   $('zoFoldAll').addEventListener('click', (e) => {
     const b = e.target.closest('[data-fold-all]');
-    if (b) foldAll(b.dataset.foldAll === 'questions');
+    if (b) foldAll(b.dataset.foldAll);
   });
 
   $('zoToc').addEventListener('click', (e) => {
@@ -229,7 +232,10 @@
     const fold = e.target.closest('[data-fold]');
     if (fold) setCardFolded(fold.dataset.fold, !st.folded.has(fold.dataset.fold));
     const foldGroup = e.target.closest('[data-fold-group]');
-    if (foldGroup) setGroupFolded(foldGroup.dataset.foldGroup, !st.foldedGroups.has(foldGroup.dataset.foldGroup));
+    if (foldGroup) {
+      setGroupFolded(foldGroup.dataset.foldGroup, !st.foldedGroups.has(foldGroup.dataset.foldGroup));
+      $('zoFoldAll').querySelector('[data-fold-all="all"]').setAttribute('aria-pressed', 'false');
+    }
     const copy = e.target.closest('[data-copy]');
     if (copy) {
       const issue = all.find((i) => i.id === copy.dataset.copy);
@@ -239,8 +245,88 @@
     if (e.target.closest('[data-to-toc]')) { setMobileToc(true); $('zoToc').scrollIntoView({ block: 'start' }); }
   });
 
-  $('zoSearch').addEventListener('input', (e) => { st.q = e.target.value; render(); });
-  $('zoReset').addEventListener('click', () => { st.q = ''; st.status = ''; $('zoSearch').value = ''; render(); });
+  /* ---------- Документ за вибраними напрямами (.docx через pmg-docx.js) ---------- */
+  const exp = { groups: new Set() };
+  const terms = () => norm(st.q).split(/\s+/).filter(Boolean);
+  const matchNow = (i, t) => (!st.status || i.status === st.status) &&
+    t.every((w) => norm(i.q + ' ' + i.answer + ' ' + (i.basis || '') + ' ' + i.id).includes(w));
+
+  function exportIssues() {
+    const t = terms();
+    const onlyPub = $('zoExpPub').checked, onlyNow = $('zoExpFilter').checked;
+    return all.filter((i) => exp.groups.has(i.group) && (!onlyPub || i.approved) && (!onlyNow || matchNow(i, t)));
+  }
+
+  function renderExport() {
+    $('zoExportGroups').innerHTML = data.groups.map((g) =>
+      `<label><input type="checkbox" data-exp-group="${esc(g.code)}"${exp.groups.has(g.code) ? ' checked' : ''}>
+        <span>${esc(g.title)}<small>${g.issues.length}</small></span></label>`).join('');
+    updateExportInfo();
+  }
+
+  function updateExportInfo() {
+    const n = exportIssues().length;
+    $('zoExpInfo').textContent = exp.groups.size
+      ? `Напрямів: ${exp.groups.size}, питань у документі: ${n}`
+      : 'Позначте хоча б один напрям';
+    $('zoExpGo').disabled = !n;
+    $('zoExpBasis').disabled = !$('zoExpAnswers').checked;
+  }
+
+  function buildBlocks(list) {
+    const withA = $('zoExpAnswers').checked, withB = withA && $('zoExpBasis').checked, withK = $('zoExpKeys').checked;
+    const groups = data.groups.filter((g) => list.some((i) => i.group === g.code));
+    const blocks = [
+      { style: 'title', text: withA ? 'Зведені відповіді на питання закладів охорони здоров\'я' : 'Питання закладів охорони здоров\'я' },
+      { style: 'note', text: `Зустрічі з закладами щодо контрактування на 2027 рік. Стан на ${fmtDate(data.updated)}. ` +
+        `Напрямів: ${groups.length}, питань: ${list.length}.` },
+    ];
+    if (groups.length > 1) {
+      blocks.push({ style: 'h2', text: 'Напрями' });
+      groups.forEach((g, gi) => blocks.push({ style: 'p', text: `${gi + 1}. ${g.title} - ${list.filter((i) => i.group === g.code).length}` }));
+    }
+    groups.forEach((g, gi) => {
+      blocks.push({ style: 'h1', text: `${gi + 1}. ${g.title}` });
+      list.filter((i) => i.group === g.code).forEach((i, qi) => {
+        const s = STATUS[i.status] || STATUS.nszu;
+        blocks.push({ style: 'h2', text: `${gi + 1}.${qi + 1}. ${i.q}` });
+        if (withA) {
+          blocks.push({ style: 'p', indent: true, text: i.answer });
+          if (withB && i.basis) blocks.push({ style: 'p', indent: true, runs: [{ text: 'Підстава. ', bold: true }, { text: i.basis }] });
+        }
+        const meta = [`${i.id}`, s.label, i.approved ? 'на відкритому сайті' : ''].concat(withK && (i.keys || []).length ? ['на зустрічах: ' + i.keys.join(', ')] : []);
+        blocks.push({ style: 'note', text: meta.filter(Boolean).join(' · ') });
+      });
+    });
+    return blocks;
+  }
+
+  $('zoExport').addEventListener('change', (e) => {
+    const box = e.target.closest('[data-exp-group]');
+    if (box) { if (box.checked) exp.groups.add(box.dataset.expGroup); else exp.groups.delete(box.dataset.expGroup); }
+    updateExportInfo();
+  });
+  $('zoExport').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-exp-all]');
+    if (!b) return;
+    exp.groups = new Set(b.dataset.expAll === '1' ? data.groups.map((g) => g.code) : []);
+    renderExport();
+  });
+  $('zoExpGo').addEventListener('click', () => {
+    const list = exportIssues();
+    if (!list.length || !window.PMG_DOCX) return;
+    const codes = data.groups.filter((g) => exp.groups.has(g.code)).map((g) => g.code);
+    const name = window.PMG_DOCX.download({
+      filename: 'zvedeni_vidpovidi_ZOZ_2027_' + (codes.length === data.groups.length ? 'usi' : codes.join('-')),
+      blocks: buildBlocks(list),
+    });
+    $('zoExpInfo').textContent = `Збережено: ${name}`;
+    setTimeout(updateExportInfo, 4000);
+  });
+
+  $('zoSearch').addEventListener('input', (e) => { st.q = e.target.value; render(); updateExportInfo(); });
+  $('zoReset').addEventListener('click', () => { st.q = ''; st.status = ''; $('zoSearch').value = ''; render(); updateExportInfo(); });
+  $('zoStatus').addEventListener('click', () => setTimeout(updateExportInfo));
 
   fetch('data/official.json').then((r) => r.json()).then((d) => {
     data = d;
@@ -256,6 +342,7 @@
     $('zoLead').textContent = `Стан на ${fmtDate(d.updated)}. Одна відповідь на типове питання замість різних усних; ` +
       'у кожної - підстава й посилання на питання зустрічей, з яких її зведено.';
     render();
+    renderExport();
     // Посилання …/official.html#o-P9-3: розгорнути тему в змісті й перейти до питання
     const id = location.hash.startsWith('#o-') ? decodeURIComponent(location.hash.slice(3)) : '';
     const issue = id && all.find((i) => i.id === id);
