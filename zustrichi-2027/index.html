@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>НавігаторПМГ26 | Зустрічі з ЗОЗ: контрактування 2027</title>
   <link rel="stylesheet" href="../styles.css?v=20260808b">
-  <link rel="stylesheet" href="zustrichi.css?v=20261216e">
+  <link rel="stylesheet" href="zustrichi.css?v=20261216f">
   <link rel="stylesheet" href="live-glow.css?v=20261208a">
   <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
-  <script type="module" src="../auth-v2.js?v=20261216a"></script>
+  <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top" data-required-role="expert">
   <header class="hero zm-hero pmg-focus-compact">
@@ -65,9 +65,19 @@
           <span>Пошук у питаннях, відповідях і закладах</span>
           <input id="zmSearch" type="search" placeholder="підрядники · пакет 9 · ліцензія · інсульт…" autocomplete="off">
         </label>
+        <p class="zm-filters-note">У кожному ряду можна вибрати кілька значень: у ряду - будь-яке з них, між рядами - усі умови разом.
+          Кнопка зустрічі вгорі відкриває лише її; щоб узяти питання кількох зустрічей, позначте їх у ряду «Зустрічі».</p>
+        <div class="zm-chips" id="zmMeet" aria-label="Фільтр за зустріччю"></div>
         <div class="zm-chips" id="zmStatus" aria-label="Фільтр за статусом"></div>
         <div class="zm-chips" id="zmTopics" aria-label="Фільтр за темою"></div>
+        <div class="zm-chips" id="zmPkg" aria-label="Фільтр за пакетом"></div>
         <div class="zm-count"><span id="zmCount"></span> <button type="button" class="action" id="zmReset">Скинути</button></div>
+        <div class="zm-report">
+          <button type="button" class="action" id="zmReportGo" disabled>⬇ Звіт .docx</button>
+          <label><input type="checkbox" id="zmRepTopics" checked> за темами</label>
+          <label><input type="checkbox" id="zmRepZoz" checked> з назвами закладів</label>
+          <span>у звіт іде все відібране фільтрами й пошуком</span>
+        </div>
       </div>
       <div class="zm-list" id="zmList"></div>
     </section>
@@ -84,7 +94,9 @@
     </div>
   </footer>
 
-  <script src="zustrichi.js?v=20261216a" defer></script>
+  <script src="../pmg-xlsx.js?v=3" defer></script>
+  <script src="../pmg-docx.js?v=20261216a" defer></script>
+  <script src="zustrichi.js?v=20261216b" defer></script>
   <script type="module" src="live-badge.js?v=20261208b"></script>
   <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
