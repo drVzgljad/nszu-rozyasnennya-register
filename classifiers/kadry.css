@@ -398,3 +398,13 @@ mark.kd-hit {
 .kd-act-links { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .8rem; }
 .kd-act-links a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
 .kd-act-links a:hover { text-decoration: underline; }
+
+/* «Лише Кадри» (16.12.2026, кнопка — спільний модуль pmg-focus.js): шапка й підказки згорнуті,
+   робоча частина — ширше */
+body.pmg-focus .classifiers-hero { padding-top: 10px; padding-bottom: 10px; }
+body.pmg-focus .classifiers-hero .overline,
+body.pmg-focus .classifiers-hero .hero-copy > p,
+body.pmg-focus .classifiers-hero .h1-src,
+body.pmg-focus .kd-examples,
+body.pmg-focus .kd-hint { display: none; }
+body.pmg-focus .kd-main { max-width: 1500px; }
