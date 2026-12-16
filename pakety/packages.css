@@ -14,6 +14,34 @@
   top: 16px;
 }
 .package-search { margin-bottom: 12px; }
+
+/* «Лише колонки»: шапка згорнута до рядка меню, колонки — на всю висоту екрана */
+.focus-toggle {
+  padding: 5px 10px;
+  border: 1px solid #cddbe7;
+  border-radius: 999px;
+  color: var(--accent-dark);
+  background: var(--surface, #fff);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.focus-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft, #e8f2fb); }
+body.pakety-focus .package-hero { padding-top: 10px; padding-bottom: 8px; gap: 0; }
+body.pakety-focus .package-hero .overline,
+body.pakety-focus .package-hero h1,
+body.pakety-focus .package-hero .hero-copy > p,
+body.pakety-focus .package-hero .stats { display: none; }
+body.pakety-focus .packages-layout { max-width: none; padding: 10px 14px 16px; }
+@media (min-width: 1181px) {
+  body.pakety-focus .package-browser,
+  body.pakety-focus .package-outline,
+  body.pakety-focus .package-reader { top: 8px; }
+  body.pakety-focus .package-outline,
+  body.pakety-focus .package-reader { min-height: calc(100vh - 16px); max-height: calc(100vh - 16px); }
+  body.pakety-focus .package-cards { max-height: calc(100vh - 300px); }
+}
 .package-search .results-summary { gap: 12px; }
 .package-search-actions {
   display: inline-flex;
