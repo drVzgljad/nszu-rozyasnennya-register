@@ -136,3 +136,12 @@ mark { background: var(--warning-bg, #fff3c4); color: inherit; padding: 0 1px; b
 .zm-live-link.is-on { border-left-color: #8b5cf6; }
 .zm-live-state { margin-left: 8px; font-size: 13px; font-weight: 600; color: #8b5cf6; white-space: nowrap; }
 .zm-live-state .zm-live-dot { width: 8px; height: 8px; background: #8b5cf6; }
+
+/* Зведені відповіді (official.html) */
+.zo-group { margin: 22px 0 8px; font-size: 17px; color: var(--ink); }
+.zo-group:first-child { margin-top: 4px; }
+.zo-summary { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.zo-basis, .zo-keys { margin: 8px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.zo-keys a { color: var(--accent); }
+.zo-pub { padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
+#zoList .zm-item { margin-bottom: 10px; }

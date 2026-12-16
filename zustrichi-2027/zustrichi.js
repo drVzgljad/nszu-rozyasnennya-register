@@ -146,5 +146,7 @@
     cur = d.meetings[d.meetings.length - 1];
     renderStats();
     renderAll();
+    // Перехід зі зведених відповідей: index.html#zm-<зустріч>-<id>
+    if (location.hash.startsWith('#zm-')) goTo(decodeURIComponent(location.hash.slice(4)));
   }).catch(() => { $('zmList').innerHTML = '<div class="zm-empty">Не вдалося завантажити дані</div>'; });
 })();
