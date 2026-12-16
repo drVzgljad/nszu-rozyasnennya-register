@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero rg-hero">
+  <header class="hero rg-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Нормативна база ПМГ</div>
+      <div class="overline pmg-focus-hide">Нормативна база ПМГ</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -33,14 +33,17 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Нормативна база
+      <div class="pmg-focus-row">
+        <h1>Нормативна база
         <a href="admin.html" class="rg-admin" data-role="expert">⚙️ Управління базою</a>
       </h1>
-      <p>Закони, постанови й накази, на які спирається Програма медичних гарантій, —
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:regulatory" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Закони, постанови й накази, на які спирається Програма медичних гарантій, —
         деревом за контурами і суцільним текстом із якорями на пункти. У картці акта видно,
         які пакети ПМГ-2026 на нього спираються.</p>
     </div>
-    <div class="stats" aria-label="Обсяг розділу">
+    <div class="stats pmg-focus-hide" aria-label="Обсяг розділу">
       <div class="stat"><strong id="statDocs">-</strong><span>актів</span></div>
       <div class="stat rg-stat-text"><strong id="statText">-</strong><span>з повним текстом</span></div>
       <div class="stat"><strong id="statNodes">-</strong><span>пунктів і статей</span></div>
@@ -48,7 +51,7 @@
     </div>
   </header>
 
-  <main class="layout rg-layout">
+  <main class="layout rg-layout pmg-focus-wide">
     <div class="rg-toolbar">
       <div class="rg-search">
         <span class="rg-search-ico" aria-hidden="true">🔍</span>
@@ -114,5 +117,6 @@
   </footer>
 
   <script src="regulatory.js?v=20261204a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

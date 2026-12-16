@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero resolution-hero">
+  <header class="hero resolution-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Програма медичних гарантій 2026</div>
+      <div class="overline pmg-focus-hide">Програма медичних гарантій 2026</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -33,10 +33,13 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Постанова КМУ № 1808</h1>
-      <p>постанова Кабінету Міністрів України від 31.12.2025 № 1808, якою затверджено Порядок реалізації програми державних гарантій медичного обслуговування населення у 2026 році. Нижче представлені проіндексовані пункти постанови та затвердженого нею Порядку реалізації ПМГ у 2026 році: тарифи, коефіцієнти, правила оплати й строки.</p>
+      <div class="pmg-focus-row">
+        <h1>Постанова КМУ № 1808</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:postanova" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">постанова Кабінету Міністрів України від 31.12.2025 № 1808, якою затверджено Порядок реалізації програми державних гарантій медичного обслуговування населення у 2026 році. Нижче представлені проіндексовані пункти постанови та затвердженого нею Порядку реалізації ПМГ у 2026 році: тарифи, коефіцієнти, правила оплати й строки.</p>
     </div>
-    <div class="stats" id="resolutionStats" aria-label="Статистика постанови"></div>
+    <div class="stats pmg-focus-hide" id="resolutionStats" aria-label="Статистика постанови"></div>
   </header>
 
   <!-- Вхід у порівняння з попереднім роком: сама постанова 1503 у розділі не
@@ -110,7 +113,7 @@
   })();
   </script>
 
-  <main class="resolution-layout">
+  <main class="resolution-layout pmg-focus-wide">
     <section class="resolution-browser" aria-label="Пошук норм постанови та Порядку">
       <div class="search-panel resolution-search">
         <label class="search">
@@ -147,5 +150,6 @@
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="../pmg-year.js?v=20261214b" defer></script>
   <script src="resolution.js?v=20261201a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

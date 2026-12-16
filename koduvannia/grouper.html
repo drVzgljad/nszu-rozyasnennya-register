@@ -16,9 +16,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top" data-required-role="expert">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Кодування · випадок → група ·
+      <div class="overline pmg-focus-hide">Кодування · випадок → група ·
         <a class="xnav" href="koder.html">← Кодер</a>
         <a class="xnav" href="index.html">↔ Кодування випадку</a>
         <a class="xnav" href="../drg/index.html">↔ Інструменти ДСГ</a>
@@ -39,9 +39,12 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Групер ДСГ <span class="gr-pill">реконструкція</span></h1>
+      <div class="pmg-focus-row">
+        <h1>Групер ДСГ <span class="gr-pill">реконструкція</span></h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:koduvannia/grouper" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
     </div>
-    <div class="stats" id="grStats" aria-label="Показники групера"></div>
+    <div class="stats pmg-focus-hide" id="grStats" aria-label="Показники групера"></div>
   </header>
 
   <main class="kd-main gr-main">
@@ -114,5 +117,6 @@
   </main>
 
   <script type="module" src="grouper.js?v=20261120a"></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

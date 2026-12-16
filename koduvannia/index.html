@@ -16,9 +16,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Кодування · випадок → група → сума ·
+      <div class="overline pmg-focus-hide">Кодування · випадок → група → сума ·
         <a class="xnav" href="koder.html">← Кодер</a>
         <a class="xnav" href="../classifiers/index.html">↔ Хвороби НК 025</a>
         <a class="xnav" href="../classifiers/nk026.html">↔ Інтервенції НК 026</a>
@@ -40,9 +40,12 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Кодування випадку</h1>
+      <div class="pmg-focus-row">
+        <h1>Кодування випадку</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:koduvannia" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
     </div>
-    <div class="stats" id="kdStats" aria-label="Статистика розділу"></div>
+    <div class="stats pmg-focus-hide" id="kdStats" aria-label="Статистика розділу"></div>
   </header>
 
   <main class="kd-main">
@@ -305,5 +308,6 @@
 <script src="../pmg-search-norm.js?v=20261127a"></script>
 <script src="../pmg-xlsx.js?v=2"></script>
 <script src="koduvannia.js?v=44"></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

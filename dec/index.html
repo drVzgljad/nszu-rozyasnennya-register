@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body>
-  <header class="hero">
+  <header class="hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Державний експертний центр МОЗ України</div>
+      <div class="overline pmg-focus-hide">Державний експертний центр МОЗ України</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -33,14 +33,17 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Стандарти та настанови ДЕЦ МОЗ</h1>
-      <p>Стандарти медичної допомоги, клінічні настанови, уніфіковані протоколи та накази з реєстру ДЕЦ МОЗ України. Шукайте словами, кодом діагнозу МКХ-10 або реєстровим номером.</p>
-      <p class="dec-snapshot" id="decSnapshot"></p>
+      <div class="pmg-focus-row">
+        <h1>Стандарти та настанови ДЕЦ МОЗ</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:dec" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Стандарти медичної допомоги, клінічні настанови, уніфіковані протоколи та накази з реєстру ДЕЦ МОЗ України. Шукайте словами, кодом діагнозу МКХ-10 або реєстровим номером.</p>
+      <p class="dec-snapshot pmg-focus-hide" id="decSnapshot"></p>
     </div>
-    <div class="stats" id="stats" aria-label="Статистика реєстру"></div>
+    <div class="stats pmg-focus-hide" id="stats" aria-label="Статистика реєстру"></div>
   </header>
 
-  <main class="layout">
+  <main class="layout pmg-focus-wide">
     <section class="browser" aria-label="Пошук документів">
       <div class="dec-view-selector">
         <button id="view-search-btn" class="dec-view-btn active">🔍 Фільтри та пошук</button>
@@ -133,5 +136,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="app.js?v=20261124a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

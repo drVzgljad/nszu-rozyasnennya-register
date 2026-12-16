@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero rz-hero">
+  <header class="hero rz-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Офіційні роз'яснення НСЗУ · архів документів ·
+      <div class="overline pmg-focus-hide">Офіційні роз'яснення НСЗУ · архів документів ·
         <a class="xnav" href="../postanova/index.html">↔ Постанова 1808</a>
         <a class="xnav" href="../pakety/index.html">↔ Пакети ПМГ</a>
         <a class="xnav" href="../classifiers/nk026.html">↔ НК 026</a>
@@ -37,12 +37,15 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Роз'яснення НСЗУ</h1>
-      <p>Кожен лист — з паспортом, повним текстом до окремого речення, таблицями
+      <div class="pmg-focus-row">
+        <h1>Роз'яснення НСЗУ</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:rozjasnennya" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Кожен лист — з паспортом, повним текстом до окремого речення, таблицями
          додатків, кодами, зшитими з класифікаторами, і зв'язками «скасовує /
          доповнює / уточнює». Бібліотека звіряється з архівом НСЗУ щодоби.</p>
     </div>
-    <div class="stats" id="rzStats" aria-label="Статистика реєстру"></div>
+    <div class="stats pmg-focus-hide" id="rzStats" aria-label="Статистика реєстру"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -50,7 +53,7 @@
     <button class="mobile-tab" data-tab="detail" type="button">Документ</button>
   </nav>
 
-  <main class="rz-layout" data-active="browser">
+  <main class="rz-layout pmg-focus-wide" data-active="browser">
     <section class="rz-browser" aria-label="Пошук роз'яснень">
       <div class="search-panel rz-search">
         <label class="search">
@@ -107,5 +110,6 @@
   </footer>
 
   <script type="module" src="rozjasnennya.js?v=20261124a"></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

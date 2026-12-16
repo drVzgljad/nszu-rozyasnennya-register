@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top" data-required-role="expert">
-  <header class="hero zm-hero">
+  <header class="hero zm-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Сервіси · Взаємодія</div>
+      <div class="overline pmg-focus-hide">Сервіси · Взаємодія</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -33,11 +33,14 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Зустрічі з ЗОЗ: контрактування 2027</h1>
-      <p>Цикл зустрічей НСЗУ із закладами щодо укладення договорів на 2027 рік: що оголосила НСЗУ,
+      <div class="pmg-focus-row">
+        <h1>Зустрічі з ЗОЗ: контрактування 2027</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:zustrichi-2027" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Цикл зустрічей НСЗУ із закладами щодо укладення договорів на 2027 рік: що оголосила НСЗУ,
       питання закладів і відповіді. Зібрано з транскрипту й чату Teams. <a href="official.html">Зведені відповіді →</a> · <a href="analityka.html">Аналітика питань →</a></p>
     </div>
-    <div class="stats" id="zmStats" aria-label="Статистика"></div>
+    <div class="stats pmg-focus-hide" id="zmStats" aria-label="Статистика"></div>
   </header>
 
   <main class="zm-main">
@@ -83,5 +86,6 @@
 
   <script src="zustrichi.js?v=20261216a" defer></script>
   <script type="module" src="live-badge.js?v=20261208b"></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

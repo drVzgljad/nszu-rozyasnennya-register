@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top" data-required-role="registered">
-  <header class="hero questions-hero">
+  <header class="hero questions-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Робочий простір · Ранкові зустрічі</div>
+      <div class="overline pmg-focus-hide">Робочий простір · Ранкові зустрічі</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -33,11 +33,14 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Питання ЗОЗ: шпаргалка ранкових зустрічей</h1>
-      <p>Всі питання закладів і відповіді НСЗУ з ранкових зустрічей та опитувальника — з миттєвим пошуком.
+      <div class="pmg-focus-row">
+        <h1>Питання ЗОЗ: шпаргалка ранкових зустрічей</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:zoz-questions" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Всі питання закладів і відповіді НСЗУ з ранкових зустрічей та опитувальника — з миттєвим пошуком.
       Знайшли схоже питання — скопіювали відповідь — вставили в чат зустрічі.</p>
     </div>
-    <div class="stats" id="questionsStats" aria-label="Статистика питань"></div>
+    <div class="stats pmg-focus-hide" id="questionsStats" aria-label="Статистика питань"></div>
   </header>
 
   <div class="qtabs" role="tablist" aria-label="Режим розділу">
@@ -146,5 +149,6 @@
   </footer>
 
   <script type="module" src="questions.js?v=20260903c" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

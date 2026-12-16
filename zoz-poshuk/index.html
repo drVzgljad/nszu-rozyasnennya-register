@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero poshuk-hero">
+  <header class="hero poshuk-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Аналітика та реєстри ПМГ</div>
+      <div class="overline pmg-focus-hide">Аналітика та реєстри ПМГ</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -33,10 +33,13 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Хто це лікує</h1>
-      <p>Пошук законтрактованого закладу за кодом чи назвою хвороби, назвою операції, обладнанням (КТ, МРТ, ангіограф) або номером пакета. Для відповідей на звернення: перелік з адресами місць надання послуг можна скопіювати одним рухом.</p>
+      <div class="pmg-focus-row">
+        <h1>Хто це лікує</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:zoz-poshuk" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Пошук законтрактованого закладу за кодом чи назвою хвороби, назвою операції, обладнанням (КТ, МРТ, ангіограф) або номером пакета. Для відповідей на звернення: перелік з адресами місць надання послуг можна скопіювати одним рухом.</p>
     </div>
-    <div class="stats" aria-label="Обсяг довідника">
+    <div class="stats pmg-focus-hide" aria-label="Обсяг довідника">
       <div class="stat">
         <strong id="statProviders">-</strong>
         <span>закладів у базі</span>
@@ -52,7 +55,7 @@
     </div>
   </header>
 
-  <main class="layout poshuk-layout">
+  <main class="layout poshuk-layout pmg-focus-wide">
     <section class="poshuk-panel" aria-label="Пошук">
       <label class="poshuk-search">
         <span>Що шукаємо</span>
@@ -154,5 +157,6 @@
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="poshuk.js?v=20260805h" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

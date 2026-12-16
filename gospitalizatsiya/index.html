@@ -16,9 +16,9 @@
 </head>
 <body id="top" data-required-role="expert">
 
-  <header class="hero gp-hero">
+  <header class="hero gp-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Нормативна база ПМГ</div>
+      <div class="overline pmg-focus-hide">Нормативна база ПМГ</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -34,12 +34,15 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Критерії госпіталізації</h1>
-      <p class="gp-sub">Наказ МОЗ від 30 липня 2026 року № 1044. Документ клінічний,
+      <div class="pmg-focus-row">
+        <h1>Критерії госпіталізації</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:gospitalizatsiya" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="gp-sub pmg-focus-hide">Наказ МОЗ від 30 липня 2026 року № 1044. Документ клінічний,
         але вирішує питання, яке в системі досі не мало відповіді: чи мав цей пацієнт
         лежати. Тут — повний текст, розбір дотику до ПМГ і те, що МОЗ сказав уголос.</p>
     </div>
-    <div class="stats" aria-label="Обсяг розділу">
+    <div class="stats pmg-focus-hide" aria-label="Обсяг розділу">
       <div class="stat"><strong id="statSections">-</strong><span>розділи стандарту</span></div>
       <div class="stat"><strong id="statBlocks">-</strong><span>пунктів і критеріїв</span></div>
       <div class="stat"><strong id="statStates">-</strong><span>груп станів</span></div>
@@ -47,7 +50,7 @@
     </div>
   </header>
 
-  <main class="layout gp-layout">
+  <main class="layout gp-layout pmg-focus-wide">
 
     <div class="gp-tabs" role="tablist" aria-label="Режим перегляду">
       <button class="gp-tab is-active" id="tabAnalysis" role="tab" aria-selected="true" type="button">🧭 Розбір</button>
@@ -108,5 +111,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script src="gosp.js?v=20260831g" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

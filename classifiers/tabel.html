@@ -16,9 +16,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Накази МОЗ · табелі та примірні табелі оснащення ·
+      <div class="overline pmg-focus-hide">Накази МОЗ · табелі та примірні табелі оснащення ·
         <a class="xnav" href="nk024.html">↔ Медвироби НК 024</a>
         <a class="xnav" href="nk031.html">↔ Номенклатура НК 031</a>
         <a class="xnav" href="../pakety/index.html">↔ Пакети ПМГ</a>
@@ -41,14 +41,17 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Табелі оснащення закладів охорони здоров'я</h1>
-      <p>Що і в якій кількості має бути в підрозділі — за наказами МОЗ. Для ПМГ це не довідка,
+      <div class="pmg-focus-row">
+        <h1>Табелі оснащення закладів охорони здоров'я</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:classifiers/tabel" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Що і в якій кількості має бути в підрозділі — за наказами МОЗ. Для ПМГ це не довідка,
          а критична умова: специфікації вимагають підрозділів, <em>обладнаних відповідно до табелю
          матеріально-технічного оснащення</em>, а договір з НСЗУ зобов'язує їх дотримуватися.
          Тут зібрано реєстр табелів, а для тих, чий офіційний текст доступний, — усі позиції
          з пошуком і можливістю скопіювати табель профілю для звірки.</p>
     </div>
-    <div class="stats" id="tbStats" aria-label="Статистика розділу"></div>
+    <div class="stats pmg-focus-hide" id="tbStats" aria-label="Статистика розділу"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -56,7 +59,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Картка</button>
   </nav>
 
-  <main class="nk-layout" data-active="browser">
+  <main class="nk-layout pmg-focus-wide" data-active="browser">
     <!-- ЛІВА ПАНЕЛЬ: пошук + каскад -->
     <section class="nk-browser" aria-label="Пошук і навігація табелів">
       <div class="search-panel nk-search">
@@ -134,5 +137,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="tabel.js?v=20261120a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

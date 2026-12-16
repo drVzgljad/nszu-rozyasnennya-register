@@ -14,9 +14,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top" data-required-role="expert">
-  <header class="hero zm-hero">
+  <header class="hero zm-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Сервіси · Взаємодія</div>
+      <div class="overline pmg-focus-hide">Сервіси · Взаємодія</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -32,11 +32,14 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Зведені відповіді зустрічей з ЗОЗ</h1>
-      <p>Типові питання закладів на зустрічах щодо контрактування 2027, згруповані за темами, і одна письмова
+      <div class="pmg-focus-row">
+        <h1>Зведені відповіді зустрічей з ЗОЗ</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:zustrichi-2027/official" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Типові питання закладів на зустрічах щодо контрактування 2027, згруповані за темами, і одна письмова
       відповідь на кожне. <a href="index.html">← Зустрічі по днях</a> · <a href="analityka.html">Аналітика питань</a></p>
     </div>
-    <div class="stats" id="zoStats" aria-label="Статистика"></div>
+    <div class="stats pmg-focus-hide" id="zoStats" aria-label="Статистика"></div>
   </header>
 
   <main class="zm-main">
@@ -74,5 +77,6 @@
   </footer>
 
   <script src="official.js?v=20261216d" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

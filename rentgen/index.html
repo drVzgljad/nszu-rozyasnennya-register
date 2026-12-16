@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero rt-hero">
+  <header class="hero rt-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Нормативна база ПМГ</div>
+      <div class="overline pmg-focus-hide">Нормативна база ПМГ</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -33,11 +33,14 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Рентген та джерела іонізуючого випромінювання</h1>
-      <p>Починається з питання, а не з переліку наказів: що робити, що це потягне
+      <div class="pmg-focus-row">
+        <h1>Рентген та джерела іонізуючого випромінювання</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:rentgen" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Починається з питання, а не з переліку наказів: що робити, що це потягне
         для пакета і де це написано.</p>
     </div>
-    <div class="stats" aria-label="Обсяг розділу">
+    <div class="stats pmg-focus-hide" aria-label="Обсяг розділу">
       <div class="stat"><strong id="statCases">-</strong><span>розборів рішень</span></div>
       <div class="stat"><strong id="statPkg">-</strong><span>пакетів ПМГ з ДІВ</span></div>
       <div class="stat"><strong id="statDocs">-</strong><span>актів у базі</span></div>
@@ -45,7 +48,7 @@
     </div>
   </header>
 
-  <main class="layout rt-layout">
+  <main class="layout rt-layout pmg-focus-wide">
     <div class="rt-tabs" role="tablist" aria-label="Режим перегляду">
       <button class="rt-tab is-active" id="tabCases" role="tab" aria-selected="true" type="button">🧭 Рішення</button>
       <button class="rt-tab" id="tabPkg" role="tab" aria-selected="false" type="button">🩻 Пакет → дозвіл</button>
@@ -128,5 +131,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script src="rentgen.js?v=20260810c" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

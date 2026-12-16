@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero resolution-hero">
+  <header class="hero resolution-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Програма медичних гарантій · порівняння років</div>
+      <div class="overline pmg-focus-hide">Програма медичних гарантій · порівняння років</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -33,15 +33,18 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Тарифи й коефіцієнти: 2025 ↔ 2026</h1>
-      <p>Порівняння ставок і коригувальних коефіцієнтів між постановою КМУ від 24.12.2024 № 1503 (ПМГ&#8209;2025) і постановою від 31.12.2025 № 1808 (ПМГ&#8209;2026). Кожне число супроводжується посиланням на главу й пункт постанови, з якої воно взяте, — щоб цифру можна було перевірити, а не приймати на віру.</p>
+      <div class="pmg-focus-row">
+        <h1>Тарифи й коефіцієнти: 2025 ↔ 2026</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:postanova/porivnyannya" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Порівняння ставок і коригувальних коефіцієнтів між постановою КМУ від 24.12.2024 № 1503 (ПМГ&#8209;2025) і постановою від 31.12.2025 № 1808 (ПМГ&#8209;2026). Кожне число супроводжується посиланням на главу й пункт постанови, з якої воно взяте, — щоб цифру можна було перевірити, а не приймати на віру.</p>
     </div>
-    <div class="stats" id="cmpStats" aria-label="Обсяг порівняння"></div>
+    <div class="stats pmg-focus-hide" id="cmpStats" aria-label="Обсяг порівняння"></div>
   </header>
 
   <section class="cmp-sources" id="cmpSources" aria-label="Редакції, за якими зроблено порівняння"></section>
 
-  <main class="cmp-layout">
+  <main class="cmp-layout pmg-focus-wide">
     <div class="cmp-controls">
       <div class="cmp-tabs" id="cmpTabs" role="tablist" aria-label="Що порівнюємо"></div>
       <div class="cmp-filters">
@@ -93,5 +96,6 @@
   <script src="../pmg-xlsx.js?v=2" defer></script>
   <script src="../pmg-year.js?v=20261214b" defer></script>
   <script src="porivnyannya.js?v=20261201a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

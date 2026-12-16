@@ -16,9 +16,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Довідник · LOINC <span id="loVer">2.82</span> · лабораторні та клінічні спостереження ·
+      <div class="overline pmg-focus-hide">Довідник · LOINC <span id="loVer">2.82</span> · лабораторні та клінічні спостереження ·
         <a class="xnav" href="index.html">↔ Хвороби НК 025</a>
         <a class="xnav" href="nk026.html">↔ Інтервенції НК 026</a>
         <a class="xnav" href="nk024.html">↔ Медвироби НК 024</a>
@@ -41,14 +41,17 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>LOINC — довідник лабораторних кодів</h1>
-      <p>Міжнародний стандарт LOINC® для позначення лабораторних та клінічних спостережень.
+      <div class="pmg-focus-row">
+        <h1>LOINC — довідник лабораторних кодів</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:classifiers/loinc" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Міжнародний стандарт LOINC® для позначення лабораторних та клінічних спостережень.
          Кожен код описано шістьма осями: <em>Компонент · Властивість · Час · Система · Шкала · Метод</em>.
          Українські назви — офіційні там, де їх надано у мовному варіанті LOINC; для решти складено
          автоматично з офіційного глосарію (позначено бейджем). LOINC <strong>не є</strong> національним
          класифікатором України — наведено як довідковий інструмент, без прив'язки до пакетів ПМГ.</p>
     </div>
-    <div class="stats" id="loStats" aria-label="Статистика довідника"></div>
+    <div class="stats pmg-focus-hide" id="loStats" aria-label="Статистика довідника"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -56,7 +59,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Паспорт коду</button>
   </nav>
 
-  <main class="nk-layout" data-active="browser">
+  <main class="nk-layout pmg-focus-wide" data-active="browser">
     <!-- ЛІВА ПАНЕЛЬ: мова + пошук + каскад -->
     <section class="nk-browser" aria-label="Пошук і навігація довідника">
       <div class="search-panel nk-search">
@@ -129,5 +132,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="loinc.js?v=20261120a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

@@ -16,9 +16,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Додаток 7 до Ліцензійних умов · наказ МОЗ № 1065 ·
+      <div class="overline pmg-focus-hide">Додаток 7 до Ліцензійних умов · наказ МОЗ № 1065 ·
         <a class="xnav" href="posady.html">↔ Характеристики ДКХП-78</a>
         <a class="xnav" href="../pakety/index.html">↔ Пакети ПМГ-2026</a>
         <a class="xnav" href="../rentgen/index.html?doc=285-2016">↔ Ліцензійні умови</a></div>
@@ -37,8 +37,11 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Спеціальності та посади<span class="h1-src">Чинні реєстри · Перелік МОЗ № 1065 і Додаток 7 до Ліцензійних умов</span></h1>
-      <p>Дві осі, які вирішують, хто має право працювати в закладі. <b>Спеціальність</b> —
+      <div class="pmg-focus-row">
+        <h1>Спеціальності та посади<span class="h1-src pmg-focus-hide">Чинні реєстри · Перелік МОЗ № 1065 і Додаток 7 до Ліцензійних умов</span></h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:classifiers/specialnosti" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Дві осі, які вирішують, хто має право працювати в закладі. <b>Спеціальність</b> —
          те, за чим видається ліцензія на медичну практику (Додаток&nbsp;7 до Ліцензійних
          умов). <b>Посада</b> — те, що заклад вписує у штатний розпис (Перелік МОЗ).
          Досі вони жили в різних актах і ніде не перетиналися; з&nbsp;01.09.2026 пункт&nbsp;32
@@ -47,7 +50,7 @@
          у <a href="posady.html">довіднику посад</a>.</p>
       <div class="spec-banner" id="specBanner" hidden></div>
     </div>
-    <div class="stats" id="spStats" aria-label="Статистика розділу"></div>
+    <div class="stats pmg-focus-hide" id="spStats" aria-label="Статистика розділу"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -55,7 +58,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Паспорт</button>
   </nav>
 
-  <main class="nk-layout" data-active="browser">
+  <main class="nk-layout pmg-focus-wide" data-active="browser">
     <section class="nk-browser" aria-label="Пошук спеціальностей і посад">
       <div class="search-panel nk-search">
         <div class="spec-toggle" role="tablist" aria-label="Реєстр">
@@ -174,5 +177,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="specialnosti.js?v=20261120a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

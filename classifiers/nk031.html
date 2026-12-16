@@ -16,9 +16,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Національний класифікатор · НК 031:2024 · EMDN ·
+      <div class="overline pmg-focus-hide">Національний класифікатор · НК 031:2024 · EMDN ·
         <a class="xnav" href="nk024.html">↔ Медвироби НК 024</a>
         <a class="xnav" href="index.html">↔ Хвороби НК 025</a>
         <a class="xnav" href="nk026.html">↔ Інтервенції НК 026</a>
@@ -41,14 +41,17 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Номенклатура медичних виробів НК 031</h1>
-      <p>НК&nbsp;031:2024 — адаптований переклад європейської номенклатури EMDN: 8&nbsp;342 позиції
+      <div class="pmg-focus-row">
+        <h1>Номенклатура медичних виробів НК 031</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:classifiers/nk031" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">НК&nbsp;031:2024 — адаптований переклад європейської номенклатури EMDN: 8&nbsp;342 позиції
          у семирівневому дереві з&nbsp;22 категорій. Чинний з&nbsp;01.09.2025 паралельно з
          НК&nbsp;024:2023 (GMDN), обидва названо в&nbsp;пункті&nbsp;9 постанови&nbsp;1808.
          Для ідентифікації конкретного виробу придатні лише позиції <b>найнижчого рівня</b>.
          У паспорті кожної позиції — місток до ймовірних відповідників у&nbsp;НК&nbsp;024.</p>
     </div>
-    <div class="stats" id="emStats" aria-label="Статистика класифікатора"></div>
+    <div class="stats pmg-focus-hide" id="emStats" aria-label="Статистика класифікатора"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -56,7 +59,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Паспорт позиції</button>
   </nav>
 
-  <main class="nk-layout" data-active="browser">
+  <main class="nk-layout pmg-focus-wide" data-active="browser">
     <!-- ЛІВА ПАНЕЛЬ: пошук + каскад -->
     <section class="nk-browser" aria-label="Пошук і навігація класифікатора">
       <div class="search-panel nk-search">
@@ -158,5 +161,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="nk031.js?v=20261120a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

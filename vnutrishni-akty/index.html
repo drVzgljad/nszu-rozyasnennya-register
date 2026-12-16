@@ -18,9 +18,9 @@
      вставляє сам auth-v2.js — власного блоку тут бути не повинно. -->
 <body id="top" data-required-role="expert">
 
-  <header class="hero va-hero">
+  <header class="hero va-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Як ми працюємо всередині</div>
+      <div class="overline pmg-focus-hide">Як ми працюємо всередині</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -36,19 +36,22 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Внутрішні акти НСЗУ</h1>
-      <p class="va-sub">Питання, на які внутрішні акти НСЗУ дають нормативну
+      <div class="pmg-focus-row">
+        <h1>Внутрішні акти НСЗУ</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:vnutrishni-akty" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="va-sub pmg-focus-hide">Питання, на які внутрішні акти НСЗУ дають нормативну
         відповідь: який строк має цей документ, хто його опрацьовує і як говорити про
         роботу Служби назовні. Це не нормативна база ПМГ — це порядок роботи самої Служби.</p>
     </div>
-    <div class="stats" aria-label="Обсяг розділу">
+    <div class="stats pmg-focus-hide" aria-label="Обсяг розділу">
       <div class="stat"><strong id="statKinds">—</strong><span>видів документів зі строком</span></div>
       <div class="stat"><strong id="statUnits">—</strong><span>підрозділів у матриці</span></div>
       <div class="stat"><strong id="statTopics">—</strong><span>типів питань</span></div>
     </div>
   </header>
 
-  <main class="layout va-layout">
+  <main class="layout va-layout pmg-focus-wide">
 
     <div class="va-tabs" role="tablist" aria-label="Режим перегляду">
       <button class="va-tab is-active" id="tabStroky" role="tab" aria-selected="true" type="button">⏱️ Строки</button>
@@ -135,5 +138,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script type="module" src="akty.js?v=20261006b"></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

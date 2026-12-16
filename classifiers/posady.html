@@ -33,9 +33,9 @@
   <script type="module">if (!window.PO_EMBED) import("../auth-v2.js?v=20261214a");</script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Довідник кваліфікаційних характеристик · Випуск 78 · коди посад НСЗУ 2026 ·
+      <div class="overline pmg-focus-hide">Довідник кваліфікаційних характеристик · Випуск 78 · коди посад НСЗУ 2026 ·
         <a class="xnav" href="specialnosti.html">↔ Спеціальності та посади</a>
         <a class="xnav" href="index.html">↔ Хвороби НК 025</a>
         <a class="xnav" href="nk026.html">↔ Інтервенції НК 026</a>
@@ -57,12 +57,15 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Посади в охороні здоров'я<span class="h1-src">Реєстр ДКХП-78 · характеристики, коди ЕСОЗ, вимоги пакетів</span></h1>
+      <div class="pmg-focus-row">
+        <h1>Посади в охороні здоров'я<span class="h1-src pmg-focus-hide">Реєстр ДКХП-78 · характеристики, коди ЕСОЗ, вимоги пакетів</span></h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:classifiers/posady" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
       <!-- Опис розділу переїхав під робочу зону (.nk-about перед футером):
            у шапці він відтісняв пошук і каскад униз, а читають його один раз,
            а шукають посади щодня. -->
     </div>
-    <div class="stats" id="poStats" aria-label="Статистика розділу"></div>
+    <div class="stats pmg-focus-hide" id="poStats" aria-label="Статистика розділу"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -70,7 +73,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Паспорт посади</button>
   </nav>
 
-  <main class="nk-layout" data-active="browser">
+  <main class="nk-layout pmg-focus-wide" data-active="browser">
     <!-- ЛІВА ПАНЕЛЬ: пошук + каскад -->
     <section class="nk-browser" aria-label="Пошук і навігація довідника посад">
       <div class="search-panel nk-search">
@@ -191,5 +194,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="posady.js?v=20261130a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

@@ -20,9 +20,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero contracts-hero">
+  <header class="hero contracts-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Аналітика та реєстри ПМГ</div>
+      <div class="overline pmg-focus-hide">Аналітика та реєстри ПМГ</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -38,10 +38,13 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Укладені договори про медобслуговування</h1>
-      <p>Шукайте та аналізуйте договори закладу охорони здоров'я (ЗОЗ) з НСЗУ: суми фінансування, переліки медичних послуг, місця надання послуг та коефіцієнти.</p>
+      <div class="pmg-focus-row">
+        <h1>Укладені договори про медобслуговування</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:zoz-dogovr" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Шукайте та аналізуйте договори закладу охорони здоров'я (ЗОЗ) з НСЗУ: суми фінансування, переліки медичних послуг, місця надання послуг та коефіцієнти.</p>
     </div>
-    <div class="stats" id="contractsStats" aria-label="Статистика договорів">
+    <div class="stats pmg-focus-hide" id="contractsStats" aria-label="Статистика договорів">
       <div class="stat">
         <strong id="statContractsCount">-</strong>
         <span>договорів</span>
@@ -57,7 +60,7 @@
     </div>
   </header>
 
-  <main class="layout contracts-layout">
+  <main class="layout contracts-layout pmg-focus-wide">
     <section class="contracts-browser" aria-label="Пошук договорів">
       <div class="search-panel contracts-search">
         <label class="search">
@@ -202,5 +205,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="../provider-private.js?v=20260913a" defer></script>
   <script src="contracts.js?v=20260913a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

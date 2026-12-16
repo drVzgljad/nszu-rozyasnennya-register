@@ -17,9 +17,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top" data-required-role="expert">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Коди ЕСОЗ · внутрішній довідник ·
+      <div class="overline pmg-focus-hide">Коди ЕСОЗ · внутрішній довідник ·
         <a class="xnav" href="nk026.html">↔ Інтервенції НК 026</a>
         <a class="xnav" href="loinc.html">↔ LOINC</a>
         <a class="xnav" href="posady.html">↔ Посади</a>
@@ -39,8 +39,11 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Коди ЕСОЗ</h1>
-      <p>Коди на кшталт <code>A37001</code> стоять у таблиці співставлення, у роз'ясненнях і в
+      <div class="pmg-focus-row">
+        <h1>Коди ЕСОЗ</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:classifiers/esoz" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="pmg-focus-hide">Коди на кшталт <code>A37001</code> стоять у таблиці співставлення, у роз'ясненнях і в
          пакетах. Це <strong>перелік послуг ЕСОЗ, наведений у самому виданні
          НК&nbsp;026:2021</strong> окремо від кодів інтервенцій, — саме тому документи НСЗУ
          посилаються на них як «код за НК_26». Формати різні: інтервенція має вигляд
@@ -49,7 +52,7 @@
          якого джерела взято кожен варіант назви. Ці ж коди тепер шукаються і на сторінці
          <a class="xnav" href="nk026.html">НК&nbsp;026</a>.</p>
     </div>
-    <div class="stats" id="esStats" aria-label="Статистика розділу"></div>
+    <div class="stats pmg-focus-hide" id="esStats" aria-label="Статистика розділу"></div>
   </header>
 
   <!-- Access Denied Overlay (Controlled by auth-v2.js) -->
@@ -66,7 +69,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Картка коду</button>
   </nav>
 
-  <main class="nk-layout" data-active="browser">
+  <main class="nk-layout pmg-focus-wide" data-active="browser">
     <!-- ЛІВА ПАНЕЛЬ -->
     <section class="nk-browser" aria-label="Пошук кодів ЕСОЗ">
       <div class="search-panel nk-search">
@@ -145,5 +148,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script src="esoz.js?v=20260814b" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

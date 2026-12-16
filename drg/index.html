@@ -20,9 +20,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Інструменти ДСГ · код → група → сума ·
+      <div class="overline pmg-focus-hide">Інструменти ДСГ · код → група → сума ·
         <a class="xnav" href="../koduvannia/koder.html">← Кодер</a>
         <a class="xnav" href="../classifiers/index.html">↔ Хвороби НК 025</a>
         <a class="xnav" href="../classifiers/nk026.html">↔ Інтервенції НК 026</a>
@@ -44,9 +44,12 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Інструменти діагностично-споріднених груп</h1>
+      <div class="pmg-focus-row">
+        <h1>Інструменти діагностично-споріднених груп</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:drg" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
     </div>
-    <div class="stats" id="drgStats" aria-label="Статистика розділу"></div>
+    <div class="stats pmg-focus-hide" id="drgStats" aria-label="Статистика розділу"></div>
   </header>
 
   <nav class="drg-tabs" role="tablist" aria-label="Інструменти">
@@ -60,7 +63,7 @@
     <a class="drg-tab drg-tab-link" href="../koduvannia/index.html">🧭 Кодування випадку →</a>
   </nav>
 
-  <main class="drg-main">
+  <main class="drg-main pmg-focus-wide">
     <!-- ─────────── Модуль 1. Паспорт коду ─────────── -->
     <section class="drg-mod" id="mod-passport" role="tabpanel" aria-label="Паспорт коду">
       <div class="search-panel nk-search drg-panel">
@@ -251,5 +254,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script type="module" src="drg.js?v=20261112a"></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>
