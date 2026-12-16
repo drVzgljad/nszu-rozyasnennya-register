@@ -719,6 +719,19 @@ mark { padding: 0 2px; border-radius: 3px; color: inherit; background: #ffe69a; 
 .ap-docs ol { margin: 0; padding: 0; list-style: none; }
 .ap-docs li { margin: 0 0 8px; font-size: 13px; line-height: 1.45; }
 .ap-docs li small { display: block; margin-left: 23px; color: var(--muted); }
+/* Позиція НСЗУ щодо зауважень МОЗ (з 16.12.2026) */
+.ap-pos { display: inline-block; margin-top: 3px; padding: 0 6px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+  line-height: 18px; text-decoration: none; background: var(--ap-sent-bg); color: var(--ap-sent-ink); }
+a.ap-pos:hover, a.ap-pos:focus-visible { text-decoration: underline; }
+.ap-pos-taken { background: var(--ap-ok-bg); color: var(--ap-ok-ink); }
+.ap-pos-partly { background: var(--ap-warn-bg); color: var(--ap-warn-ink); }
+.ap-pos-not_taken { background: var(--ap-ask-bg); color: var(--ap-ask-ink); }
+.ap-positions { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ap-positions h3 { margin: 0 0 8px; font-size: 15px; }
+.ap-positions ul { margin: 0; padding: 0; list-style: none; }
+.ap-positions li { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; line-height: 1.45; scroll-margin-top: 90px; }
+.ap-positions li:target { background: var(--ap-row-hi); }
+.ap-positions li p { margin: 5px 0 0; }
 
 /* Широкий екран: схема на місці бічної панелі й читалки */
 @media (min-width: 1181px) {

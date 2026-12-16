@@ -38,8 +38,10 @@
     return `<td class="ap-cell" data-step="${step}" data-label="${step} · ${esc(label)}">${events.map((e) => {
       const doc = docs[e.doc_id];
       const text = e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.text)}</a>` : esc(e.text);
+      // Позиція НСЗУ щодо зауважень МОЗ — посилання на розділ під таблицею
+      const pos = e.position ? `<a class="ap-pos ap-pos-${esc(e.position.verdict)}" href="#ap-pos-${esc(e.doc_id)}-${esc(p.number)}">${esc(e.position.label)}</a>` : "";
       return `<div class="ap-ev ap-${RESULT[e.result] || "none"}" title="${esc(doc ? doc.doc : "")}">
-        <span class="ap-mark" aria-hidden="true"></span><span class="ap-ev-text">${text}<small>${dateUa(e.date)}</small></span></div>`;
+        <span class="ap-mark" aria-hidden="true"></span><span class="ap-ev-text">${text}<small>${dateUa(e.date)}</small>${pos}</span></div>`;
     }).join("")}</td>`;
   }
 
@@ -87,6 +89,19 @@
     }).join("");
     const docList = data.docs.map((d) => `<li><span class="ap-step-no">${d.step}</span>
       <b>${dateUa(d.date)} · ${esc(d.who)}.</b> ${esc(d.kind)} — ${esc(d.doc)}${d.note ? `<small>${esc(d.note)}</small>` : ""}</li>`).join("");
+    // Позиції НСЗУ щодо зауважень МОЗ (з 16.12.2026): документ із positions_title, пакети в межах фільтра
+    const positions = data.docs.filter((d) => d.positions_title).map((d) => {
+      const items = rows.map((p) => ({ p, e: p.events.find((e) => e.doc_id === d.id && e.position) }))
+        .filter((x) => x.e);
+      if (!items.length) return "";
+      return `<section class="ap-positions" aria-label="${esc(d.positions_title)}">
+        <h3>${esc(d.positions_title)}</h3>
+        <p class="ap-note">${esc(d.doc)}. Як записано в листі; редакції вимог — у лапках.</p>
+        <ul>${items.map(({ p, e }) => `<li id="ap-pos-${esc(d.id)}-${esc(p.number)}">
+          <b>${esc(p.number)} ${esc(p.title)}</b> <span class="ap-pos ap-pos-${esc(e.position.verdict)}">${esc(e.position.label)}</span>
+          <p>${esc(e.position.text)}</p></li>`).join("")}</ul>
+      </section>`;
+    }).join("");
     const merged = (data.merged || []).map((m) => m.number).join(", ");
     return `
       <h2>Етапи погодження ПМГ-2027: пакети та постанова</h2>
@@ -107,6 +122,7 @@
         </table></div>
         ${merged ? `<p class="ap-note">Пакети 2026 року ${esc(merged)} як окремі в проєкті 2027 року не подавались: їх інтегровано до пакета 9.</p>` : ""}
       </section>
+      ${positions}
       <section class="ap-docs" aria-label="Документи">
         <h3>Документи-підстави</h3>
         <ol>${docList}</ol>
