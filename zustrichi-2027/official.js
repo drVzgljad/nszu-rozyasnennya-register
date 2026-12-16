@@ -245,6 +245,7 @@
   fetch('data/official.json').then((r) => r.json()).then((d) => {
     data = d;
     all = d.groups.flatMap((g) => g.issues.map((i) => Object.assign({ group: g.code }, i)));
+    st.folded = new Set(all.map((i) => i.id));   // за замовчуванням видно лише питання
     const pub = all.filter((i) => i.approved).length;
     $('zoStats').innerHTML = [
       ['Типових питань', all.length],
