@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top" data-required-role="expert">
-  <header class="hero algorithms-hero">
+  <header class="hero algorithms-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Правила кодування · наказ НСЗУ № 377</div>
+      <div class="overline pmg-focus-hide">Правила кодування · наказ НСЗУ № 377</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -35,14 +35,17 @@
       </div>
       <nav class="rules-tabs" id="rulesTabs" aria-label="Правила кодування"></nav>
       <script src="rules-tabs.js?v=20261120a"></script>
-      <h1>Алгоритми та правила</h1>
-      <p>Пошук за кодами НК 025, назвами діагнозів, амбулаторно-асоційованими станами та правилами наказу № 377. Перший робочий шар: швидко знайти код, джерело, сторінку PDF і скопіювати висновок.</p>
+      <div class="pmg-focus-row">
+        <h1>Алгоритми та правила</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="rules-focus" data-on="⤡ Показати шапку" data-off="⤢ Лише правила" data-scroll-to="#rulesTabs">⤢ Лише правила</button>
+      </div>
+      <p class="pmg-focus-hide">Пошук за кодами НК 025, назвами діагнозів, амбулаторно-асоційованими станами та правилами наказу № 377. Перший робочий шар: швидко знайти код, джерело, сторінку PDF і скопіювати висновок.</p>
       <div class="algorithm-xnav">
         <a class="xnav" href="../koduvannia/koder.html">↔ Кодер: код → група → сума</a>
         <a class="xnav" href="../rozjasnennya/index.html">↔ Роз'яснення НСЗУ</a>
       </div>
     </div>
-    <div class="stats" id="algorithmStats" aria-label="Статистика алгоритмів"></div>
+    <div class="stats pmg-focus-hide" id="algorithmStats" aria-label="Статистика алгоритмів"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -51,7 +54,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Деталі</button>
   </nav>
 
-  <main class="algorithms-layout" data-active="browser">
+  <main class="algorithms-layout pmg-focus-wide" data-active="browser">
     <section class="algorithm-browser" aria-label="Пошук алгоритмів та правил">
       <div class="search-panel algorithm-search">
         <label class="search">
@@ -98,5 +101,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script src="algorithms.js?v=20260725f" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

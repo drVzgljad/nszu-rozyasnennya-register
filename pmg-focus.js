@@ -15,8 +15,10 @@
  * або правила `body.pmg-focus …` у стилях розділу, якщо треба більше (висота колонок тощо).
  * Модуль перемикає клас `pmg-focus` на <body> і прокручує до рядка заголовка.
  *
- * Необов'язково: data-title-on / data-title-off — підказки при наведенні.
- * Використовують навігатор пакетів, паспорт пакета, Кодер, Кадри, Обладнання, НК 025, НК 026. Новий розділ
+ * Необов'язково: data-title-on / data-title-off — підказки при наведенні; data-scroll-to — селектор
+ * того, що має стати вгорі екрана (типово — рядок заголовка), напр. смуга вкладок над заголовком.
+ * Використовують навігатор пакетів, паспорт пакета, Кодер, Кадри, Обладнання, НК 025, НК 026,
+ * Таблиця співставлення, Правила кодування. Новий розділ
  * підключає цей модуль, а не копіює кнопку.
  */
 (function () {
@@ -68,7 +70,8 @@ body.pmg-focus .pmg-focus-compact { padding-top: 10px !important; padding-bottom
       btn.title = on ? (btn.dataset.titleOn || 'Повернути шапку й підказки')
         : (btn.dataset.titleOff || 'Згорнути шапку й підказки, розділ на весь екран');
       if (!scroll) return;
-      const row = btn.closest('.pmg-focus-row') || btn;
+      const row = (btn.dataset.scrollTo && document.querySelector(btn.dataset.scrollTo))
+        || btn.closest('.pmg-focus-row') || btn;
       if (on) window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 8, behavior: 'smooth' });
       else window.scrollTo({ top: 0, behavior: 'smooth' });
     };

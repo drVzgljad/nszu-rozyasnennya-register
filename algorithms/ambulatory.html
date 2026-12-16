@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top" data-required-role="expert">
-  <header class="hero algorithms-hero">
+  <header class="hero algorithms-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Правила кодування · пакет 9, амбулаторні умови</div>
+      <div class="overline pmg-focus-hide">Правила кодування · пакет 9, амбулаторні умови</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -35,15 +35,18 @@
       </div>
       <nav class="rules-tabs" id="rulesTabs" aria-label="Правила кодування"></nav>
       <script src="rules-tabs.js?v=20261120a"></script>
-      <h1>Кодування амбулаторки</h1>
-      <p>Один шар замість п'яти файлів: сервіс → клас → код → чим підтверджується → які застереження діють.
+      <div class="pmg-focus-row">
+        <h1>Кодування амбулаторки</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="rules-focus" data-on="⤡ Показати шапку" data-off="⤢ Лише правила" data-scroll-to="#rulesTabs">⤢ Лише правила</button>
+      </div>
+      <p class="pmg-focus-hide">Один шар замість п'яти файлів: сервіс → клас → код → чим підтверджується → які застереження діють.
          Основа — чинний лист НСЗУ з Додатками 1 і 2; застереження попередніх листів нашаровані поверх коду.</p>
       <div class="algorithm-xnav">
         <a class="xnav" href="../koduvannia/koder.html">↔ Кодер: послуга ЕСОЗ, код LOINC</a>
         <a class="xnav" href="../rozjasnennya/index.html">↔ Роз'яснення НСЗУ</a>
       </div>
     </div>
-    <div class="stats" id="ambStats" aria-label="Статистика розділу"></div>
+    <div class="stats pmg-focus-hide" id="ambStats" aria-label="Статистика розділу"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -52,7 +55,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Деталі</button>
   </nav>
 
-  <main class="algorithms-layout" data-active="browser">
+  <main class="algorithms-layout pmg-focus-wide" data-active="browser">
     <section class="algorithm-browser" aria-label="Пошук за кодами амбулаторного пакета">
       <div class="search-panel algorithm-search">
         <label class="search">
@@ -125,5 +128,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script src="ambulatory.js?v=20261120a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>

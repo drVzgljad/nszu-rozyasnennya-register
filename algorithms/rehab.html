@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero algorithms-hero">
+  <header class="hero algorithms-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Правила кодування · наказ НСЗУ № 182 від 16.04.2026 · застосовується з 01.05.2026</div>
+      <div class="overline pmg-focus-hide">Правила кодування · наказ НСЗУ № 182 від 16.04.2026 · застосовується з 01.05.2026</div>
       <div class="header-nav-row">
         <div class="nav-row-1">
           <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
@@ -35,8 +35,11 @@
       </div>
       <nav class="rules-tabs" id="rulesTabs" aria-label="Правила кодування"></nav>
       <script src="rules-tabs.js?v=20261120a"></script>
-      <h1>Кодування реабілітації</h1>
-      <p>Від коду МКХ-10 до групи порушень: чим цей код є у випадку, чи може бути основним діагнозом,
+      <div class="pmg-focus-row">
+        <h1>Кодування реабілітації</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="rules-focus" data-on="⤡ Показати шапку" data-off="⤢ Лише правила" data-scroll-to="#rulesTabs">⤢ Лише правила</button>
+      </div>
+      <p class="pmg-focus-hide">Від коду МКХ-10 до групи порушень: чим цей код є у випадку, чи може бути основним діагнозом,
          за якою формулою кодувати і в якому правилі наказу він згаданий. Правила — з тексту наказу,
          коди — з Додатка до нього.</p>
       <div class="algorithm-xnav">
@@ -45,7 +48,7 @@
         <a class="xnav" href="../passport/index.html?package=54">↔ Пакет 54 · амбулаторна реабілітація</a>
       </div>
     </div>
-    <div class="stats" id="rehabStats" aria-label="Статистика розділу"></div>
+    <div class="stats pmg-focus-hide" id="rehabStats" aria-label="Статистика розділу"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -54,7 +57,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Деталі</button>
   </nav>
 
-  <main class="algorithms-layout" data-active="browser">
+  <main class="algorithms-layout pmg-focus-wide" data-active="browser">
     <section class="algorithm-browser" aria-label="Пошук за кодами та групами порушень">
       <div class="search-panel algorithm-search">
         <label class="search">
@@ -131,5 +134,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script src="rehab.js?v=20261119a" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
 </body>
 </html>
