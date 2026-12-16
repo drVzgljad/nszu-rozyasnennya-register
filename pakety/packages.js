@@ -1079,8 +1079,9 @@ function initFocusToggle() {
     btn.textContent = on ? "⤡ Показати шапку" : "⤢ Лише колонки";
     btn.title = on ? "Повернути заголовок і статистику" : "Згорнути шапку й розгорнути три колонки на весь екран";
     if (scroll) {
-      const main = document.querySelector(".packages-layout");
-      if (on && main) window.scrollTo({ top: main.getBoundingClientRect().top + window.scrollY, behavior: "smooth" });
+      // кнопка стоїть біля заголовка: прокручуємо до неї, колонки стають одразу під нею
+      const row = btn.closest(".package-title-row") || btn;
+      if (on) window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 8, behavior: "smooth" });
       else if (!on) window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };

@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>НавігаторПМГ26 | Пакети 2026</title>
   <link rel="stylesheet" href="../styles.css?v=20260808b">
-  <link rel="stylesheet" href="packages.css?v=20261216a">
+  <link rel="stylesheet" href="packages.css?v=20261216b">
   <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
@@ -33,7 +33,10 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Пакетний навігатор 26</h1>
+      <div class="package-title-row">
+        <h1>Пакетний навігатор 26</h1>
+        <button id="focusColumns" class="focus-toggle" type="button" aria-pressed="false" title="Згорнути шапку й розгорнути три колонки на весь екран">⤢ Лише колонки</button>
+      </div>
       <p>Знайдіть пакет, вимогу, спеціаліста або обладнання. Відкривайте конкретні пункти умов закупівлі й пов'язані роз'яснення.</p>
     </div>
     <div class="stats" id="packageStats" aria-label="Статистика пакетів"></div>
@@ -57,7 +60,6 @@
           <span id="packageCount"></span>
           <span class="package-search-actions">
             <button id="clearPackages" type="button">Очистити</button>
-            <button id="focusColumns" class="focus-toggle" type="button" aria-pressed="false" title="Згорнути шапку й розгорнути три колонки на весь екран">⤢ Лише колонки</button>
           </span>
         </div>
       </div>
@@ -85,6 +87,6 @@
   <script src="../pmg-year.js?v=20261214b" defer></script>
   <script src="../pmg-rozjasnennya.js?v=20261204a" defer></script>
   <script src="approval.js?v=20261214d" defer></script>
-  <script src="packages.js?v=20261216a" defer></script>
+  <script src="packages.js?v=20261216b" defer></script>
 </body>
 </html>
