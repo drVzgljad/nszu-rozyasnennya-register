@@ -27,7 +27,7 @@
 (function () {
   'use strict';
 
-  const V = 'v=20261214a';
+  const V = 'v=20261216d';
   const GROUPER = './grouper.js?v=20261120a';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -176,6 +176,8 @@
     reimb: { url: () => PMG_YEAR.url('reimbursement'), prep: indexReimb },
     // переліки реімбурсації попередніх років (tools/reimb_acts.py, полиця редакцій zakon.rada)
     reimbHist: { url: '../postanova/data/reimbursement_history.json' },
+    // теми кодування («грип» → усі коди стану): data/coding_topics.json → build_topics.py
+    topics: { url: 'data/topics.json', prep: indexTopics },
   };
 
   function indexReimb(d) {
@@ -274,6 +276,7 @@
       return ODKN.has(num) ? { kind: 'odk', num } : { kind: 'unknown', what: `ОДК ${m[1]}` };
     }
     if ((m = text.match(/^пакет\s*№?\s*(\d{1,2})$/i))) return { kind: 'package', num: m[1] };
+    if ((m = text.match(/^тема\s*[:·]?\s*(.{2,60})$/i))) return { kind: 'words', text: m[1].trim() };
     if ((m = text.match(/^(?:ліки|мнн|реімбурсація|доступні ліки)\s*[:·]?\s*(.{2,60})$/i))) return { kind: 'drug', name: m[1].trim() };
     // клас пакета 9: «клас ендоскопія урологічна» → коефіцієнт і вимоги специфікації до класу
     if ((m = text.match(/^клас\s*[:·]?\s*(.{3,160})$/i))) return { kind: 'class9', name: m[1].trim() };
@@ -1493,6 +1496,136 @@
       (blocks.length > before ? '' : `<p class="kr-fine">Шукаєте лабораторний показник? ${allLoinc}</p>`);
   }
 
+  // ── теми кодування: «грип» → усі коди стану, групи ДСГ, пакети ───────────
+  /* Тема — набір кодів, зібраний руками (data/coding_topics.json, збирач koduvannia/build_topics.py; кожен код
+     звірено з класифікатором). Кодер тут нічого не додумує: групи, пакети й суми — з тих самих Таблиці
+     співставлення й постанови, що й для одного коду. Тема спрацьовує лише на точну назву запиту (або ту саму
+     назву, набрану не в тій розкладці чи латиницею); решта слів іде звичайним пошуком. */
+  const tkey = (s) => PMG_SEARCH.text(s).replace(/\s+/g, ' ').trim();
+
+  function indexTopics(d) {
+    d.byQ = new Map();
+    d.byId = new Map();
+    for (const t of d.topics) {
+      d.byId.set(t.id, t);
+      for (const q of t.q.concat(t.title)) d.byQ.set(tkey(q), t);
+    }
+    return d;
+  }
+
+  function topicFor(raw) {
+    const T = LAZY.topics.data;
+    if (!T) return null;
+    const keys = [tkey(raw)].concat(PMG_SEARCH.variants(raw).map((v) => tkey(v.text)));
+    for (const k of keys) if (T.byQ.has(k)) return T.byQ.get(k);
+    return null;
+  }
+
+  const dxName = (c) => (N25.get(c) || {}).n || '';
+  const codeChips = (codes) => codes.map((c) => chip(c, c, dxName(c) || (N26.get(c) || {}).n)).join(' ');
+  const sumOf = (g) => { const r = calc(g); return r ? nf(r.total, 2) + ' грн' : ''; };
+
+  function topicDx(t) {
+    const rubs = new Map();
+    for (const c of t.dx) pushTo(rubs, c.slice(0, 3), c);
+    return [...rubs].map(([r, list]) => {
+      if (!list.includes(r)) {
+        return list.map((c) => `<div class="kr-row">${chip(c, c)}<span class="kr-t">${esc(dxName(c))}</span></div>`).join('');
+      }
+      const kids = list.filter((c) => c !== r);
+      return `<div class="kr-row">${chip(r, r)}<span class="kr-t">${esc(dxName(r))}${kids.length
+        ? `<details class="kr-fold"><summary>${nf(kids.length)} ${plural(kids.length, ['код', 'коди', 'кодів'])} під рубрикою</summary>` +
+          kids.map((c) => `<div class="kr-sub">${chip(c, c)} ${esc(dxName(c))}</div>`).join('') + '</details>'
+        : ''}</span></div>`;
+    }).join('');
+  }
+
+  function renderTopic(t, p) {
+    const T = LAZY.topics.data;
+    const src = 'бібліотека тем кодування';
+    let html = side(`Тема: ${t.title}`, src,
+      `<p class="kr-fine">Коди НК 025, якими цей стан кодують основним діагнозом: ${nf(t.dx.length)}. Натисніть код — побачите
+        його повний шлях до групи й суми.</p>` + topicDx(t), true);
+
+    // терапевтичні групи: куди ведуть коди теми без втручань
+    const byRoot = new Map();
+    for (const c of t.dx) {
+      for (const g of roots(dxGroups(c))) {
+        if (!byRoot.has(g.root)) byRoot.set(g.root, { g, codes: [] });
+        byRoot.get(g.root).codes.push(c);
+      }
+    }
+    const ther = [...byRoot.values()].sort((a, b) => b.codes.length - a.codes.length || (b.g.k[0] || 0) - (a.g.k[0] || 0));
+    const grRow = (g, codes) => `<div class="kr-row">${chip(g.c, 'ДСГ ' + g.c)}<span class="kr-t">${esc(g.t)}
+        ${tag('вага ' + kf((g.k || [])[0]))} <b class="kr-sum">${esc(sumOf(g))}</b>
+        ${codes ? `<span class="kr-fine">· коди: ${esc(codes.slice(0, 8).join(', '))}${codes.length > 8 ? ` і ще ${nf(codes.length - 8)}` : ''}</span>` : ''}</span></div>`;
+
+    // хірургічні групи: втручання теми в межах ОДК її діагнозів
+    const odks = uniq([].concat(...t.dx.map(dxOdk)));
+    const surg = [];
+    for (const r of t.iv || []) {
+      for (const c of r.codes) {
+        const gs = roots(ivGroupsIn(c, odks));
+        surg.push(`<div class="kr-row">${chip(c, c)}<span class="kr-t">${esc((N26.get(c) || {}).n || '')}
+          ${gs.length ? gs.map((g) => `<span class="kr-fine">→ ${chip(g.c, 'ДСГ ' + g.c, g.t)} вага ${esc(kf((g.k || [])[0]))} · ${esc(sumOf(g))}</span>`).join(' ')
+            : tag(IV[c] ? 'у межах ОДК теми групи не дає' : 'у групуванні не бере участі')}
+          ${r.why ? `<span class="kr-fine">· ${esc(r.why)}</span>` : ''}</span></div>`);
+      }
+    }
+    html += side('Стаціонар: групи ДСГ і базова сума', 'постанова № 1808, додатки 1 і 2; п. 38',
+      (ther.length ? `<p class="kr-fine">Без втручань (група за основним діагнозом):</p>` + fold(ther.map((x) => grRow(x.g, x.codes)), 6, 'груп')
+        : '<p class="kr-none">Коди теми не ведуть до терапевтичних груп з вагою в постанові.</p>') +
+      (surg.length ? `<p class="kr-fine">З типовим втручанням:</p>` + surg.join('') : '') +
+      `<p class="kr-fine">Сума базова: ставка × вага × частка застосування, без умов випадку. Точна група залежить від
+        супутніх діагнозів і втручань — натисніть код, щоб порахувати свій випадок.</p>`);
+
+    // пакети: послуги Таблиці співставлення з кодами теми або з її групами
+    const pk = new Map();
+    const svcIds = new Set([].concat(...t.dx.map((c) => BY_ICD[c] || [])));
+    const rootsAll = new Set(ther.map((x) => x.g.root));
+    SVC.forEach((s, i) => { if (svcIds.has(i) || (s.c && rootsAll.has(s.c))) for (const n of s.p) pk.set(n, (pk.get(n) || 0) + 1); });
+    if (pk.size) {
+      html += side('Пакети', 'Таблиця співставлення, таблиця 1',
+        `<div class="kr-chips">${[...pk].sort((a, b) => b[1] - a[1]).map(([n, k]) => chip('пакет ' + n, 'пакет ' + n, `послуг Таблиці: ${k}`)).join(' ')}</div>
+        <p class="kr-fine">Пакети, у послугах Таблиці співставлення яких є коди теми або її групи ДСГ.</p>`);
+    }
+
+    if ((t.esoz || []).length) {
+      html += side('Послуги ЕСОЗ', 'довідник ЕСОЗ із документів НСЗУ', t.esoz.map((r) => r.codes.map((c) =>
+        `<div class="kr-row">${chip(c, c)}<span class="kr-t">${esc((ESOZM.get(c) || {}).n || '')} <span class="kr-fine">· ${esc(r.why)}</span></span></div>`).join('')).join(''));
+    }
+
+    const icpcSrc = esc(T.icpc2_source || 'Наказ МОЗ від 04.01.2018 № 13');
+    html += side('Первинна ланка · ICPC-2', 'ICPC-2-E за таблицею співставлення з МКХ-10',
+      ((t.icpc2 || []).length
+        ? t.icpc2.map((r) => {
+          const via = r.icd.slice(0, 6).join(', ') + (r.icd.length > 6 ? ` і ще ${r.icd.length - 6}` : '');
+          return `<div class="kr-row"><span class="kr-c">${esc(r.c)}</span><span class="kr-t">${esc(r.n)}` +
+            (r.wide ? ' ' + tag('ширший за тему', 'kr-warn') : '') +
+            ` <span class="kr-fine">· з кодів теми: ${esc(via)}</span></span></div>`;
+        }).join('') +
+          `<p class="kr-fine">Код ICPC-2 належить темі, якщо в Таблиці співставлення кодів ICPC-2-E та МКХ-10 (${icpcSrc}) йому відповідає хоч один код теми. «Ширший за тему» — під цим кодом ICPC-2 є й інші стани.</p>`
+        : `<p class="kr-fine">Жоден код теми не має відповідника в Таблиці співставлення кодів ICPC-2-E та МКХ-10 (${icpcSrc}).</p>`) +
+      '<p class="kr-fine">Первинну медичну допомогу (пакет 1) оплачують за капітаційною ставкою: окремої оплати за випадок немає.</p>');
+
+    const extra = [];
+    for (const r of t.also || []) extra.push(`<p class="kr-fine">${codeChips(r.codes)} — ${esc(r.why)}</p>`);
+    if (extra.length) html += side('Поруч із темою', 'не основний діагноз теми', extra.join(''));
+    if ((t.not || []).length) {
+      html += side('Не плутати', '', t.not.map((r) => `<p class="kr-fine">${codeChips(r.codes)} — ${esc(r.why)}</p>`).join(''));
+    }
+    if ((t.see || []).length) {
+      html += `<p class="kr-fine">Сусідні теми: ${t.see.map((id) => T.byId.get(id)).filter(Boolean)
+        .map((s) => chip(s.title, s.q[0])).join(' ')}</p>`;
+    }
+    // звичайний пошук за словами — згорнуто й лише коли він щось знайшов («застуда» в назвах кодів не трапляється)
+    const words = renderWords(p);
+    if (!/^<p class="kr-none">/.test(words)) {
+      html += `<details class="kr-fold"><summary>Звичайний пошук «${esc(p.text)}» у довідниках</summary>${words}</details>`;
+    }
+    return html;
+  }
+
   function welcome() {
     return `<div class="kr-welcome">
       <p>Уведіть код — побачите весь його шлях: до якої ОДК належить, у які групи веде, якою послугою
@@ -1503,6 +1636,8 @@
         у пакеті 9, якими кодами спостережень записують результат і де про це писала НСЗУ.</p>
       <p>Клас пакета 9 — «клас ендоскопія урологічна», «клас амбулаторна хірургія»: коефіцієнт класу, що специфікація
         вимагає саме для нього (організація, спеціалісти, обладнання) і які коди до нього входять.</p>
+      <p>Назва стану — «грип», «застуда», «апендицит», «пологи»: Кодер покаже тему цілком — усі коди НК 025,
+        якими стан кодують, куди вони ведуть у ДСГ і скільки це коштує, типові втручання і пакети.</p>
       <p>Назва ліків — МНН чи торговельна («ліки Депакін», «метформін»): Кодер скаже, чи реімбурсується засіб
         за програмою «Доступні ліки», у якій групі й формі, і відкриє пункт 194 Порядку.</p>
       <p>Можна вставити й абзац або цілий текст листа: Кодер знайде в ньому всі коди й покаже, яких немає
@@ -1594,7 +1729,12 @@
       html = renderText(p);
       status = `Перевірено текст: кодів — ${nf(p.scan.items.length)}, з вадою — ${nf(p.scan.items.filter((x) => x.flags.length).length)}.`;
     }
-    else html = renderWords(p);
+    else {
+      // тема кодування — лише для короткого запиту; поки теми вантажаться, показуємо звичайний пошук
+      const t = !isText(p.text) && need('topics') ? topicFor(p.text) : null;
+      html = t ? renderTopic(t, p) : renderWords(p);
+      if (t) status = `Тема «${esc(t.title)}»: усі коди стану, групи ДСГ і пакети.`;
+    }
 
     if (lastText != null && p.kind !== 'text') {
       status = '<button type="button" class="kr-back" data-back>← до перевірки тексту</button> ' + status;

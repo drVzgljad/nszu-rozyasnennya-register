@@ -192,3 +192,6 @@ body.pmg-focus .kr-ask { margin-top: 10px; }
 /* стаціонарний шлях коду, згорнутий під відповіддю про пакет 9 */
 .kr-inpatient { margin-top: 14px; }
 .kr-inpatient > summary { font-size: 14.5px; font-weight: 600; }
+
+/* теми кодування: коди під рубрикою */
+.kr-sub { font-size: 13.5px; line-height: 1.45; padding: 2px 0; }
