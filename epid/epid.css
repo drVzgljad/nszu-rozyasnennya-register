@@ -1,0 +1,92 @@
+/* Грип і ГРВІ: епіднагляд. Власний шар змінних, перевизначений для темної теми. */
+:root {
+  --ep-bg: var(--surface, #fff);
+  --ep-sub: var(--soft, #f2f8fb);
+  --ep-line: var(--line, #e3edf3);
+  --ep-ink: var(--ink, #1f3347);
+  --ep-muted: var(--muted, #647688);
+  --ep-cur: #2f6b9e;        /* поточний сезон */
+  --ep-prev: #9fb3c4;       /* минулий сезон */
+  --ep-up: #c0563f;         /* зростання */
+  --ep-down: #3a8462;       /* зниження */
+  --ep-zero: #eef2f5;
+  --ep-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+:root.dark-theme {
+  --ep-cur: #7fb2de;
+  --ep-prev: #5d6f80;
+  --ep-up: #e08a72;
+  --ep-down: #6cc29a;
+  --ep-zero: #26323d;
+}
+
+.ep-lead { font-size: 17px; font-weight: 600; color: var(--ep-ink); }
+.ep-src { font-size: 13px; color: var(--ep-muted); }
+.ep-src a { color: inherit; }
+.ep-lamp { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+.ep-main { max-width: 1200px; margin: 0 auto; padding: 18px 20px 40px; display: grid; gap: 18px; }
+.ep-block { background: var(--ep-bg); border: 1px solid var(--ep-line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.ep-block h2 { margin: 0 0 4px; font-size: 18px; color: var(--ep-ink); }
+.ep-meta { margin: 0 0 12px; font-size: 13px; color: var(--ep-muted); }
+.ep-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.ep-week { font-size: 13px; color: var(--ep-muted); }
+.ep-week select { margin-left: 6px; font: inherit; padding: 3px 6px; border: 1px solid var(--ep-line); border-radius: 6px; background: var(--ep-bg); color: var(--ep-ink); }
+
+.ep-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 1150px) { .ep-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.ep-tile { background: var(--ep-bg); border: 1px solid var(--ep-line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.ep-tile .t { font-size: 12.5px; color: var(--ep-muted); }
+.ep-tile .v { font: 600 24px/1.25 var(--ep-mono); font-variant-numeric: tabular-nums; color: var(--ep-ink); margin: 4px 0 2px; }
+.ep-tile .v small { font-size: 13px; font-weight: 500; color: var(--ep-muted); }
+.ep-tile .d { font: 12.5px/1.45 var(--ep-mono); font-variant-numeric: tabular-nums; color: var(--ep-muted); }
+.ep-up { color: var(--ep-up); }
+.ep-down { color: var(--ep-down); }
+
+.ep-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ep-switch button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--ep-line); background: var(--ep-sub); color: var(--ep-ink); cursor: pointer; }
+.ep-switch button.on { background: var(--ep-cur); border-color: var(--ep-cur); color: #fff; }
+.ep-chart svg { width: 100%; height: auto; display: block; }
+.ep-chart text { font: 11px var(--ep-mono); fill: var(--ep-muted); }
+.ep-chart .grid { stroke: var(--ep-line); }
+.ep-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ep-muted); margin-top: 6px; }
+.ep-legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+
+.ep-mapwrap { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 14px; align-items: start; }
+.ep-map svg { width: 100%; height: auto; display: block; }
+.ep-map path { stroke: var(--ep-bg); stroke-width: 1; cursor: default; }
+.ep-map path:hover { stroke: var(--ep-ink); stroke-width: 1.5; }
+.ep-map text { font: 11px var(--ep-mono); fill: var(--ep-ink); pointer-events: none; paint-order: stroke; stroke: var(--ep-bg); stroke-width: 3px; }
+.ep-scale { font-size: 12.5px; color: var(--ep-muted); }
+.ep-scale .row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.ep-scale .sw { width: 16px; height: 12px; border-radius: 2px; }
+
+.ep-details { margin-top: 10px; }
+.ep-details summary { cursor: pointer; font-size: 14px; color: var(--ep-ink); }
+.ep-tablewrap { overflow-x: auto; }
+.ep-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.ep-table th, .ep-table td { padding: 5px 8px; border-bottom: 1px solid var(--ep-line); text-align: right; white-space: nowrap; }
+.ep-table th:first-child, .ep-table td:first-child { text-align: left; }
+.ep-table td { font-family: var(--ep-mono); font-variant-numeric: tabular-nums; }
+.ep-table td:first-child { font-family: inherit; }
+.ep-table th { color: var(--ep-muted); font-weight: 600; cursor: pointer; }
+
+.ep-codes { display: grid; gap: 8px; }
+.ep-code { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 10px; background: var(--ep-sub); border-radius: 8px; font-size: 13.5px; }
+.ep-code span { font-family: var(--ep-mono); color: var(--ep-muted); }
+.ep-code a { font-size: 13px; white-space: nowrap; }
+.ep-notes { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: var(--ep-muted); }
+.ep-notes li { margin: 4px 0; }
+.ep-warn { font-size: 12.5px; color: var(--warning-text, #7a5000); background: var(--warning-bg, #fff3cd); border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
+
+.ep-tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ep-bg); color: var(--ep-ink); border: 1px solid var(--ep-line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 6px 18px rgba(0,0,0,.15); max-width: 260px; }
+.ep-tip b { display: block; margin-bottom: 3px; }
+.ep-tip div { font-family: var(--ep-mono); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .ep-main { padding: 12px 10px 30px; }
+  .ep-mapwrap { grid-template-columns: minmax(0, 1fr); }
+  .ep-code { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .ep-tile .v { font-size: 21px; }
+  .ep-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}

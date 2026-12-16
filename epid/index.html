@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2f6b9e">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>НавігаторПМГ26 | Грип і ГРВІ: епіднагляд</title>
+  <link rel="stylesheet" href="../styles.css?v=20260808b">
+  <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
+  <link rel="stylesheet" href="epid.css?v=20261216b">
+  <script type="module" src="../auth-v2.js?v=20261216a"></script>
+</head>
+<body>
+  <header class="hero pmg-focus-compact">
+    <div class="hero-copy">
+      <div class="overline pmg-focus-hide">Епіднагляд ЦГЗ · дані ЕСОЗ і ПМГ за тими самими кодами</div>
+      <div class="header-nav-row">
+        <div class="nav-row-1">
+          <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
+            <img class="brand-shield" src="../assets/nszu-shield.svg" alt="" aria-hidden="true">
+            <div class="brand-text">
+              <div class="brand-name">НавігаторПМГ26</div>
+              <div class="brand-subtitle">швидкий помічник з роз'яснень, пакетів і постанови</div>
+            </div>
+          </a>
+          <div class="auth-container"></div>
+        </div>
+        <div class="nav-row-2">
+          <nav class="section-switch" aria-label="Розділи сайту"></nav>
+        </div>
+      </div>
+      <div class="pmg-focus-row">
+        <h1>Грип і ГРВІ: епіднагляд</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:epid" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
+      </div>
+      <p class="ep-lead" id="epLead">Завантаження даних…</p>
+      <p class="ep-src pmg-focus-hide" id="epSrc"></p>
+    </div>
+  </header>
+
+  <main class="ep-main pmg-focus-wide">
+    <section class="ep-tiles" id="epTiles" aria-label="Основні показники тижня"></section>
+
+    <section class="ep-block">
+      <h2 id="epChartTitle">Захворюваність по тижнях сезону</h2>
+      <p class="ep-meta">ГРВІ разом із грипом і COVID-19, на 100 тис. населення; тижні з понеділка по неділю, сезон — з 40-го по 20-й тиждень.</p>
+      <div class="ep-switch" role="tablist" aria-label="Показник графіка">
+        <button type="button" data-m="ari_rate" class="on">На 100 тис.</button>
+        <button type="button" data-m="ari_hosp">Госпіталізовано</button>
+        <button type="button" data-m="covid_cases">COVID-19</button>
+        <button type="button" data-m="pos_share">Позитивні тести, %</button>
+      </div>
+      <div class="ep-chart" id="epChart"></div>
+      <div class="ep-legend" id="epLegend"></div>
+    </section>
+
+    <section class="ep-block">
+      <div class="ep-head">
+        <h2 id="epMapTitle">Області</h2>
+        <label class="ep-week">Тиждень <select id="epWeek"></select></label>
+      </div>
+      <p class="ep-meta" id="epMapMeta"></p>
+      <div class="ep-mapwrap">
+        <div class="ep-map" id="epMap"></div>
+        <div class="ep-scale" id="epScale"></div>
+      </div>
+      <details class="ep-details">
+        <summary>Таблиця областей</summary>
+        <div class="ep-tablewrap"><table class="ep-table" id="epTable"></table></div>
+      </details>
+    </section>
+
+    <section class="ep-block">
+      <h2>ЕСОЗ і ПМГ за тими самими кодами</h2>
+      <p class="ep-meta">Дані ЕСОЗ за тижнями ще не надходять. Блок заповниться, коли буде знеособлений агрегат: тиждень × область × вікова група × група кодів.</p>
+      <div class="ep-codes">
+        <div class="ep-code"><b>Грип</b><span>НК 025: J09–J11 · ICPC-2: R80</span><a href="../koduvannia/koder.html?q=%D0%B3%D1%80%D0%B8%D0%BF">тема в Кодері</a></div>
+        <div class="ep-code"><b>ГРВІ верхніх дихальних шляхів</b><span>НК 025: J00–J06 · ICPC-2: R74–R77</span><a href="../koduvannia/koder.html?q=%D0%B3%D1%80%D0%B2%D1%96">тема в Кодері</a></div>
+        <div class="ep-code"><b>Гострі інфекції нижніх дихальних шляхів</b><span>НК 025: J20–J22 · ICPC-2: R78</span><a href="../koduvannia/koder.html?q=%D0%B1%D1%80%D0%BE%D0%BD%D1%85%D1%96%D1%82">тема в Кодері</a></div>
+        <div class="ep-code"><b>Пневмонія</b><span>НК 025: J12–J18 · ICPC-2: R81</span><a href="../koduvannia/koder.html?q=%D0%BF%D0%BD%D0%B5%D0%B2%D0%BC%D0%BE%D0%BD%D1%96%D1%8F">тема в Кодері</a></div>
+        <div class="ep-code"><b>COVID-19</b><span>НК 025: U07.1, U07.2 (будь-яка позиція діагнозу) · в ICPC-2 окремого коду немає</span><a href="../koduvannia/koder.html?q=covid">тема в Кодері</a></div>
+      </div>
+      <ul class="ep-notes">
+        <li>Оплата за випадком є лише в стаціонарі (пакет 4: ДСГ E62, D63, T63). Первинна допомога оплачується за капітаційною ставкою, амбулаторна (пакет 9) — глобальною, тож там порівнюється кількість звернень, не гроші.</li>
+        <li>ЦГЗ рахує зведені звіти закладів (наказ МОЗ від 17.05.2019 № 1126), ЕСОЗ — епізоди й записи. Порівнювати варто динаміку й частки, а не абсолютні числа.</li>
+        <li>Наказ № 1126 визначає за ознаками лише грипоподібне захворювання (≥ 38 °C і кашель, початок до 10 днів) і тяжку гостру респіраторну інфекцію (те саме з госпіталізацією); кодами МКХ ГРВІ не визначено.</li>
+      </ul>
+    </section>
+  </main>
+
+  <div class="ep-tip" id="epTip" hidden></div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-copy">
+        <div class="footer-agency">НСЗУ</div>
+        <div class="footer-department">Департамент стратегії універсального охоплення населення медичними послугами</div>
+        <p>Дані — тижневі бюлетені Центру громадського здоров'я МОЗ України «Грип та ГРВІ в Україні» (phc.org.ua). Межі областей — UN OCHA COD-AB-UKR, CC BY-IGO 3.0.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="epid.js?v=20261216b" defer></script>
+  <script src="../pmg-focus.js?v=20261216d" defer></script>
+</body>
+</html>

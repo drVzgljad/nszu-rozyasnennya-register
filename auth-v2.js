@@ -107,7 +107,7 @@ let bootPaint = false;
 // Після перезавантаження з кореня все знову працює, тож збій легко списати на
 // кеш. Спіймано 09.08.2026 на розділі «Інструменти ДСГ» (drg), який тут забули.
 const PORTAL_SUBDIRS = [
-  'algorithms', 'bloknot', 'cabinet', 'chat', 'classifiers', 'dec', 'drg', 'expert-proposals',
+  'algorithms', 'bloknot', 'cabinet', 'chat', 'classifiers', 'dec', 'drg', 'epid', 'expert-proposals',
   'gospitalizatsiya', 'infocenter',
   'koduvannia', 'map', 'mapping', 'news', 'pakety', 'passport', 'pilots', 'pmg-proposals', 'postanova',
   'regulatory', 'relax', 'reminders', 'rentgen', 'robochi-hrupy', 'rozjasnennya', 'skod', 'spravy', 'vnutrishni-akty',
@@ -586,7 +586,10 @@ function applyAccess() {
       { text: '🩻 Рентген і ДІВ', path: 'rentgen/index.html' },
       { text: 'ДЕЦ МОЗ', path: 'dec/index.html' },
       { text: 'Укладені договори', path: 'zoz-dogovr/index.html' },
-      { text: '🏥 Хто це лікує', path: 'zoz-poshuk/index.html' }
+      { text: '🏥 Хто це лікує', path: 'zoz-poshuk/index.html' },
+      // Епіднагляд ЦГЗ за грипом і ГРВІ по тижнях і областях (з 16.12.2026); згодом поруч — ЕСОЗ і ПМГ
+      // за тими самими кодами. Дані публічні — epid/data/cgz_flu.json (збирач epid/build_epid.py).
+      { text: '🦠 Грип і ГРВІ · епіднагляд', path: 'epid/index.html' }
     ];
 
     const tailItems = [
@@ -2929,6 +2932,7 @@ function buildMobileTabbar(prefix, hasAccess, isActive) {
       path: hasAccess('expert') ? 'algorithms/index.html' : 'algorithms/rehab.html' },
     { icon: '📑', label: 'Договори ЗОЗ', path: 'zoz-dogovr/index.html' },
     { icon: '🏥', label: 'Хто це лікує', path: 'zoz-poshuk/index.html' },
+    { icon: '🦠', label: 'Грип і ГРВІ · епіднагляд', path: 'epid/index.html' },
     { icon: '👤', label: 'Кабінет', path: 'cabinet/index.html', role: 'expert' },
     { icon: '🗓️', label: 'Планувальник', path: 'cabinet/planner.html', role: 'expert' },
     { icon: '📊', label: 'Звіти СКО-Д', path: 'skod/reports.html', role: 'expert' },
