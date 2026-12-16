@@ -88,6 +88,7 @@
       return `<section class="zo-section" id="og-${esc(g.code)}" data-group-section="${esc(g.code)}">
         <h3 class="zo-group"><button type="button" class="zo-group-fold" data-fold-group="${esc(g.code)}"
               aria-expanded="${!gFolded}">${esc(g.title)}</button> <small>${issues.length}</small>
+          <button type="button" class="link zo-dl" data-dl-group="${esc(g.code)}" title="Завантажити цю тему документом Word">⬇ .docx</button>
           <button type="button" class="link zo-to-toc" data-to-toc>↑ Зміст</button></h3>
         <div class="zo-group-body"${gFolded ? ' hidden' : ''}>
         ${!terms.length && !st.status && g.summary ? `<p class="zo-summary">${esc(g.summary)}</p>` : ''}
@@ -312,16 +313,29 @@
     exp.groups = new Set(b.dataset.expAll === '1' ? data.groups.map((g) => g.code) : []);
     renderExport();
   });
-  $('zoExpGo').addEventListener('click', () => {
-    const list = exportIssues();
-    if (!list.length || !window.PMG_DOCX) return;
-    const codes = data.groups.filter((g) => exp.groups.has(g.code)).map((g) => g.code);
-    const name = window.PMG_DOCX.download({
+  function downloadDocx(list, codes) {
+    if (!list.length || !window.PMG_DOCX) return '';
+    return window.PMG_DOCX.download({
       filename: 'zvedeni_vidpovidi_ZOZ_2027_' + (codes.length === data.groups.length ? 'usi' : codes.join('-')),
       blocks: buildBlocks(list),
     });
+  }
+  $('zoExpGo').addEventListener('click', () => {
+    const codes = data.groups.filter((g) => exp.groups.has(g.code)).map((g) => g.code);
+    const name = downloadDocx(exportIssues(), codes);
+    if (!name) return;
     $('zoExpInfo').textContent = `Збережено: ${name}`;
     setTimeout(updateExportInfo, 4000);
+  });
+  /* Кнопка «⬇ .docx» у темі: одна тема, параметри панелі (відповіді, підстави…) */
+  $('zoList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dl-group]');
+    if (!b) return;
+    const keep = exp.groups;
+    exp.groups = new Set([b.dataset.dlGroup]);
+    const name = downloadDocx(exportIssues(), [b.dataset.dlGroup]);
+    exp.groups = keep;
+    if (name) { b.textContent = '✓ Збережено'; setTimeout(() => { b.textContent = '⬇ .docx'; }, 2500); }
   });
 
   $('zoSearch').addEventListener('input', (e) => { st.q = e.target.value; render(); updateExportInfo(); });
