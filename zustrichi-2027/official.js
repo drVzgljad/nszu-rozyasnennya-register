@@ -14,7 +14,8 @@
 
   let data = null;
   let all = [];
-  const st = { q: '', status: '', open: new Set() };   // open - розгорнуті теми змісту
+  // open - розгорнуті теми змісту; folded - згорнуті картки (видно лише питання); foldedGroups - згорнуті теми списку
+  const st = { q: '', status: '', open: new Set(), folded: new Set(), foldedGroups: new Set() };
 
   function hl(text, terms) {
     let out = esc(text);
@@ -83,24 +84,32 @@
     $('zoList').innerHTML = data.groups.map((g) => {
       const issues = shown.filter((i) => i.group === g.code);
       if (!issues.length) return '';
+      const gFolded = st.foldedGroups.has(g.code);
       return `<section class="zo-section" id="og-${esc(g.code)}" data-group-section="${esc(g.code)}">
-        <h3 class="zo-group">${esc(g.title)} <small>${issues.length}</small>
+        <h3 class="zo-group"><button type="button" class="zo-group-fold" data-fold-group="${esc(g.code)}"
+              aria-expanded="${!gFolded}">${esc(g.title)}</button> <small>${issues.length}</small>
           <button type="button" class="link zo-to-toc" data-to-toc>↑ Зміст</button></h3>
+        <div class="zo-group-body"${gFolded ? ' hidden' : ''}>
         ${!terms.length && !st.status && g.summary ? `<p class="zo-summary">${esc(g.summary)}</p>` : ''}
         ${issues.map((i) => {
           const s = STATUS[i.status] || STATUS.nszu;
           const keys = (i.keys || []).map((key) => `<a href="index.html#zm-${esc(key)}">${esc(key)}</a>`).join(', ');
-          return `<article class="zm-item ${s.cls}" id="o-${esc(i.id)}" data-official="${esc(i.id)}">
+          const folded = st.folded.has(i.id);
+          return `<article class="zm-item ${s.cls}${folded ? ' is-folded' : ''}" id="o-${esc(i.id)}" data-official="${esc(i.id)}">
             <div class="zm-meta"><span class="zm-badge ${s.cls}">${s.label}</span>
               <span>${esc(i.id)}</span>
               ${i.approved ? '<span class="zo-pub">на відкритому сайті</span>' : ''}</div>
-            <p class="zm-q">${hl(i.q, terms)}</p>
+            <button type="button" class="zm-q zo-fold" data-fold="${esc(i.id)}" aria-expanded="${!folded}"
+                    title="Згорнути або розгорнути відповідь">${hl(i.q, terms)}</button>
+            <div class="zo-body"${folded ? ' hidden' : ''}>
             <p class="zm-a">${hl(i.answer, terms)}</p>
             ${i.basis ? `<p class="zo-basis"><b>Підстава.</b> ${hl(i.basis, terms)}</p>` : ''}
             ${keys ? `<p class="zo-keys">На зустрічах: ${keys}</p>` : ''}
             <div class="zm-actions"><button type="button" class="action" data-copy="${esc(i.id)}">Скопіювати відповідь</button></div>
+            </div>
           </article>`;
         }).join('')}
+        </div>
       </section>`;
     }).join('');
     observeCurrent();
@@ -158,6 +167,45 @@
     if (flash) { target.classList.add('flash'); setTimeout(() => target.classList.remove('flash'), 2000); }
   }
 
+  /* ---------- Згортання: картка, тема, усе ---------- */
+  function setCardFolded(id, folded) {
+    if (folded) st.folded.add(id); else st.folded.delete(id);
+    const card = document.getElementById('o-' + id);
+    if (!card) return;
+    card.classList.toggle('is-folded', folded);
+    card.querySelector('.zo-body').hidden = folded;
+    card.querySelector('[data-fold]').setAttribute('aria-expanded', String(!folded));
+  }
+
+  function setGroupFolded(code, folded) {
+    if (folded) st.foldedGroups.add(code); else st.foldedGroups.delete(code);
+    const section = document.getElementById('og-' + code);
+    if (!section) return;
+    section.querySelector('.zo-group-body').hidden = folded;
+    section.querySelector('[data-fold-group]').setAttribute('aria-expanded', String(!folded));
+  }
+
+  function foldAll(folded) {
+    st.folded = new Set(folded ? all.map((i) => i.id) : []);
+    st.foldedGroups = new Set();
+    $('zoFoldAll').querySelectorAll('[data-fold-all]').forEach((b) =>
+      b.setAttribute('aria-pressed', String((b.dataset.foldAll === 'questions') === folded)));
+    render();
+  }
+
+  /* Перед переходом зі змісту: тема й картка мають бути розгорнуті. */
+  function unfoldFor(id) {
+    const card = document.getElementById('o-' + id);
+    if (!card) return;
+    setGroupFolded(card.closest('[data-group-section]').dataset.groupSection, false);
+    setCardFolded(id, false);
+  }
+
+  $('zoFoldAll').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fold-all]');
+    if (b) foldAll(b.dataset.foldAll === 'questions');
+  });
+
   $('zoToc').addEventListener('click', (e) => {
     const t = (sel) => e.target.closest(sel);
     if (t('[data-toc-mobile]')) setMobileToc(!$('zoToc').classList.contains('is-mobile-open'));
@@ -167,15 +215,21 @@
       e.preventDefault();
       const id = t('[data-jump]').dataset.jump;
       history.replaceState(null, '', '#o-' + id);
+      unfoldFor(id);
       jumpTo(document.getElementById('o-' + id), true);
     } else if (t('[data-jump-group]')) {
       e.preventDefault();
       setTocGroup(t('[data-toc-group]'), true);
+      setGroupFolded(t('[data-jump-group]').dataset.jumpGroup, false);
       jumpTo(document.getElementById('og-' + t('[data-jump-group]').dataset.jumpGroup), false);
     }
   });
 
   $('zoList').addEventListener('click', async (e) => {
+    const fold = e.target.closest('[data-fold]');
+    if (fold) setCardFolded(fold.dataset.fold, !st.folded.has(fold.dataset.fold));
+    const foldGroup = e.target.closest('[data-fold-group]');
+    if (foldGroup) setGroupFolded(foldGroup.dataset.foldGroup, !st.foldedGroups.has(foldGroup.dataset.foldGroup));
     const copy = e.target.closest('[data-copy]');
     if (copy) {
       const issue = all.find((i) => i.id === copy.dataset.copy);
@@ -204,6 +258,6 @@
     // Посилання …/official.html#o-P9-3: розгорнути тему в змісті й перейти до питання
     const id = location.hash.startsWith('#o-') ? decodeURIComponent(location.hash.slice(3)) : '';
     const issue = id && all.find((i) => i.id === id);
-    if (issue) { st.open.add(issue.group); render(); jumpTo(document.getElementById('o-' + id), true); }
+    if (issue) { st.open.add(issue.group); render(); unfoldFor(id); jumpTo(document.getElementById('o-' + id), true); }
   }).catch(() => { $('zoList').innerHTML = '<div class="zm-empty">Не вдалося завантажити дані</div>'; });
 })();

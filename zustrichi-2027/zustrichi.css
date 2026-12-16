@@ -186,3 +186,17 @@ mark { background: var(--warning-bg, #fff3c4); color: inherit; padding: 0 1px; b
   .zo-toc.is-mobile-open .zo-toc-body { display: block; }
   .zo-to-toc { display: inline; }
 }
+
+/* Зведені відповіді: згортання */
+.zo-fold-all { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.zo-fold-all button { padding: 6px 14px; border: 0; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.zo-fold-all button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.zo-fold { display: block; width: 100%; padding: 0 0 0 20px; border: 0; background: none; font: inherit; font-weight: 700; text-align: left; cursor: pointer; position: relative; }
+.zo-fold::before { content: '▾'; position: absolute; left: 2px; top: 0; color: var(--muted); font-weight: 400; }
+.zo-fold[aria-expanded="false"]::before { content: '▸'; }
+.zo-fold:hover { color: var(--accent); }
+.zm-item.is-folded .zo-fold { margin-bottom: 0; }
+.zo-group-fold { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.zo-group-fold::before { content: '▾ '; color: var(--muted); }
+.zo-group-fold[aria-expanded="false"]::before { content: '▸ '; }
+.zo-group-fold:hover { color: var(--accent); }
