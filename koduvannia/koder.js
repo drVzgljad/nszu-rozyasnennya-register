@@ -84,7 +84,34 @@
   }
 
   // ── завантаження ─────────────────────────────────────────────────────
+  // «Лише Кодер» (16.12.2026, як «Лише колонки» в навігаторі пакетів): шапка, приклади й підказка
+  // згортаються, Кодер — на всю ширину. Вибір запам'ятовується.
+  function initFocus() {
+    const btn = document.getElementById('krFocus');
+    if (!btn || !btn.addEventListener) return;
+    const KEY = 'koder-focus';
+    const apply = (on, scroll) => {
+      document.body.classList.toggle('koder-focus', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.textContent = on ? '⤡ Показати шапку' : '⤢ Лише Кодер';
+      btn.title = on ? 'Повернути шапку, приклади й підказку' : 'Згорнути шапку й підказки — Кодер на всю ширину екрана';
+      if (!scroll) return;
+      const row = btn.closest('.kr-title-row') || btn;
+      if (on) window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 8, behavior: 'smooth' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    let on = false;
+    try { on = localStorage.getItem(KEY) === '1'; } catch (e) { /* без сховища */ }
+    apply(on, false);
+    btn.addEventListener('click', () => {
+      on = !on;
+      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* без сховища */ }
+      apply(on, true);
+    });
+  }
+
   async function boot() {
+    try { initFocus(); } catch (e) { /* кнопка — не головне */ }
     renderLevelChips();
     bind();
     try {
