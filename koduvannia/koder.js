@@ -27,7 +27,7 @@
 (function () {
   'use strict';
 
-  const V = 'v=20261216d';
+  const V = 'v=20261216e';
   const GROUPER = './grouper.js?v=20261120a';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -1526,26 +1526,26 @@
   const sumOf = (g) => { const r = calc(g); return r ? nf(r.total, 2) + ' грн' : ''; };
 
   function topicDx(t) {
+    // у таблиці теми лише кінцеві коди; рубрика — заголовок групи, якщо кодів під нею кілька
     const rubs = new Map();
     for (const c of t.dx) pushTo(rubs, c.slice(0, 3), c);
+    const row = (c) => `<div class="kr-row">${chip(c, c)}<span class="kr-t">${esc(dxName(c))}</span></div>`;
     return [...rubs].map(([r, list]) => {
-      if (!list.includes(r)) {
-        return list.map((c) => `<div class="kr-row">${chip(c, c)}<span class="kr-t">${esc(dxName(c))}</span></div>`).join('');
-      }
-      const kids = list.filter((c) => c !== r);
-      return `<div class="kr-row">${chip(r, r)}<span class="kr-t">${esc(dxName(r))}${kids.length
-        ? `<details class="kr-fold"><summary>${nf(kids.length)} ${plural(kids.length, ['код', 'коди', 'кодів'])} під рубрикою</summary>` +
-          kids.map((c) => `<div class="kr-sub">${chip(c, c)} ${esc(dxName(c))}</div>`).join('') + '</details>'
-        : ''}</span></div>`;
+      if (list.length === 1) return row(list[0]);
+      return `<div class="kr-row"><span class="kr-c">${esc(r)}</span><span class="kr-t">${esc(dxName(r))}` +
+        `<details class="kr-fold"><summary>${nf(list.length)} ${plural(list.length, ['код', 'коди', 'кодів'])} теми під рубрикою</summary>` +
+        list.map((c) => `<div class="kr-sub">${chip(c, c)} ${esc(dxName(c))}</div>`).join('') + '</details></span></div>';
     }).join('');
   }
 
   function renderTopic(t, p) {
     const T = LAZY.topics.data;
     const src = 'бібліотека тем кодування';
+    const checked = (t.checked || []).join('; ');
     let html = side(`Тема: ${t.title}`, src,
       `<p class="kr-fine">Коди НК 025, якими цей стан кодують основним діагнозом: ${nf(t.dx.length)}. Натисніть код — побачите
-        його повний шлях до групи й суми.</p>` + topicDx(t), true);
+        його повний шлях до групи й суми.</p>` + topicDx(t) +
+      (checked ? `<p class="kr-fine">Кожен код теми перевірено окремо: ${esc(checked)}. Кодів, яких немає в таблиці теми, картка не показує.</p>` : ''), true);
 
     // терапевтичні групи: куди ведуть коди теми без втручань
     const byRoot = new Map();
@@ -1602,10 +1602,11 @@
           const via = r.icd.slice(0, 6).join(', ') + (r.icd.length > 6 ? ` і ще ${r.icd.length - 6}` : '');
           return `<div class="kr-row"><span class="kr-c">${esc(r.c)}</span><span class="kr-t">${esc(r.n)}` +
             (r.wide ? ' ' + tag('ширший за тему', 'kr-warn') : '') +
-            ` <span class="kr-fine">· з кодів теми: ${esc(via)}</span></span></div>`;
+            (r.why ? ` <span class="kr-fine">· ${esc(r.why)}</span>` : '') +
+            (via ? ` <span class="kr-fine">· з кодів теми: ${esc(via)}</span>` : '') + '</span></div>';
         }).join('') +
-          `<p class="kr-fine">Код ICPC-2 належить темі, якщо в Таблиці співставлення кодів ICPC-2-E та МКХ-10 (${icpcSrc}) йому відповідає хоч один код теми. «Ширший за тему» — під цим кодом ICPC-2 є й інші стани.</p>`
-        : `<p class="kr-fine">Жоден код теми не має відповідника в Таблиці співставлення кодів ICPC-2-E та МКХ-10 (${icpcSrc}).</p>`) +
+          `<p class="kr-fine">Коди ICPC-2-E (${icpcSrc}); «з кодів теми» — коди МКХ-10, які Таблиця співставлення наказу ставить цьому коду у відповідність. «Ширший за тему» — під цим кодом ICPC-2 є й інші стани.</p>`
+        : `<p class="kr-fine">Коду ICPC-2-E саме для цього стану в класифікації (${icpcSrc}) немає.</p>`) +
       '<p class="kr-fine">Первинну медичну допомогу (пакет 1) оплачують за капітаційною ставкою: окремої оплати за випадок немає.</p>');
 
     const extra = [];
@@ -1618,11 +1619,8 @@
       html += `<p class="kr-fine">Сусідні теми: ${t.see.map((id) => T.byId.get(id)).filter(Boolean)
         .map((s) => chip(s.title, s.q[0])).join(' ')}</p>`;
     }
-    // звичайний пошук за словами — згорнуто й лише коли він щось знайшов («застуда» в назвах кодів не трапляється)
-    const words = renderWords(p);
-    if (!/^<p class="kr-none">/.test(words)) {
-      html += `<details class="kr-fold"><summary>Звичайний пошук «${esc(p.text)}» у довідниках</summary>${words}</details>`;
-    }
+    // звичайного пошуку під темою немає (слово власника 16.12.2026): збіг слів у назвах давав чужі коди,
+    // а тема — це перевірена таблиця. Пошук за словами лишається для запитів, що не є назвою теми.
     return html;
   }
 
