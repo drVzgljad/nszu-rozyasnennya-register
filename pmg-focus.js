@@ -13,8 +13,9 @@
  * Що саме ховати — правила `body.pmg-focus …` у стилях розділу. Модуль лише перемикає
  * клас `pmg-focus` на <body> і прокручує до рядка заголовка.
  *
- * Навігатор пакетів, паспорт пакета й Кодер мають власну копію цієї кнопки (зроблені
- * раніше того ж дня); новий розділ підключає цей модуль, а не копіює.
+ * Необов'язково: data-title-on / data-title-off — підказки при наведенні.
+ * Використовують навігатор пакетів, паспорт пакета, Кодер, Кадри, Обладнання. Новий розділ
+ * підключає цей модуль, а не копіює кнопку.
  */
 (function () {
   'use strict';
@@ -59,7 +60,8 @@ body.pmg-focus .pmg-focus-row h1 { font-size: 22px; }
       document.body.classList.toggle('pmg-focus', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       btn.textContent = on ? labelOn : labelOff;
-      btn.title = on ? 'Повернути шапку й підказки' : 'Згорнути шапку й підказки, розділ на весь екран';
+      btn.title = on ? (btn.dataset.titleOn || 'Повернути шапку й підказки')
+        : (btn.dataset.titleOff || 'Згорнути шапку й підказки, розділ на весь екран');
       if (!scroll) return;
       const row = btn.closest('.pmg-focus-row') || btn;
       if (on) window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 8, behavior: 'smooth' });

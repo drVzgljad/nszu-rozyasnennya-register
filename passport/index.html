@@ -11,7 +11,7 @@
   <title>Паспорт пакета ПМГ 2026 — НавігаторПМГ26</title>
   <link rel="stylesheet" href="../portal.css?v=20260808c">
   <link rel="stylesheet" href="../styles.css?v=20260808b">
-  <link rel="stylesheet" href="passport.css?v=20261216a">
+  <link rel="stylesheet" href="passport.css?v=20261216b">
   <link rel="stylesheet" href="analytics-panel.css?v=20261009a">
   <link rel="stylesheet" href="signals.css?v=20260921a">
   <link rel="stylesheet" href="regional.css?v=20261203a">
@@ -91,9 +91,9 @@
             <span class="badge program" id="passportProgram">Програма</span>
           </div>
           <div class="header-main-row">
-            <div class="header-title-box">
+            <div class="header-title-box pmg-focus-row">
               <h1 id="passportTitle">Назва пакета</h1>
-              <button id="focusPassport" class="focus-toggle" type="button" aria-pressed="false" title="Сховати перелік пакетів і бейджі — паспорт на всю ширину">⤢ Лише паспорт</button>
+              <button id="focusPassport" class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="passport-focus" data-off="⤢ Лише паспорт" data-on="⤡ Показати перелік" data-title-off="Сховати перелік пакетів і бейджі — паспорт на всю ширину" data-title-on="Повернути перелік пакетів ліворуч">⤢ Лише паспорт</button>
             </div>
             <div class="header-actions">
               <button class="passport-btn btn-excel" id="btnExportExcel" type="button">
@@ -530,7 +530,8 @@
 <script src="../pmg-year.js?v=20261214b" defer></script>
 <script src="../pmg-rozjasnennya.js?v=20261204a" defer></script>
 <script src="../pmg-next-year.js?v=20261209a" defer></script>
-<script src="passport.js?v=20261216a" defer></script>
+<script src="passport.js?v=20261216b" defer></script>
+<script src="../pmg-focus.js?v=20261216b" defer></script>
 <script src="map-drill.js?v=20260921d" defer></script>
 <script src="analytics-panel.js?v=20261202a" defer></script>
 <script src="kpi-drill.js?v=20261009a" defer></script>

@@ -3377,29 +3377,6 @@ function setupListeners() {
 
   // Excel export trigger
   el("btnExportExcel").addEventListener("click", exportPassportToExcel);
-  initFocusPassport();
-}
-
-// «Лише паспорт» (16.12.2026, як «Лише колонки» в навігаторі пакетів): перелік пакетів
-// і бейджі над назвою ховаються, паспорт — на всю ширину. Вибір запам'ятовується.
-function initFocusPassport() {
-  const btn = el("focusPassport");
-  if (!btn) return;
-  const KEY = "passport-focus";
-  const apply = (on) => {
-    document.body.classList.toggle("passport-focus", on);
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    btn.textContent = on ? "⤡ Показати перелік" : "⤢ Лише паспорт";
-    btn.title = on ? "Повернути перелік пакетів ліворуч" : "Сховати перелік пакетів і бейджі — паспорт на всю ширину";
-  };
-  let on = false;
-  try { on = localStorage.getItem(KEY) === "1"; } catch (e) {}
-  apply(on);
-  btn.addEventListener("click", () => {
-    on = !on;
-    try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
-    apply(on);
-  });
 }
 
 // ── SheetJS Excel Multi-sheet Exporter ────────────────────────

@@ -1067,34 +1067,6 @@ async function loadLinkedLayers() {
   if (packageState.selectedSection?.virtual) renderReader();
 }
 
-// «Лише колонки»: шапка сторінки (заголовок, опис, статистика) згортається,
-// три колонки стають на весь екран. Вибір запам'ятовується.
-function initFocusToggle() {
-  const btn = byId("focusColumns");
-  if (!btn) return;
-  const KEY = "pakety-focus";
-  const apply = (on, scroll) => {
-    document.body.classList.toggle("pakety-focus", on);
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    btn.textContent = on ? "⤡ Показати шапку" : "⤢ Лише колонки";
-    btn.title = on ? "Повернути заголовок і статистику" : "Згорнути шапку й розгорнути три колонки на весь екран";
-    if (scroll) {
-      // кнопка стоїть біля заголовка: прокручуємо до неї, колонки стають одразу під нею
-      const row = btn.closest(".package-title-row") || btn;
-      if (on) window.scrollTo({ top: row.getBoundingClientRect().top + window.scrollY - 8, behavior: "smooth" });
-      else if (!on) window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
-  let on = false;
-  try { on = localStorage.getItem(KEY) === "1"; } catch (e) {}
-  apply(on, false);
-  btn.addEventListener("click", () => {
-    on = !on;
-    try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
-    apply(on, true);
-  });
-}
-
 async function initPackages() {
   // Який рік показуємо: чинний або той, що в адресі, якщо для нього вже є набір вимог
   const yearsData = await PMG_YEAR.load();
@@ -1166,7 +1138,6 @@ async function initPackages() {
   byId("packageSearch").value = params.get("q") || "";
   packageState.scope = params.get("scope") === "title" ? "title" : "all";
   initScopeToggle();
-  initFocusToggle();
   renderStats();
   renderTags();
   packageState.visible = packageState.data.packages;
