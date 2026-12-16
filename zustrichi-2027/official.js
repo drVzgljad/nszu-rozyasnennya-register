@@ -14,7 +14,7 @@
 
   let data = null;
   let all = [];
-  const st = { q: '', status: '', group: '' };
+  const st = { q: '', status: '', open: new Set() };   // open - розгорнуті теми змісту
 
   function hl(text, terms) {
     let out = esc(text);
@@ -35,45 +35,158 @@
     }));
   }
 
+  function shortTitle(text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (clean.length <= 100) return clean;
+    const cut = clean.slice(0, 100);
+    return cut.slice(0, cut.lastIndexOf(' ') > 60 ? cut.lastIndexOf(' ') : 100).replace(/[,;:(\s]+$/, '') + '…';
+  }
+
+  /* Зміст: теми (згортаються) і короткі назви питань; лише те, що лишилось після фільтрів. */
+  function renderToc(shown, terms) {
+    const filtered = terms.length > 0 || !!st.status;
+    const items = data.groups.map((g) => {
+      const issues = shown.filter((i) => i.group === g.code);
+      if (!issues.length) return '';
+      const code = esc(g.code);
+      const isOpen = filtered || st.open.has(g.code);
+      return `<li class="zo-toc-group${isOpen ? ' is-open' : ''}" data-toc-group="${code}">
+        <div class="zo-toc-head">
+          <button type="button" class="zo-toc-toggle" data-toggle="${code}" aria-expanded="${isOpen}" aria-label="Згорнути або розгорнути тему"></button>
+          <a href="#og-${code}" class="zo-toc-title" data-jump-group="${code}">${esc(g.title)}</a>
+          <span class="zo-toc-count">${issues.length}</span>
+        </div>
+        <ol class="zo-toc-issues"${isOpen ? '' : ' hidden'}>${issues.map((i) =>
+          `<li><a href="#o-${esc(i.id)}" data-jump="${esc(i.id)}" class="zo-st-${esc(i.status)}">${esc(shortTitle(i.q))}</a></li>`).join('')}</ol>
+      </li>`;
+    }).join('');
+    $('zoToc').innerHTML = `
+      <button type="button" class="zo-toc-mobile" data-toc-mobile aria-expanded="false">Зміст: ${shown.length} з ${all.length} питань за темами</button>
+      <div class="zo-toc-body">
+        <div class="zo-toc-tools">
+          <button type="button" class="link" data-toc-all="open">Розгорнути все</button>
+          <button type="button" class="link" data-toc-all="close">Згорнути все</button>
+        </div>
+        <ol class="zo-toc-groups">${items || '<li class="zm-empty">Нічого не знайдено</li>'}</ol>
+      </div>`;
+  }
+
   function render() {
     const terms = norm(st.q).split(/\s+/).filter(Boolean);
-    const match = (i) => (!st.status || i.status === st.status) && (!st.group || i.group === st.group) &&
+    const match = (i) => (!st.status || i.status === st.status) &&
       terms.every((t) => norm(i.q + ' ' + i.answer + ' ' + (i.basis || '') + ' ' + i.id).includes(t));
     const shown = all.filter(match);
     chips($('zoStatus'), Object.keys(STATUS).map((s) => [s, STATUS[s].label, all.filter((i) => i.status === s).length]), 'status');
-    chips($('zoGroups'), data.groups.map((g) => [g.code, g.title, g.issues.length]), 'group');
     $('zoCount').textContent = `Показано ${shown.length} з ${all.length}`;
+    renderToc(shown, terms);
     if (!shown.length) { $('zoList').innerHTML = '<div class="zm-empty">Нічого не знайдено</div>'; return; }
-    let html = '';
-    let prev = null;
-    shown.forEach((i, k) => {
-      if (i.group !== prev) {
-        const g = data.groups.find((x) => x.code === i.group);
-        html += `<h3 class="zo-group">${esc(g.title)}</h3>${!terms.length && !st.status && g.summary ? `<p class="zo-summary">${esc(g.summary)}</p>` : ''}`;
-        prev = i.group;
-      }
-      const s = STATUS[i.status] || STATUS.nszu;
-      const keys = (i.keys || []).map((key) => `<a href="index.html#zm-${esc(key)}">${esc(key)}</a>`).join(', ');
-      html += `<article class="zm-item ${s.cls}" id="o-${esc(i.id)}">
-        <div class="zm-meta"><span class="zm-badge ${s.cls}">${s.label}</span>
-          <span>${esc(i.id)}</span>
-          ${i.approved ? '<span class="zo-pub">на відкритому сайті</span>' : ''}</div>
-        <p class="zm-q">${hl(i.q, terms)}</p>
-        <p class="zm-a">${hl(i.answer, terms)}</p>
-        ${i.basis ? `<p class="zo-basis"><b>Підстава.</b> ${hl(i.basis, terms)}</p>` : ''}
-        ${keys ? `<p class="zo-keys">На зустрічах: ${keys}</p>` : ''}
-        <div class="zm-actions"><button type="button" class="action" data-k="${k}">Скопіювати відповідь</button></div>
-      </article>`;
-    });
-    $('zoList').innerHTML = html;
-    $('zoList').querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(shown[+b.dataset.k].answer); b.textContent = 'Скопійовано'; } catch (e) { b.textContent = 'Не вдалося'; }
-      setTimeout(() => { b.textContent = 'Скопіювати відповідь'; }, 1500);
-    }));
+    $('zoList').innerHTML = data.groups.map((g) => {
+      const issues = shown.filter((i) => i.group === g.code);
+      if (!issues.length) return '';
+      return `<section class="zo-section" id="og-${esc(g.code)}" data-group-section="${esc(g.code)}">
+        <h3 class="zo-group">${esc(g.title)} <small>${issues.length}</small>
+          <button type="button" class="link zo-to-toc" data-to-toc>↑ Зміст</button></h3>
+        ${!terms.length && !st.status && g.summary ? `<p class="zo-summary">${esc(g.summary)}</p>` : ''}
+        ${issues.map((i) => {
+          const s = STATUS[i.status] || STATUS.nszu;
+          const keys = (i.keys || []).map((key) => `<a href="index.html#zm-${esc(key)}">${esc(key)}</a>`).join(', ');
+          return `<article class="zm-item ${s.cls}" id="o-${esc(i.id)}" data-official="${esc(i.id)}">
+            <div class="zm-meta"><span class="zm-badge ${s.cls}">${s.label}</span>
+              <span>${esc(i.id)}</span>
+              ${i.approved ? '<span class="zo-pub">на відкритому сайті</span>' : ''}</div>
+            <p class="zm-q">${hl(i.q, terms)}</p>
+            <p class="zm-a">${hl(i.answer, terms)}</p>
+            ${i.basis ? `<p class="zo-basis"><b>Підстава.</b> ${hl(i.basis, terms)}</p>` : ''}
+            ${keys ? `<p class="zo-keys">На зустрічах: ${keys}</p>` : ''}
+            <div class="zm-actions"><button type="button" class="action" data-copy="${esc(i.id)}">Скопіювати відповідь</button></div>
+          </article>`;
+        }).join('')}
+      </section>`;
+    }).join('');
+    observeCurrent();
   }
 
+  /* ---------- Навігація: перехід, поточне місце, мобільний зміст ---------- */
+  let observer = null;
+
+  function markCurrent(id) {
+    const toc = $('zoToc');
+    toc.querySelectorAll('.is-current').forEach((n) => n.classList.remove('is-current'));
+    const card = document.getElementById('o-' + id);
+    if (!card) return;
+    const group = toc.querySelector(`[data-toc-group="${CSS.escape(card.closest('[data-group-section]').dataset.groupSection)}"]`);
+    if (group) group.classList.add('is-current');
+    const link = toc.querySelector(`[data-jump="${CSS.escape(id)}"]`);
+    if (link && !link.closest('[hidden]')) {
+      link.classList.add('is-current');
+      const body = toc.querySelector('.zo-toc-body');
+      const top = link.offsetTop - body.offsetTop;
+      if (top < body.scrollTop || top > body.scrollTop + body.clientHeight - 40) body.scrollTop = top - body.clientHeight / 3;
+    }
+  }
+
+  function observeCurrent() {
+    if (observer) observer.disconnect();
+    if (!('IntersectionObserver' in window)) return;
+    const visible = new Map();
+    observer = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) visible.set(e.target.dataset.official, e.boundingClientRect.top); else visible.delete(e.target.dataset.official); });
+      const first = [...visible.entries()].sort((a, b) => a[1] - b[1])[0];
+      if (first) markCurrent(first[0]);
+    }, { rootMargin: '-20% 0px -60% 0px' });
+    $('zoList').querySelectorAll('[data-official]').forEach((c) => observer.observe(c));
+  }
+
+  function setMobileToc(open) {
+    $('zoToc').classList.toggle('is-mobile-open', open);
+    const t = $('zoToc').querySelector('[data-toc-mobile]');
+    if (t) t.setAttribute('aria-expanded', String(open));
+  }
+
+  function setTocGroup(group, open) {
+    const code = group.dataset.tocGroup;
+    if (open) st.open.add(code); else st.open.delete(code);
+    group.classList.toggle('is-open', open);
+    group.querySelector('.zo-toc-issues').hidden = !open;
+    group.querySelector('[data-toggle]').setAttribute('aria-expanded', String(open));
+  }
+
+  function jumpTo(target, flash) {
+    if (!target) return;
+    setMobileToc(false);
+    target.scrollIntoView({ block: 'start' });   // без анімації: стрибок через десятки тисяч пікселів
+    if (flash) { target.classList.add('flash'); setTimeout(() => target.classList.remove('flash'), 2000); }
+  }
+
+  $('zoToc').addEventListener('click', (e) => {
+    const t = (sel) => e.target.closest(sel);
+    if (t('[data-toc-mobile]')) setMobileToc(!$('zoToc').classList.contains('is-mobile-open'));
+    else if (t('[data-toggle]')) { const g = t('[data-toc-group]'); setTocGroup(g, !g.classList.contains('is-open')); }
+    else if (t('[data-toc-all]')) $('zoToc').querySelectorAll('[data-toc-group]').forEach((g) => setTocGroup(g, t('[data-toc-all]').dataset.tocAll === 'open'));
+    else if (t('[data-jump]')) {
+      e.preventDefault();
+      const id = t('[data-jump]').dataset.jump;
+      history.replaceState(null, '', '#o-' + id);
+      jumpTo(document.getElementById('o-' + id), true);
+    } else if (t('[data-jump-group]')) {
+      e.preventDefault();
+      setTocGroup(t('[data-toc-group]'), true);
+      jumpTo(document.getElementById('og-' + t('[data-jump-group]').dataset.jumpGroup), false);
+    }
+  });
+
+  $('zoList').addEventListener('click', async (e) => {
+    const copy = e.target.closest('[data-copy]');
+    if (copy) {
+      const issue = all.find((i) => i.id === copy.dataset.copy);
+      try { await navigator.clipboard.writeText(issue.answer); copy.textContent = 'Скопійовано'; } catch (err) { copy.textContent = 'Не вдалося'; }
+      setTimeout(() => { copy.textContent = 'Скопіювати відповідь'; }, 1500);
+    }
+    if (e.target.closest('[data-to-toc]')) { setMobileToc(true); $('zoToc').scrollIntoView({ block: 'start' }); }
+  });
+
   $('zoSearch').addEventListener('input', (e) => { st.q = e.target.value; render(); });
-  $('zoReset').addEventListener('click', () => { st.q = ''; st.status = ''; st.group = ''; $('zoSearch').value = ''; render(); });
+  $('zoReset').addEventListener('click', () => { st.q = ''; st.status = ''; $('zoSearch').value = ''; render(); });
 
   fetch('data/official.json').then((r) => r.json()).then((d) => {
     data = d;
@@ -88,7 +201,9 @@
     $('zoLead').textContent = `Стан на ${fmtDate(d.updated)}. Одна відповідь на типове питання замість різних усних; ` +
       'у кожної - підстава й посилання на питання зустрічей, з яких її зведено.';
     render();
-    const target = location.hash && document.getElementById(location.hash.slice(1));
-    if (target) target.scrollIntoView({ block: 'center' });
+    // Посилання …/official.html#o-P9-3: розгорнути тему в змісті й перейти до питання
+    const id = location.hash.startsWith('#o-') ? decodeURIComponent(location.hash.slice(3)) : '';
+    const issue = id && all.find((i) => i.id === id);
+    if (issue) { st.open.add(issue.group); render(); jumpTo(document.getElementById('o-' + id), true); }
   }).catch(() => { $('zoList').innerHTML = '<div class="zm-empty">Не вдалося завантажити дані</div>'; });
 })();
