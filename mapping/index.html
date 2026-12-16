@@ -17,9 +17,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Таблиця співставлення · послуга ↔ пакет ↔ коди ·
+      <div class="overline pmg-focus-hide">Таблиця співставлення · послуга ↔ пакет ↔ коди ·
         <a class="xnav" href="../classifiers/index.html">↔ Хвороби НК 025</a>
         <a class="xnav" href="../classifiers/nk026.html">↔ Інтервенції НК 026</a>
         <a class="xnav" href="../classifiers/nk024.html">↔ Медвироби НК 024</a>
@@ -39,12 +39,15 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Таблиця співставлення медичних послуг</h1>
+      <div class="pmg-focus-row">
+        <h1>Таблиця співставлення медичних послуг</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="mapping-focus" data-on="⤡ Показати шапку" data-off="⤢ Лише Таблиця">⤢ Лише Таблиця</button>
+      </div>
       <!-- Опис розділу переїхав під робочу зону (.nk-about перед футером) —
            так само, як у класифікаторі НК 025: читають його раз, а шукають
            коди щодня, і в шапці він відтісняв обидві колонки пошуку вниз. -->
     </div>
-    <div class="stats" id="mpStats" aria-label="Статистика таблиці"></div>
+    <div class="stats pmg-focus-hide" id="mpStats" aria-label="Статистика таблиці"></div>
   </header>
 
   <nav class="mobile-tabs mp-tabs" id="mobileTabs" aria-label="Навігація між колонками">
@@ -53,7 +56,7 @@
     <button class="mobile-tab" data-tab="achi" type="button">🔧 НК 026</button>
   </nav>
 
-  <main class="nk-layout mp-layout" data-active="icd">
+  <main class="nk-layout mp-layout pmg-focus-wide" data-active="icd">
     <!-- ЛІВА КОЛОНКА: колонка «Коди хвороб» таблиці -->
     <section class="nk-browser mp-pane mp-pane-icd" aria-label="Пошук за колонкою кодів хвороб НК 025">
       <div class="search-panel nk-search">
@@ -202,5 +205,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="mapping.js?v=20261123b" defer></script>
+  <script src="../pmg-focus.js?v=20261216c" defer></script>
 </body>
 </html>
