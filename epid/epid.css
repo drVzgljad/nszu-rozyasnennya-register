@@ -7,9 +7,11 @@
   --ep-muted: var(--muted, #647688);
   --ep-cur: #2f6b9e;        /* поточний сезон */
   --ep-prev: #9fb3c4;       /* минулий сезон */
-  --ep-up: #c0563f;         /* зростання */
-  --ep-down: #3a8462;       /* зниження */
+  --ep-up: #b04a34;         /* зростання */
+  --ep-down: #2f7656;       /* зниження */
   --ep-zero: #eef2f5;
+  --ep-link: #1f5f96;
+  --ep-on-cur: #fff;
   --ep-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 :root.dark-theme {
@@ -18,6 +20,8 @@
   --ep-up: #e08a72;
   --ep-down: #6cc29a;
   --ep-zero: #26323d;
+  --ep-link: #8cc4f0;
+  --ep-on-cur: #0f1d2a;
 }
 
 .ep-lead { font-size: 17px; font-weight: 600; color: var(--ep-ink); }
@@ -45,7 +49,7 @@
 
 .ep-switch { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .ep-switch button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--ep-line); background: var(--ep-sub); color: var(--ep-ink); cursor: pointer; }
-.ep-switch button.on { background: var(--ep-cur); border-color: var(--ep-cur); color: #fff; }
+.ep-switch button.on { background: var(--ep-cur); border-color: var(--ep-cur); color: var(--ep-on-cur); }
 .ep-chart svg { width: 100%; height: auto; display: block; }
 .ep-chart text { font: 11px var(--ep-mono); fill: var(--ep-muted); }
 .ep-chart .grid { stroke: var(--ep-line); }
@@ -75,6 +79,9 @@
 .ep-code { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 10px; background: var(--ep-sub); border-radius: 8px; font-size: 13.5px; }
 .ep-code span { font-family: var(--ep-mono); color: var(--ep-muted); }
 .ep-code a { font-size: 13px; white-space: nowrap; }
+.ep-block a, .ep-block a:visited { color: var(--ep-link); text-decoration-color: color-mix(in srgb, var(--ep-link) 45%, transparent); text-underline-offset: 2px; }
+.ep-block a:hover { text-decoration-color: currentColor; }
+.ep-code b { color: var(--ep-ink); }
 .ep-notes { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: var(--ep-muted); }
 .ep-notes li { margin: 4px 0; }
 .ep-warn { font-size: 12.5px; color: var(--warning-text, #7a5000); background: var(--warning-bg, #fff3cd); border-radius: 6px; padding: 6px 10px; margin: 0 0 10px; }
