@@ -16,9 +16,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Національний класифікатор · НК 026:2021 · ACHI ·
+      <div class="overline pmg-focus-hide">Національний класифікатор · НК 026:2021 · ACHI ·
         <a class="xnav" href="index.html">↔ Хвороби НК 025</a>
         <a class="xnav" href="nk024.html">↔ Медвироби НК 024</a>
         <a class="xnav" href="nk031.html">↔ Номенклатура НК 031</a>
@@ -43,13 +43,16 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Класифікатор медичних інтервенцій НК 026</h1>
-      <p>Повний табличний перелік медичних втручань (НК&nbsp;026:2021, гармонізований з
+      <div class="pmg-focus-row">
+        <h1>Класифікатор медичних інтервенцій НК 026</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="nk026-focus" data-on="⤡ Показати шапку" data-off="⤢ Лише НК 026">⤢ Лише НК 026</button>
+      </div>
+      <p class="pmg-focus-hide">Повний табличний перелік медичних втручань (НК&nbsp;026:2021, гармонізований з
          австралійським ACHI) — усі 6&nbsp;226 семизначних кодів. Навігація за розділами
          та родинами кодів, миттєвий і пакетний пошук, прив'язка кодів до пакетів
          ПМГ&nbsp;за Таблицею співставлення&nbsp;2026 та до правил наказу&nbsp;№&nbsp;377.</p>
     </div>
-    <div class="stats" id="ivStats" aria-label="Статистика класифікатора"></div>
+    <div class="stats pmg-focus-hide" id="ivStats" aria-label="Статистика класифікатора"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -57,7 +60,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Паспорт коду</button>
   </nav>
 
-  <main class="nk-layout" data-active="browser">
+  <main class="nk-layout pmg-focus-wide" data-active="browser">
     <!-- ЛІВА ПАНЕЛЬ: пошук + каскад -->
     <section class="nk-browser" aria-label="Пошук і навігація класифікатора">
       <div class="search-panel nk-search">
@@ -141,5 +144,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="nk026.js?v=20261130b" defer></script>
+  <script src="../pmg-focus.js?v=20261216c" defer></script>
 </body>
 </html>

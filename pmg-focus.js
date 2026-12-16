@@ -10,11 +10,13 @@
  *     <button class="pmg-focus-btn" type="button" data-focus="kadry-focus"
  *             data-on="⤡ Показати шапку" data-off="⤢ Лише Кадри"></button>
  *   </div>
- * Що саме ховати — правила `body.pmg-focus …` у стилях розділу. Модуль лише перемикає
- * клас `pmg-focus` на <body> і прокручує до рядка заголовка.
+ * Що ховати — або позначки в розмітці (без власних стилів розділу):
+ *   pmg-focus-hide — сховати; pmg-focus-wide — зняти max-width; pmg-focus-compact — стиснути шапку,
+ * або правила `body.pmg-focus …` у стилях розділу, якщо треба більше (висота колонок тощо).
+ * Модуль перемикає клас `pmg-focus` на <body> і прокручує до рядка заголовка.
  *
  * Необов'язково: data-title-on / data-title-off — підказки при наведенні.
- * Використовують навігатор пакетів, паспорт пакета, Кодер, Кадри, Обладнання. Новий розділ
+ * Використовують навігатор пакетів, паспорт пакета, Кодер, Кадри, Обладнання, НК 025, НК 026. Новий розділ
  * підключає цей модуль, а не копіює кнопку.
  */
 (function () {
@@ -40,6 +42,9 @@
   .pmg-focus-btn { animation: none; box-shadow: 0 0 0 3px rgba(var(--focus-glow), .25), 0 0 10px rgba(var(--focus-glow), .35); }
 }
 body.pmg-focus .pmg-focus-row h1 { font-size: 22px; }
+body.pmg-focus .pmg-focus-hide { display: none !important; }
+body.pmg-focus .pmg-focus-wide { max-width: none !important; }
+body.pmg-focus .pmg-focus-compact { padding-top: 10px !important; padding-bottom: 10px !important; gap: 0 !important; }
 `;
 
   function injectStyle() {

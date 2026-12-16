@@ -15,9 +15,9 @@
   <script type="module" src="../auth-v2.js?v=20261214a"></script>
 </head>
 <body id="top">
-  <header class="hero classifiers-hero">
+  <header class="hero classifiers-hero pmg-focus-compact">
     <div class="hero-copy">
-      <div class="overline">Національний класифікатор · НК 025:2021 · ICD-10-AM ·
+      <div class="overline pmg-focus-hide">Національний класифікатор · НК 025:2021 · ICD-10-AM ·
         <a class="xnav" href="nk026.html">↔ Інтервенції НК 026</a>
         <a class="xnav" href="nk024.html">↔ Медвироби НК 024</a>
         <a class="xnav" href="nk031.html">↔ Номенклатура НК 031</a>
@@ -42,13 +42,16 @@
           <nav class="section-switch" aria-label="Розділи сайту"></nav>
         </div>
       </div>
-      <h1>Класифікатор хвороб НК 025</h1>
+      <div class="pmg-focus-row">
+        <h1>Класифікатор хвороб НК 025</h1>
+        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="nk025-focus" data-on="⤡ Показати шапку" data-off="⤢ Лише НК 025">⤢ Лише НК 025</button>
+      </div>
       <!-- Опис розділу переїхав під робочу зону (.nk-about перед футером):
            у шапці він відтісняв пошук на 443-й піксель, тобто на екрані 720
            до першого поля не було чого робити. Читають його один раз, а
            шукають коди щодня. -->
     </div>
-    <div class="stats" id="nkStats" aria-label="Статистика класифікатора"></div>
+    <div class="stats pmg-focus-hide" id="nkStats" aria-label="Статистика класифікатора"></div>
   </header>
 
   <nav class="mobile-tabs" id="mobileTabs" aria-label="Навігація між панелями">
@@ -56,7 +59,7 @@
     <button class="mobile-tab" data-tab="reader" type="button">Паспорт коду</button>
   </nav>
 
-  <main class="nk-layout" data-active="browser">
+  <main class="nk-layout pmg-focus-wide" data-active="browser">
     <!-- ЛІВА ПАНЕЛЬ: пошук + дерево -->
     <section class="nk-browser" aria-label="Пошук і дерево класифікатора">
       <div class="search-panel nk-search">
@@ -160,5 +163,6 @@
   <script src="../pmg-search-norm.js?v=20261127a" defer></script>
   <script src="../pmg-code-search.js?v=20261130a" defer></script>
   <script src="classifiers.js?v=20261124a" defer></script>
+  <script src="../pmg-focus.js?v=20261216c" defer></script>
 </body>
 </html>
