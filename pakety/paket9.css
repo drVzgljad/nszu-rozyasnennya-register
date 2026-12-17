@@ -77,3 +77,15 @@ body.pmg-focus .pmg-focus-hide { display: none; }
 a.p9-lvl { text-decoration: none; border-bottom: 1px dotted currentColor; }
 .p9-dglist li { padding: 6px 0 6px 10px; scroll-margin-top: 70px; }
 .p9-dglist li:target { background: var(--p9-chg-bg); border-color: var(--p9-chg); }
+
+/* Лікарі за класами */
+.p9-dt { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.p9-dt th, .p9-dt td { border: 1px solid var(--p9-line); padding: 4px 6px; vertical-align: top; text-align: left; }
+.p9-dt th { background: var(--p9-soft); font-weight: 600; }
+.p9-dt tr.out td { color: var(--p9-muted); background: var(--p9-soft); }
+.p9-dt code { font-size: 12px; }
+.p9-dn { font-size: 12px; color: var(--p9-muted); }
+.p9-docnamed { font-size: 13px; margin: 4px 0 6px; padding: 4px 8px; border-left: 3px solid var(--p9-accent); }
+.p9-chip { display: inline-block; padding: 1px 6px; margin: 1px 0; border-radius: 10px; border: 1px solid var(--p9-line); font-size: 12px; white-space: nowrap; }
+.p9-chip.out { color: var(--p9-muted); border-style: dashed; }
+@media (max-width: 700px) { .p9-dt { font-size: 12px; } .p9-dt td:nth-child(2) code { display: inline; } }

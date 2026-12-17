@@ -5,7 +5,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const LBL = { new: 'нове у 2027', changed: 'змінено', same: 'без змін', gone: 'було у 2026' };
   let D = null;
-  const DATA_V = '20261217d';   // піднімати разом із перезбіркою даних: дані йдуть через service worker
+  const DATA_V = '20261217f';   // піднімати разом із перезбіркою даних: дані йдуть через service worker
   const klasy = n => (n % 10 === 1 && n % 100 !== 11) ? 'клас' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'класи' : 'класів';
 
   const badge = st => `<span class="p9-badge ${st}">${LBL[st] || st}</span>`;
@@ -41,9 +41,29 @@
     const kod = `../koduvannia/koder.html?q=${encodeURIComponent('клас ' + c.name)}`;
     if (!r) return `<div class="wide p9-rules">Правила обліку ${D.base} року: у чинному листі НСЗУ такого класу немає. Правила на ${D.year} рік НСЗУ ще не оприлюднила.</div>`;
     const coef = r.coef && r.coef.length ? `коефіцієнт класу <b>${r.coef.map(x => String(x).replace('.', ',')).join(' / ')}</b> · ` : '';
-    const pos = r.pos && r.pos.length ? `<div>Посади, записи яких зараховуються до класу: ${r.pos.map(esc).join(', ')}.</div>` : '';
+    const pos = c.sv !== '1' && r.pos && r.pos.length ? `<div>Посади, записи яких зараховуються до класу: ${r.pos.map(esc).join(', ')}.</div>` : '';
     return `<div class="wide p9-rules"><div><b>Облік у ${D.base} році</b> (до листа на ${D.year} рік): ${coef}кодів послуг у класі - <b>${r.codes}</b>. <a href="${amb}">Коди й умови</a> · <a href="${kod}">картка класу в Кодері</a></div>${pos}` +
       `<div class="src">Джерело: лист НСЗУ ${esc(ruleSrc())}. Це правила обліку, а не вимога умов закупівлі ${D.year} року.</div></div>`;
+  }
+  const IN = { a: 'так', b: 'вимога b', c: 'вимога c' };
+  function docs(c) {
+    if (c.sv !== '1') return '';
+    const named = c.docs_named ? `<div class="p9-docnamed">Вимога ${D.year} року називає цей клас прямо: ${esc(strip(c.docs_named))}</div>` : '';
+    if (!c.docs || !c.docs.length) return `<div class="wide p9-docs"><h3>Лікарі класу</h3>${named}<div class="p9-empty">У правилах обліку ${D.base} року консультацій цього класу немає, тож і посад, записи яких до нього зараховуються. Перелік вимог ${D.year} року лікарів за класами не розподіляє.</div></div>`;
+    const n = c.docs.filter(x => x.in !== 'a').length;
+    return `<div class="wide p9-docs"><h3>Лікарі класу <small>${c.docs.length} посад${n ? ` · не в основному переліку вимог ${D.year}: ${n}` : ''}</small></h3>${named}` +
+      `<table class="p9-dt"><thead><tr><th>Посада (ЕСОЗ)</th><th>Консультація, що зараховується до класу</th><th>У переліку вимог ${D.year}</th></tr></thead><tbody>` +
+      c.docs.map(x => `<tr class="${x.in === 'a' ? '' : 'out'}"><td>${esc(x.pos)}</td><td>${x.codes.map(([k, v]) => `<code>${esc(k)}</code> ${esc(v)}`).join('<br>')}</td><td>${x.in ? IN[x.in] || x.in : '<b>немає</b>'}${x.note ? `<div class="p9-dn">${esc(x.note)}</div>` : ''}</td></tr>`).join('') +
+      `</tbody></table><div class="src">Хто до якого класу: правила обліку - лист НСЗУ ${esc(ruleSrc())} (Додаток 1), за посадою працівника, що вніс запис. Вимоги ${D.year} року дають загальний перелік лікарів сервісу («щонайменше 5 осіб … відповідно до класу/ів»), без розподілу за класами.</div></div>`;
+  }
+  function docsSummary(s) {
+    if (s.no !== '1' || !D.consult_docs) return '';
+    const rows = s.classes.map(c => `<tr><td>${c.no}</td><td><a href="#c-${c.no.replace('.', '-')}">${esc(c.name)}</a></td><td>${(c.docs || []).length ? c.docs.map(x => `<span class="p9-chip${x.in === 'a' ? '' : ' out'}" title="${x.in === 'a' ? 'є в переліку вимог ' + D.year : esc(x.note || 'немає в основному переліку вимог ' + D.year)}">${esc(x.pos.replace(/^Лікар-|^Лікар /, ''))}</span>`).join(' ') : '<span class="p9-empty">правил обліку немає</span>'}</td></tr>`).join('');
+    const nc = D.consult_docs.no_class;
+    return `<details class="p9-cls p9-docsum" data-chg="1"><summary><span class="p9-name">Лікарі за класами - зведена таблиця</span><span class="p9-sum">${s.classes.length} ${klasy(s.classes.length)} · сіре - посади, яких немає в основному переліку вимог ${D.year}</span></summary><div class="p9-body"><div class="wide">` +
+      `<table class="p9-dt"><thead><tr><th>№</th><th>Клас</th><th>Посади, консультації яких зараховуються до класу (облік ${D.base})</th></tr></thead><tbody>${rows}</tbody></table>` +
+      (nc.length ? `<p class="p9-note"><b>У переліку вимог ${D.year}, але жодної консультації за цією назвою посади в правилах обліку немає:</b> ${nc.map(esc).join(', ')}.</p>` : '') +
+      `<div class="src">Джерело розподілу - лист НСЗУ ${esc(ruleSrc())} (Додаток 1). Правила обліку на ${D.year} рік НСЗУ ще не оприлюднила.</div></div></div></details>`;
   }
   function ruleSrc() {
     const b = D.rules_source && D.rules_source.basis && D.rules_source.basis.letter;
@@ -60,7 +80,7 @@
       (c.origin ? `<div class="p9-old"><b>Звідки клас:</b> ${esc(c.origin)}</div>` : '') + '</div>' +
       `<div><h3>Спеціалісти</h3>${refs('specialists', c.sp) || '<div class="p9-empty">Окремого блоку вимог до спеціалістів для цього класу чи сервісу немає.</div>'}</div>` +
       `<div><h3>Обладнання</h3>${refs('equipment', c.eq) || '<div class="p9-empty">Серед блоків вимог до обладнання немає блоку з цим класом чи його сервісом.</div>'}${refs('organization', c.org) ? '<h3>Організація надання за класом</h3>' + refs('organization', c.org) : ''}</div>` +
-      named(c) + rules(c) + '</div></details>';
+      named(c) + docs(c) + rules(c) + '</div></details>';
   }
   function block(kind, title, pick) {
     const gs = D.sections[kind].filter(pick).filter(g => g.items.length || g.title);
@@ -79,7 +99,7 @@
       `<details class="p9-cls" data-chg="1"><summary><span class="p9-name">Підстави надання послуги</span></summary><div class="p9-body"><div class="wide">${block('grounds', '', () => true)}</div></div></details>` +
       (D.other && D.other.length ? `<details class="p9-cls" data-chg="1"><summary><span class="p9-name">Інші вимоги</span><span class="p9-sum">ліцензія</span></summary><div class="p9-body"><div class="wide"><ul class="p9-list">${D.other.map(li).join('')}</ul></div></div></details>` : '');
     $('p9services').innerHTML = D.services.map(s => { const ch = s.classes.filter(c => c.st !== 'same').length;
-      return `<details class="p9-svc"><summary><h2>${s.no}. Сервіс «${esc(s.name)}»<small>${s.classes.length} ${klasy(s.classes.length)}${ch ? ` · змінено або нових: ${ch}` : ''}</small></h2></summary>${s.classes.map(cls).join('')}</details>`; }).join('');
+      return `<details class="p9-svc"><summary><h2>${s.no}. Сервіс «${esc(s.name)}»<small>${s.classes.length} ${klasy(s.classes.length)}${ch ? ` · змінено або нових: ${ch}` : ''}</small></h2></summary>${docsSummary(s)}${s.classes.map(cls).join('')}</details>`; }).join('');
     const ex = block('organization', '', g => g.extra && !g.cls.length) , exs = block('specialists', '', g => g.extra), exe = block('equipment', '', g => g.extra);
     $('p9extra').innerHTML = `<h2>Додаткові вимоги</h2><details class="p9-cls" data-chg="1"><summary><span class="p9-name">Організація, спеціалісти, обладнання</span><span class="p9-sum">для закладів, які відповідають додатковим вимогам</span></summary><div class="p9-body"><div class="wide">${ex}</div><div>${exs}</div><div>${exe}</div></div></details>`;
     const C = D.contract, P = C.points; if (!Object.keys(P).length) { $('p9org').innerHTML = ''; } else { const order = Object.keys(P).sort((a, b) => {
@@ -125,7 +145,11 @@
     const head = ['Сервіс', '№', 'Клас', `Зміна проти ${D.base}`, 'Зміст класу', `Було у ${D.base}`, 'Спеціалісти', 'Обладнання', `Коефіцієнт класу (облік ${D.base})`, `Посади (облік ${D.base})`, 'Пункти договору (спеціалісти, обладнання)'], rows = [];
     for (const s of D.services) for (const c of s.classes) rows.push([s.name, c.no, c.name, LBL[c.st] + (c.origin ? '; ' + c.origin : ''), c.text, c.old || '', txt('specialists', c.sp), txt('equipment', c.eq),
       c.rules && c.rules.coef ? c.rules.coef.map(x => String(x).replace('.', ',')).join(' / ') : '', c.rules ? c.rules.pos.join(', ') : '', dgOf(c)]);
-    window.PMG_XLSX.download({ filename: `paket9_${D.year}_klasy`, name: `Пакет 9 ${D.year}`, head, rows, widths: [22, 6, 34, 22, 60, 60, 70, 70, 14, 50, 50], freeze: true });
+    const dr = [];
+    for (const c of (D.services[0] || { classes: [] }).classes) for (const x of (c.docs || [{ pos: '', codes: [], in: '', note: 'правил обліку немає' }])) dr.push([c.no, c.name, x.pos, x.codes.map(([k, v]) => k + ' ' + v).join('\n'), x.in ? (IN[x.in] || x.in) : (x.pos ? 'немає' : ''), x.note || '']);
+    window.PMG_XLSX.download({ filename: `paket9_${D.year}_klasy`, sheets: [
+      { name: `Пакет 9 ${D.year}`, head, rows, widths: [22, 6, 34, 22, 60, 60, 70, 70, 14, 50, 50], freeze: true },
+      { name: 'Лікарі за класами', head: ['№', 'Клас', 'Посада (ЕСОЗ)', `Консультації (облік ${D.base})`, `У переліку вимог ${D.year}`, 'Примітка'], rows: dr, widths: [6, 40, 40, 50, 16, 50], freeze: true }] });
   }
 
   fetch('data/paket9_2027.json?v=' + DATA_V, { cache: 'no-cache' }).then(r => r.json()).then(d => {
