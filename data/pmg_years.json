@@ -47,7 +47,8 @@
       "files": {
         "packages": "pakety/data/packages_2027.json",
         "packages_changes": "pakety/data/packages_changes_2026_2027.json",
-        "approval": "pakety/data/approval_2027.json"
+        "approval": "pakety/data/approval_2027.json",
+        "dogovir_links": "pakety/data/dogovir_links_2027.json"
       },
       "note": "Постанову на 2027 рік не ухвалено. Вимоги до надавачів (специфікації та умови закупівлі) НСЗУ оприлюднила на своєму сайті в грудні 2026 року: портал показує їх дослівно, окремо від чинних вимог 2026 року."
     }

@@ -5,7 +5,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const LBL = { new: 'нове у 2027', changed: 'змінено', same: 'без змін', gone: 'було у 2026' };
   let D = null;
-  const DATA_V = '20261217g';   // піднімати разом із перезбіркою даних: дані йдуть через service worker
+  const DATA_V = '20261217i';   // піднімати разом із перезбіркою даних: дані йдуть через service worker
   const klasy = n => (n % 10 === 1 && n % 100 !== 11) ? 'клас' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'класи' : 'класів';
 
   const badge = st => `<span class="p9-badge ${st}">${LBL[st] || st}</span>`;
