@@ -27,8 +27,14 @@ body.pmg-focus .pmg-focus-hide { display: none; }
 .p9-block:empty { display: none; }
 .p9 h2 { font-size: 20px; margin: 22px 0 8px; }
 .p9 h3 { font-size: 15px; margin: 12px 0 4px; }
-.p9-svc > h2 { position: sticky; top: 54px; background: var(--p9-bg); z-index: 3; padding: 6px 0; border-bottom: 2px solid var(--p9-accent); }
-.p9-svc > h2 small { font-weight: 400; color: var(--p9-muted); font-size: 14px; margin-left: 8px; }
+.p9-svc { margin: 10px 0; }
+.p9-svc > summary { list-style: none; cursor: pointer; position: sticky; top: 54px; background: var(--p9-bg); z-index: 3; border-bottom: 2px solid var(--p9-accent); }
+.p9-svc > summary::-webkit-details-marker { display: none; }
+.p9-svc > summary h2 { margin: 0; padding: 8px 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.p9-svc > summary h2::before { content: "▸"; color: var(--p9-accent); font-size: 16px; }
+.p9-svc[open] > summary h2::before { content: "▾"; }
+.p9-svc > summary:hover h2 { color: var(--p9-accent); }
+.p9-svc > summary h2 small { font-weight: 400; color: var(--p9-muted); font-size: 14px; margin-left: 8px; }
 .p9-cls { border: 1px solid var(--p9-line); border-radius: 8px; margin: 6px 0; background: var(--p9-bg); }
 .p9-cls > summary { cursor: pointer; padding: 9px 12px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; list-style: none; }
 .p9-cls > summary::-webkit-details-marker { display: none; }
@@ -40,7 +46,7 @@ body.pmg-focus .pmg-focus-hide { display: none; }
 .p9-sum { color: var(--p9-muted); font-size: 13px; margin-left: auto; text-align: right; }
 .p9-body { padding: 10px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 22px; }
 .p9-body > .wide { grid-column: 1 / -1; }
-@media (max-width: 900px) { .p9-body { grid-template-columns: minmax(0, 1fr); } .p9-svc > h2 { top: 96px; } .p9-sum { margin-left: 0; text-align: left; flex-basis: 100%; } }
+@media (max-width: 900px) { .p9-body { grid-template-columns: minmax(0, 1fr); } .p9-svc > summary { top: 96px; } .p9-sum { margin-left: 0; text-align: left; flex-basis: 100%; } }
 .p9-badge { font-size: 12px; font-weight: 700; border-radius: 9px; padding: 1px 8px; white-space: nowrap; }
 .p9-badge.new { background: var(--p9-new-bg); color: var(--p9-new); }
 .p9-badge.changed { background: var(--p9-chg-bg); color: var(--p9-chg); }

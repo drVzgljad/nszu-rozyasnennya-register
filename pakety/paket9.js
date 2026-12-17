@@ -5,6 +5,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const LBL = { new: 'нове у 2027', changed: 'змінено', same: 'без змін', gone: 'було у 2026' };
   let D = null;
+  const klasy = n => (n % 10 === 1 && n % 100 !== 11) ? 'клас' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'класи' : 'класів';
 
   const badge = st => `<span class="p9-badge ${st}">${LBL[st] || st}</span>`;
   const lvl = l => l ? `<span class="p9-lvl ${l === 'критичні' ? 'c' : 'b'}">${l === 'критичні' ? 'критична' : 'базова'}</span>` : '';
@@ -70,7 +71,8 @@
     const org = D.sections.organization, main = org.find(g => !g.extra && g.items.length);
     $('p9entry').innerHTML = `<h2>Як зайти в пакет і загальні умови</h2><details class="p9-cls" open data-chg="1"><summary><span class="p9-name">Вимоги до організації надання послуги</span><span class="p9-sum">варіанти договору, підряд, запис, мала операційна</span></summary><div class="p9-body"><div class="wide"><ul class="p9-list">${main ? main.items.map(li).join('') : ''}</ul></div></div></details>` +
       `<details class="p9-cls" data-chg="1"><summary><span class="p9-name">Підстави надання послуги</span></summary><div class="p9-body"><div class="wide">${block('grounds', '', () => true)}</div></div></details>`;
-    $('p9services').innerHTML = D.services.map(s => `<section class="p9-svc"><h2>${s.no}. Сервіс «${esc(s.name)}»<small>${s.classes.length} класів</small></h2>${s.classes.map(cls).join('')}</section>`).join('');
+    $('p9services').innerHTML = D.services.map(s => { const ch = s.classes.filter(c => c.st !== 'same').length;
+      return `<details class="p9-svc"><summary><h2>${s.no}. Сервіс «${esc(s.name)}»<small>${s.classes.length} ${klasy(s.classes.length)}${ch ? ` · змінено або нових: ${ch}` : ''}</small></h2></summary>${s.classes.map(cls).join('')}</details>`; }).join('');
     const ex = block('organization', '', g => g.extra && !g.cls.length) , exs = block('specialists', '', g => g.extra), exe = block('equipment', '', g => g.extra);
     $('p9extra').innerHTML = `<h2>Додаткові вимоги</h2><details class="p9-cls" data-chg="1"><summary><span class="p9-name">Організація, спеціалісти, обладнання</span><span class="p9-sum">для закладів, які відповідають додатковим вимогам</span></summary><div class="p9-body"><div class="wide">${ex}</div><div>${exs}</div><div>${exe}</div></div></details>`;
     $('p9org').innerHTML = '';
@@ -78,7 +80,7 @@
     $('p9gone').innerHTML = (gone.length || D.removed_classes.length) ? `<h2>Було у ${D.base} році, у ${D.year} немає</h2>` +
       (D.removed_classes.length ? `<h3>Класи</h3><ul class="p9-list">${D.removed_classes.map(c => `<li class="gone">${c.no} ${esc(c.name)}</li>`).join('')}</ul>` : '') +
       gone.map(([k, v]) => `<h3>${NM[k] || k}</h3><ul class="p9-list">${v.map(i => `<li class="gone">${i.head ? '<span class="p9-grp">' + esc(i.head) + '</span><br>' : ''}${esc(i.t)}</li>`).join('')}</ul>`).join('') : '';
-    const h = location.hash && document.getElementById(location.hash.slice(1)); if (h && h.tagName === 'DETAILS') { h.open = true; h.scrollIntoView(); }
+    const h = location.hash && document.getElementById(location.hash.slice(1)); if (h && h.tagName === 'DETAILS') { h.open = true; const sv = h.closest('.p9-svc'); if (sv) sv.open = true; h.scrollIntoView(); }
   }
 
   function filter() {
@@ -88,7 +90,7 @@
       const t = d.textContent.toLowerCase().replace(/[’'ʼ`]/g, '');
       const ok = words.every(w => t.includes(w)) && (!only || d.dataset.chg === '1');
       d.classList.toggle('hide', !ok);
-      if (q && ok && d.closest('.p9-svc')) d.open = true;
+      if ((q || only) && ok && d.closest('.p9-svc')) { if (q) d.open = true; d.closest('.p9-svc').open = true; }
     });
     document.querySelectorAll('.p9-svc').forEach(s => s.classList.toggle('hide', !s.querySelector('.p9-cls:not(.hide)')));
     document.querySelectorAll('.p9-list li').forEach(l => l.classList.toggle('hide', only && l.dataset.st === 'same' && !!l.closest('.p9-svc')));
@@ -106,7 +108,7 @@
   fetch('data/paket9_2027.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
     D = d; render();
     $('p9q').addEventListener('input', filter); $('p9changes').addEventListener('change', filter);
-    $('p9open').addEventListener('click', e => { const open = e.target.dataset.o !== '1'; document.querySelectorAll('.p9-cls').forEach(x => { x.open = open; }); e.target.dataset.o = open ? '1' : '0'; e.target.textContent = open ? 'Згорнути все' : 'Розгорнути все'; });
+    $('p9open').addEventListener('click', e => { const open = e.target.dataset.o !== '1'; document.querySelectorAll('.p9-cls, .p9-svc').forEach(x => { x.open = open; }); e.target.dataset.o = open ? '1' : '0'; e.target.textContent = open ? 'Згорнути все' : 'Розгорнути все'; });
     $('p9xlsx').addEventListener('click', xlsx);
     const q = new URLSearchParams(location.search).get('q'); if (q) { $('p9q').value = q; filter(); }
   }).catch(e => { $('p9note').textContent = 'Не вдалося завантажити дані сторінки: ' + e; });
