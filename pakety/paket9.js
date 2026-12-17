@@ -156,7 +156,8 @@
   fetch('data/paket9_2027.json?v=' + DATA_V, { cache: 'no-cache' }).then(r => r.json()).then(d => {
     D = d; D.contract = D.contract || { points: {}, general: [] }; render();
     $('p9q').addEventListener('input', filter); $('p9changes').addEventListener('change', filter);
-    $('p9open').addEventListener('click', e => { const open = e.target.dataset.o !== '1'; document.querySelectorAll('.p9-svc').forEach(x => { x.open = open; }); if (!open) document.querySelectorAll('.p9-svc .p9-cls').forEach(x => { x.open = false; }); e.target.dataset.o = open ? '1' : '0'; e.target.textContent = open ? 'Згорнути все' : 'Розгорнути все'; });
+    $('p9open').addEventListener('click', () => { document.querySelectorAll('.p9-svc').forEach(x => { x.open = true; }); });
+    $('p9close').addEventListener('click', () => { document.querySelectorAll('main details').forEach(x => { x.open = false; }); window.scrollTo({ top: $('p9q').closest('div').offsetTop - 80, behavior: 'smooth' }); });
     $('p9xlsx').addEventListener('click', xlsx);
     const q = new URLSearchParams(location.search).get('q'); if (q) { $('p9q').value = q; filter(); }
   }).catch(e => { $('p9note').textContent = 'Не вдалося завантажити дані сторінки: ' + e; });
