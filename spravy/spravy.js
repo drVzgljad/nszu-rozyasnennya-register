@@ -26,7 +26,7 @@
  * room-chat.js (кімната відділу з чату порталу). Версії ?v= обох піднімати тут.
  */
 import { initVoice, setVoiceDept } from './voice.js?v=20261130b';
-import { initRoomChat, setRoomChatDept } from './room-chat.js?v=20261104a';
+import { initRoomChat, setRoomChatDept } from './room-chat.js?v=20261217b';
 // Свій журнал АСКОД (xlsx) — кнопка «📥 Журнал АСКОД»; розбір — ../pmg-askod-journal.js
 import { initAskodUpload } from './askod-upload.js?v=20261126a';
 // Контролька департаменту (xlsx) — кнопка «🎯 Контролька»: позначка «На контролі» (migration_2026-11-09_case_control.sql)

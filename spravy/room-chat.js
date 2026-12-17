@@ -16,6 +16,9 @@ const FILE_LIMIT = 10 * 1024 * 1024;  // як у chat/chat.js
 const BUCKET = 'chat-attachments';
 const PAGE = 60;                      // скільки останніх повідомлень показуємо
 const LS_OPEN = 'spravy-chat-open';
+// Що вже прочитано (17.12.2026: «щоб було видно непрочитані… лампочку»): час останнього побаченого
+// повідомлення кімнати, окремо для кожного користувача. Лише в цьому браузері — таблиці прочитаного в чаті немає.
+const LS_SEEN = 'spravy-chat-seen:';
 const ALL = '*';                      // «відділ» = увесь департамент (перемикач у spravy.js)
 const FILE_RE = /^📎 \[Файл:\s*([^\]]+)\]\(([^)]+)\)/;
 const STORAGE_RE = /\/storage\/v1\/object\/public\/([^/]+)\/([^?]+)/;
@@ -38,6 +41,9 @@ const c = {
   ch: null,
   open: false,
   unread: 0,
+  seen: '',         // created_at останнього прочитаного (ISO)
+  newFrom: '',      // межа «Нові повідомлення» у відкритому списку
+  baseTitle: '',
   sending: false,
   signed: new Map() // шлях у сховищі → підписаний URL (живе годину)
 };
@@ -50,6 +56,7 @@ export function initRoomChat(opts) {
   if (!c.root) return;
   Object.assign(c, opts);
   c.open = lsGet(LS_OPEN) === '1';
+  c.baseTitle = document.title.replace(/^\(\d+\+?\)\s*/, '');
   c.root.hidden = false;
   c.root.innerHTML = skeleton();
   wire();
@@ -71,6 +78,7 @@ async function loadRoom() {
   c.msgs = [];
   c.unread = 0;
   c.room = null;
+  c.newFrom = '';
   renderHead();
   notice('Завантаження…');
   let q = c.sb.from('chat_messages').select('id, created_at, user_id, user_name, message_text');
@@ -91,6 +99,11 @@ async function loadRoom() {
   const { data, error: e2 } = await q.order('created_at', { ascending: false }).limit(PAGE);
   if (e2) { notice('Не вдалося завантажити повідомлення: ' + e2.message); return; }
   c.msgs = (data || []).reverse();
+  c.seen = lsGet(seenKey()) || '';
+  // Уперше в цій кімнаті — минуле не світимо, рахуємо з цієї миті
+  if (!c.seen) saveSeen(c.msgs.length ? c.msgs[c.msgs.length - 1].created_at : new Date().toISOString());
+  countUnread();
+  if (c.open) { c.newFrom = c.unread ? c.seen : ''; markSeen(); }
   renderHead();
   renderList(true);
   // Фільтр «room_id is null» Realtime не вміє — для стрічки департаменту перевіряємо в onChange
@@ -107,7 +120,9 @@ function onChange({ eventType, new: n, old: o }) {
   if (eventType === 'INSERT') {
     if (!ours(n) || c.msgs.some((m) => m.id === n.id)) return;
     c.msgs.push(n);
-    if (n.user_id !== c.me?.id && (!c.open || document.hidden)) c.unread++;
+    if (n.user_id === c.me?.id) markSeen();
+    else if (c.open && !document.hidden) markSeen();
+    else countUnread();
   } else if (eventType === 'UPDATE') {
     const m = c.msgs.find((x) => x.id === n.id);
     if (!m) return;
@@ -115,6 +130,7 @@ function onChange({ eventType, new: n, old: o }) {
   } else if (eventType === 'DELETE') {
     if (!c.msgs.some((m) => m.id === o.id)) return;
     c.msgs = c.msgs.filter((m) => m.id !== o.id);
+    countUnread();
   }
   renderHead();
   renderList(eventType === 'INSERT');
@@ -162,6 +178,29 @@ async function removeMsg(id) {
   else onChange({ eventType: 'DELETE', old: { id } });
 }
 
+/* ───────────────────────── прочитане ───────────────────────── */
+
+const seenKey = () => `${LS_SEEN}${c.room?.id || 'all'}:${c.me?.id || ''}`;
+
+function saveSeen(iso) {
+  if (!iso || (c.seen && iso <= c.seen)) return;
+  c.seen = iso;
+  if (!c.demo) lsSet(seenKey(), iso);
+}
+
+/** Непрочитані = чужі повідомлення, новіші за прочитане. Усі 60 завантажених нові — «60+». */
+function countUnread() {
+  const fresh = c.msgs.filter((m) => m.user_id !== c.me?.id && (!c.seen || m.created_at > c.seen));
+  c.unread = fresh.length;
+  c.more = fresh.length >= PAGE;
+}
+
+function markSeen() {
+  const last = c.msgs[c.msgs.length - 1];
+  if (last) saveSeen(last.created_at);
+  countUnread();
+}
+
 /** Бакет приватний: відкриваємо через підписане посилання на годину (як chat.js). */
 async function signed(url) {
   const m = (url || '').match(STORAGE_RE);
@@ -180,6 +219,7 @@ async function signed(url) {
 function skeleton() {
   return `
     <button type="button" class="spc-head" aria-expanded="false">
+      <span class="spc-lamp" aria-hidden="true"></span>
       <span class="spc-title">💬 Чат відділу</span>
       <span class="spc-badge" hidden></span>
       <span class="spc-last"></span>
@@ -246,7 +286,14 @@ function wire() {
     const url = await signed(a.dataset.file);
     if (w) w.location = url; else window.open(url, '_blank');
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && c.open) { c.unread = 0; renderHead(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && c.open) { markSeen(); renderHead(); } });
+  // Прочитали в іншій вкладці — гасимо лампочку й тут
+  window.addEventListener('storage', (e) => {
+    if (e.key !== seenKey() || !e.newValue) return;
+    saveSeen(e.newValue);
+    countUnread();
+    renderHead();
+  });
 }
 
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
@@ -259,7 +306,7 @@ function autosize(ta) {
 function setOpen(open) {
   c.open = open;
   lsSet(LS_OPEN, open ? '1' : '0');
-  if (open) c.unread = 0;
+  if (open) { c.newFrom = c.unread ? c.seen : ''; markSeen(); } else c.newFrom = '';
   q('.spc-body').hidden = !open;
   renderHead();
   if (open) { renderList(true); q('textarea').focus({ preventScroll: true }); }
@@ -280,9 +327,17 @@ function renderHead() {
   head.setAttribute('aria-expanded', String(c.open));
   q('.spc-body').hidden = !c.open;
   const badge = q('.spc-badge');
+  const n = c.unread ? (c.more ? `${PAGE}+` : String(c.unread)) : '';
   badge.hidden = !c.unread;
-  badge.textContent = c.unread > 99 ? '99+' : String(c.unread);
-  const last = c.msgs[c.msgs.length - 1];
+  badge.textContent = n;
+  head.classList.toggle('has-unread', !!c.unread);
+  const lamp = q('.spc-lamp');
+  lamp.classList.toggle('is-on', !!c.unread);
+  head.title = c.unread ? `Непрочитаних повідомлень: ${n}. Натисніть, щоб відкрити чат` : 'Нових повідомлень немає';
+  // Число й у назві вкладки — видно, навіть коли «Справи» у фоні
+  if (c.baseTitle) document.title = c.unread ? `(${n}) ${c.baseTitle}` : c.baseTitle;
+  // Є непрочитані — у рядку останнє чуже повідомлення, а не власна відповідь
+  const last = (c.unread && [...c.msgs].reverse().find((m) => m.user_id !== c.me?.id)) || c.msgs[c.msgs.length - 1];
   q('.spc-last').textContent = !c.open && last ? `${shortName(last.user_name)}: ${preview(last.message_text)}` : '';
   const all = c.dept === ALL;
   q('.spc-title').textContent = all ? '💬 Чат департаменту' : '💬 Чат відділу';
@@ -300,7 +355,10 @@ function renderList(stick) {
   const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
   let day = '';
   let prev = null;
+  let mark = !!c.newFrom;
   const html = c.msgs.map((m) => {
+    let fresh = '';
+    if (mark && m.created_at > c.newFrom && m.user_id !== c.me?.id) { mark = false; fresh = '<div class="spc-new"><span>Нові повідомлення</span></div>'; prev = null; }
     const d = new Date(m.created_at);
     const dkey = d.toDateString();
     let sep = '';
@@ -309,14 +367,16 @@ function renderList(stick) {
     const cont = prev && prev.user_id === m.user_id && d - new Date(prev.created_at) < 5 * 60000;
     prev = m;
     const mine = m.user_id === c.me?.id;
-    return `${sep}<div class="spc-msg${mine ? ' is-mine' : ''}${cont ? ' is-cont' : ''}">
+    return `${sep}${fresh}<div class="spc-msg${mine ? ' is-mine' : ''}${cont ? ' is-cont' : ''}">
       ${cont ? '' : `<div class="spc-meta"><b>${esc(m.user_name || 'Без імені')}</b><time>${hhmm(d)}</time></div>`}
       <div class="spc-text">${body(m.message_text)}</div>
       ${mine ? `<button type="button" class="spc-del" data-del="${esc(m.id)}" title="Видалити" aria-label="Видалити повідомлення">✕</button>` : ''}
     </div>`;
   }).join('');
   list.innerHTML = html;
-  if (stick || nearBottom) list.scrollTop = list.scrollHeight;
+  const nw = list.querySelector('.spc-new');
+  if (stick && nw) list.scrollTop = Math.max(0, nw.offsetTop - 8);
+  else if (stick || nearBottom) list.scrollTop = list.scrollHeight;
   // Прев'ю зображень — через підписані посилання
   list.querySelectorAll('img[data-src]').forEach(async (img) => {
     img.src = c.demo ? '' : await signed(img.dataset.src);
@@ -370,7 +430,9 @@ function demo() {
     { id: 'm3', created_at: ago(61), user_id: 'd2', user_name: 'Петро Зразок', message_text: 'Друга версія — з правками керівника.' },
     { id: 'm4', created_at: ago(3), user_id: 'me', user_name: c.name || 'Демо-користувач', message_text: 'Дякую, подивлюсь і відпишу тут.' }
   ];
-  c.unread = c.open ? 0 : 2;
+  c.seen = ago(63);
+  countUnread();
+  if (c.open) { c.newFrom = c.seen; markSeen(); }
   renderHead();
   renderList(true);
 }
