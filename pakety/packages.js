@@ -554,6 +554,8 @@ const linkedSection = (key) => LINKED_SECTIONS.find((s) => s.key === key) || nul
 
 function selectPackage(pkg, sectionKey = "", unitId = "") {
   packageState.selected = pkg;
+  // кнопка сторінки пакета 9: спокійна, доки не вибрано пакет 9; тоді - пульсує
+  document.querySelector(".p9-pulse-link")?.classList.toggle("is-active", String(pkg?.number) === "9");
   if (pkg && sectionKey === "_approval" && hasApproval()) {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = approvalSection;
