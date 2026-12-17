@@ -114,11 +114,13 @@ EXPECTED = {
     "post_profile": 62,
     "dkhp": 255,
     "code": 286,
-    "pkgreq": 356,
+    # 17.12.2026 — пакет 64 у редакції, погодженій МОЗ (СЗ 8.6-01/278-26): Послуга 4 (СДУ «УЦТК»)
+    # додала одну кадрову вимогу «Трансплант-координатор – щонайменше 2 особи»: 356 → 357, ok 332 → 333.
+    "pkgreq": 357,
     "packages_with_staff": 40,
     "dkhp_in_packages": 138,
-    "tone": {"ok": 332, "warn": 24},
-    "req_with_post": 356,
+    "tone": {"ok": 333, "warn": 24},
+    "req_with_post": 357,
     "spec_without_post": 1,
     "orphan_names": 9,
     "orphan_packages": 17,
