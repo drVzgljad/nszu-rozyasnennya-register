@@ -90,7 +90,7 @@
       const t = d.textContent.toLowerCase().replace(/[’'ʼ`]/g, '');
       const ok = words.every(w => t.includes(w)) && (!only || d.dataset.chg === '1');
       d.classList.toggle('hide', !ok);
-      if ((q || only) && ok && d.closest('.p9-svc')) { if (q) d.open = true; d.closest('.p9-svc').open = true; }
+      if ((q || only) && ok && d.closest('.p9-svc')) d.closest('.p9-svc').open = true;
     });
     document.querySelectorAll('.p9-svc').forEach(s => s.classList.toggle('hide', !s.querySelector('.p9-cls:not(.hide)')));
     document.querySelectorAll('.p9-list li').forEach(l => l.classList.toggle('hide', only && l.dataset.st === 'same' && !!l.closest('.p9-svc')));
@@ -108,7 +108,7 @@
   fetch('data/paket9_2027.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
     D = d; render();
     $('p9q').addEventListener('input', filter); $('p9changes').addEventListener('change', filter);
-    $('p9open').addEventListener('click', e => { const open = e.target.dataset.o !== '1'; document.querySelectorAll('.p9-cls, .p9-svc').forEach(x => { x.open = open; }); e.target.dataset.o = open ? '1' : '0'; e.target.textContent = open ? 'Згорнути все' : 'Розгорнути все'; });
+    $('p9open').addEventListener('click', e => { const open = e.target.dataset.o !== '1'; document.querySelectorAll('.p9-svc').forEach(x => { x.open = open; }); if (!open) document.querySelectorAll('.p9-svc .p9-cls').forEach(x => { x.open = false; }); e.target.dataset.o = open ? '1' : '0'; e.target.textContent = open ? 'Згорнути все' : 'Розгорнути все'; });
     $('p9xlsx').addEventListener('click', xlsx);
     const q = new URLSearchParams(location.search).get('q'); if (q) { $('p9q').value = q; filter(); }
   }).catch(e => { $('p9note').textContent = 'Не вдалося завантажити дані сторінки: ' + e; });
