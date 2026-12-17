@@ -740,3 +740,51 @@ a.ap-pos:hover, a.ap-pos:focus-visible { text-decoration: underline; }
 }
 :root.dark-theme .p9-pulse-link { background: #8e4a7c; }
 @media (prefers-reduced-motion: reduce) { .p9-pulse-link { animation: none; } }
+
+/* «Весь пакет» одним текстом: розділи згорнутими блоками */
+.outline-link.all-link { font-weight: 700; margin: 6px 0 4px; }
+.all-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+.all-actions button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; }
+.all-actions button:hover { border-color: var(--accent); }
+.all-unit { margin: 16px 0 6px; }
+details.all-sec { border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; padding: 0 10px; background: var(--surface); }
+details.all-sec > summary { cursor: pointer; padding: 8px 0; font-weight: 600; list-style: none; }
+details.all-sec > summary::-webkit-details-marker { display: none; }
+details.all-sec > summary::before { content: "▸ "; color: var(--muted); }
+details.all-sec[open] > summary::before { content: "▾ "; }
+details.all-sec > summary span { color: var(--muted); font-weight: 400; font-size: .9em; }
+details.all-sec[open] { padding-bottom: 8px; }
+details.all-sec > summary .ch-badge { margin-left: 8px; }
+details.all-sec > summary > span { margin-left: 4px; }
+
+/* ── Договір № 410 біля вимог року (pakety/dogovir_links.py, з 17.12.2026) ── */
+.packages-layout {
+  --dg-ink: #4a6275; --dg-ref: #1c5f91; --dg-ref-bg: #eef5fb; --dg-box: #f7fafc; --dg-line: #c9dceb;
+  --dg-c: #a32a2a; --dg-c-bg: #fdeaea; --dg-b: #8a5a00; --dg-b-bg: #fff3d6; --dg-d: #3d6b3d; --dg-d-bg: #e8f4e5;
+}
+:root.dark-theme .packages-layout {
+  --dg-ink: #a9bccb; --dg-ref: #8cc4ef; --dg-ref-bg: rgba(140,196,239,.12); --dg-box: rgba(255,255,255,.04); --dg-line: rgba(140,196,239,.30);
+  --dg-c: #f2a3a3; --dg-c-bg: rgba(229,83,83,.16); --dg-b: #e8c06a; --dg-b-bg: rgba(227,179,76,.16); --dg-d: #9fd49f; --dg-d-bg: rgba(72,187,120,.16);
+}
+.dg-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 5px; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--dg-ink); line-height: 1.5; }
+.dg-head { margin-top: 6px; }
+.dg-tag { color: var(--dg-ink); }
+.dg-ref {
+  font: inherit; font-size: 12px; line-height: 1.35; padding: 0 6px; border-radius: 8px; cursor: pointer;
+  color: var(--dg-ref); background: var(--dg-ref-bg); border: 1px solid transparent; max-width: 100%; text-align: left;
+}
+.dg-ref:hover, .dg-ref.on { border-color: var(--dg-ref); }
+.dg-ref.dg-c { color: var(--dg-c); background: var(--dg-c-bg); }
+.dg-ref.dg-b { color: var(--dg-b); background: var(--dg-b-bg); }
+.dg-ref.dg-d { color: var(--dg-d); background: var(--dg-d-bg); }
+.dg-box {
+  display: block; margin: 5px 0 2px; padding: 8px 10px; border-left: 3px solid var(--dg-line); border-radius: 0 8px 8px 0;
+  background: var(--dg-box); font-size: 13px; font-weight: 400; color: var(--ink); line-height: 1.5; overflow-wrap: anywhere;
+}
+.dg-box .dg-p { display: block; margin-bottom: 6px; }
+.dg-all { font: inherit; font-size: 12px; padding: 0; border: 0; background: none; color: var(--dg-ref); cursor: pointer; text-decoration: underline dotted; }
+.dg-note { font-size: 13px; line-height: 1.55; }
+.dg-point { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.dg-point summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.dg-point summary span { font-size: 12px; color: var(--muted); }
+.dg-point p { margin: 6px 0 2px 14px; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }

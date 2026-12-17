@@ -54,6 +54,8 @@ function leftSection(pkg) {
 
 // «Етапи погодження ПМГ-2027» — схема з набору approval (pakety/approval.js), окреме вікно читалки
 const approvalSection = { key: "_approval", virtual: true, items: [], label: "Етапи погодження ПМГ-2027" };
+// «Весь пакет»: усі розділи читалки одним текстом, кожен - згорнутим блоком
+const allSection = { key: "_all", virtual: true, items: [], label: "Весь пакет" };
 const hasApproval = () => nextYear() && Boolean(packageState.approval) && Boolean(window.PMG_APPROVAL);
 function openApproval(pkg = packageState.selected) {
   if (!pkg) return;
@@ -61,6 +63,111 @@ function openApproval(pkg = packageState.selected) {
   packageState.selectedUnit = pkg.units[0];
   packageState.selectedSection = approvalSection;
   renderCards();
+  renderOutline();
+  renderReader();
+  updateUrl();
+  if (window.innerWidth <= 820) byId("packageReader").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ── Договір № 410 (з 17.12.2026) ─────────────────────────────────────────
+   Біля вимог року — пункти Типової форми договору (постанова КМУ № 410), текст яких прямо стосується
+   такого виду вимоги, і наслідок її рівня (п. 33¹, п. 59¹). Набір pakety/data/dogovir_links_<рік>.json
+   збирає pakety/build_dogovir_links.py за правилами pakety/dogovir_links.py (ті самі, що на сторінці
+   «Пакет 9»). Сторінка нічого не зіставляє сама: кладе записане збирачем під свій пункт за індексом. */
+const DG_V = "20261217a";   // піднімати разом із перезбіркою набору: дані йдуть через service worker
+const dogovirSection = { key: "_dogovir", virtual: true, items: [], label: "Договір: що означають вимоги" };
+const hasDogovir = () => nextYear() && Boolean(packageState.dogovir);
+const DG_LVL = { "критичні": ["c", "критична"], "базові": ["b", "базова"], "допоміжні": ["d", "допоміжна"] };
+const DG_LEAD = ["33-1.1", "33-1.2", "33-1.3", "59-1.1", "59-1.2", "59-1.3", "43.1.a1", "43.1.a2", "43.1.a3", "43.1.a4"];
+function attachDogovir() {
+  const D = packageState.dogovir;
+  for (const pkg of packageState.data.packages) {
+    const P = D.packages[pkg.number];
+    if (!P || pkg.absent || pkg.pilot) continue;
+    pkg.units.forEach((unit, ui) => unit.sections.forEach((section, si) => {
+      const s = P.units[ui]?.[si];
+      if (!s) return;
+      if (s.h && Object.keys(s.h).length) section._dgh = s.h;
+      section.items.forEach((item, ii) => { if (s.i[ii] && item && typeof item === "object") item._dg = s.i[ii]; });
+    }));
+  }
+}
+function dgRef(ids, label, cls = "") {
+  const P = packageState.dogovir.points;
+  const list = ids.filter((id) => P[id]);
+  if (!list.length) return "";
+  const title = list.map((id) => `${P[id].label}: ${P[id].text.slice(0, 220)}`).join("\n");
+  return `<button type="button" class="dg-ref ${cls}" data-dg="${escapeHtml(list.join(" "))}" title="${escapeHtml(title)}">${escapeHtml(label || P[list[0]].label)}</button>`;
+}
+function dgLevel(level, from) {
+  const nm = DG_LVL[level];
+  if (!nm) return "";
+  const why = from === "h" ? " (за заголовком розділу)" : from === "p" ? " (за пунктом, до якого належить)" : "";
+  return dgRef(packageState.dogovir.levels[level] || [], `рівень: ${nm[1]}${why}`, `dg-lvl dg-${nm[0]}`);
+}
+function dgLine(r, head = false) {
+  if (!hasDogovir() || !r || (!(r.d || []).length && !r.l)) return "";
+  return `<span class="dg-line${head ? " dg-head" : ""}"><span class="dg-tag">Договір${head && (r.d || []).length ? ", обсяг послуг" : ""}:</span> `
+    + `${(r.d || []).map((id) => dgRef([id])).join(" ")}${r.l ? " " + dgLevel(r.l, r.lf) : ""}</span>`;
+}
+function dgToggle(button) {
+  const line = button.closest(".dg-line");
+  let box = line.nextElementSibling && line.nextElementSibling.classList.contains("dg-box") ? line.nextElementSibling : null;
+  const same = box && box.dataset.dg === button.dataset.dg;
+  line.querySelectorAll(".dg-ref.on").forEach((b) => b.classList.remove("on"));
+  if (same) { box.remove(); return; }
+  if (!box) { box = document.createElement("span"); box.className = "dg-box"; line.after(box); }
+  const P = packageState.dogovir.points;
+  box.dataset.dg = button.dataset.dg;
+  button.classList.add("on");
+  box.innerHTML = button.dataset.dg.split(" ").map((id) => P[id]
+    ? `<span class="dg-p"><b>${escapeHtml(P[id].label)}.</b> ${escapeHtml(P[id].text).replace(/\n/g, "<br>")}</span>` : "").join("")
+    + `<button type="button" class="dg-all" data-open-dogovir="1">Усі пункти договору для пакета →</button>`;
+}
+function renderDogovir(container, pkg) {
+  const D = packageState.dogovir;
+  const P = D.points;
+  const own = D.packages[pkg.number];
+  if (!own) {
+    container.innerHTML = `<h2>${escapeHtml(dogovirSection.label)}</h2><p>Для цього пакета прив'язку не зібрано.</p>`;
+    return;
+  }
+  const count = {};
+  const add = (id) => { count[id] = (count[id] || 0) + 1; };
+  pkg.units.forEach((unit) => unit.sections.forEach((section) => section.items.forEach((item) => {
+    const r = item && item._dg;
+    if (!r) return;
+    (r.d || []).forEach(add);
+    if (r.l) (D.levels[r.l] || []).forEach(add);
+  })));
+  const point = (id, note) => P[id] ? `<details class="dg-point" id="dg-${escapeHtml(id)}"><summary><b>${escapeHtml(P[id].label)}</b>`
+    + `<span>${count[id] ? `вимог: ${count[id]}` : escapeHtml(note || "")}</span></summary>`
+    + `<p>${escapeHtml(P[id].text).replace(/\n/g, "<br>")}</p></details>` : "";
+  const lead = DG_LEAD.filter((id) => P[id] && (count[id] || own.general.includes(id)));
+  const general = own.general.filter((id) => !lead.includes(id));
+  const rest = own.points.filter((id) => !lead.includes(id) && !general.includes(id) && count[id]);
+  const ic = (own.ic || []).map((id) => P[id] ? P[id].label : id).join(", ");
+  container.innerHTML = `
+    <h2>${escapeHtml(dogovirSection.label)}</h2>
+    <p class="reader-context">Пакет ${escapeHtml(pkg.number)} · ${escapeHtml(D.title)}, ${escapeHtml(D.edition)} ·
+      <a href="${escapeHtml(D.href)}" target="_blank" rel="noopener">текст на zakon.rada</a></p>
+    <div class="source-heading dg-note">Біля вимог у розділах пакета — пункти договору, текст яких прямо стосується такого виду вимоги
+      (персонал, обладнання, інфраструктура, підряд, ліцензія, запис пацієнтів, ЕСОЗ, інфекційний контроль), і позначка рівня вимоги,
+      що веде на п. 33¹ і п. 59¹. Це не висновок про порушення і не визначення санкції: заходи застосовуються лише за результатами
+      моніторингу в порядку Додатка 4 до договору. П. 43 має власні умови (зокрема 25 % і 30 календарних днів для персоналу); як
+      співвідносяться п. 33¹ і п. 43, договір прямо не встановлює. Рівні вимог — з умов закупівлі на ${escapeHtml(packageState.year)} рік
+      станом на дату знімка; Порядок на ${escapeHtml(packageState.year)} рік не ухвалено. Текст Додатка 3 — з редакції постанови від
+      10.11.2026.${ic ? ` Інфекційний контроль для цього пакета — ${escapeHtml(ic)} (за умовами надання).` : ""}
+      ${D.review ? `<br>${escapeHtml(D.review)}` : ""}</div>
+    <section class="related-explanations dg-list"><h3>Наслідки невідповідності вимогам</h3>${lead.map((id) => point(id)).join("")}</section>
+    <section class="related-explanations dg-list"><h3>Умови закупівлі в цілому</h3>${general.map((id) => point(id, "умови закупівлі в цілому")).join("")}</section>
+    ${rest.length ? `<section class="related-explanations dg-list"><h3>Пункти біля окремих вимог</h3>${rest.map((id) => point(id)).join("")}</section>` : ""}`;
+}
+function openDogovir(pkg = packageState.selected) {
+  if (!pkg || !hasDogovir()) return;
+  packageState.selected = pkg;
+  packageState.selectedUnit = pkg.units[0];
+  packageState.selectedSection = dogovirSection;
   renderOutline();
   renderReader();
   updateUrl();
@@ -238,7 +345,7 @@ function renderChangedItem(item, row, query, link) {
   const flag = { "~": "змінено", t: "", "+": "нове", ">": "переміщено" }[row.s];
   return `<div class="requirement-item level-${level} ${kind}">
     <span class="requirement-marker">${escapeHtml(itemMarker(item))}</span>
-    <span class="requirement-text">${flag ? `<span class="ch-flag">${flag}</span>` : ""}${body}${note ? `<span class="ch-note">${note}</span>` : ""}</span>
+    <span class="requirement-text">${flag ? `<span class="ch-flag">${flag}</span>` : ""}${body}${note ? `<span class="ch-note">${note}</span>` : ""}${dgLine(item && item._dg)}</span>
   </div>`;
 }
 
@@ -281,7 +388,7 @@ function renderRequirementItem(item, query, link) {
     : highlight(text, query);
   return `<div class="requirement-item level-${level}">
     <span class="requirement-marker">${escapeHtml(marker)}</span>
-    <span class="requirement-text">${body}</span>
+    <span class="requirement-text">${body}${dgLine(item && item._dg)}</span>
   </div>`;
 }
 
@@ -450,6 +557,12 @@ function selectPackage(pkg, sectionKey = "", unitId = "") {
   if (pkg && sectionKey === "_approval" && hasApproval()) {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = approvalSection;
+  } else if (pkg && sectionKey === "_all") {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = allSection;
+  } else if (pkg && sectionKey === "_dogovir" && hasDogovir() && !pkg.absent) {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = dogovirSection;
   } else if (pkg && sectionKey === "_left" && leftSection(pkg)) {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = leftSection(pkg);
@@ -540,6 +653,8 @@ function renderOutline() {
   const approvalBadge = hasApproval() ? PMG_APPROVAL.badge(packageState.approval, pkg.number) : "";
   const yearLinks = nextYear() ? `${approvalBadge ? `<div class="unit-heading linked-heading">Погодження з МОЗ</div>
     <button class="outline-link linked-link ap-outline ${packageState.selectedSection === approvalSection ? "active" : ""}" data-approval="1">${approvalBadge}</button>` : ""}
+    ${hasDogovir() && !pkg.absent && packageState.dogovir.packages[pkg.number] ? `<div class="unit-heading linked-heading">Договір № 410</div>
+    <button class="outline-link linked-link ${packageState.selectedSection === dogovirSection ? "active" : ""}" data-dogovir="1">${escapeHtml(dogovirSection.label)} <span>${packageState.dogovir.packages[pkg.number].points.length}</span></button>` : ""}
     <div class="unit-heading linked-heading">${packageState.currentYear} рік</div>
     ${left ? `<button class="outline-link linked-link ch-left-link ${left === packageState.selectedSection ? "active" : ""}"
         data-left="1">${escapeHtml(left.label)} <span>${changes.counts.left_out}</span></button>` : ""}
@@ -552,6 +667,7 @@ function renderOutline() {
         title="Скопіювати назву для листа: перша велика, решта малі"
         aria-label="Скопіювати назву пакета у форматі листа">⧉</button>
     </div>
+    <button class="outline-link all-link ${packageState.selectedSection === allSection ? "active" : ""}" data-all="1">Весь пакет одним текстом <span>розділів: ${pkg.units.reduce((a, u) => a + u.sections.length, 0)}</span></button>
     <div class="tag-row">${pkg.tags.map((tag) => `<span class="package-tag">${escapeHtml(tag)}</span>`).join("")}</div>
     ${changes?.title_was ? `<p class="ch-title-was">Назва у ${packageState.changes.from} році: ${escapeHtml(changes.title_was)}</p>` : ""}
     ${units}
@@ -563,6 +679,15 @@ function renderOutline() {
         data-linked="${s.key}">${escapeHtml(s.label)} <span>${n === null ? "…" : n}</span></button>`;
     }).join("")}`}`;
   container.querySelector("[data-approval]")?.addEventListener("click", () => openApproval(pkg));
+  container.querySelector("[data-dogovir]")?.addEventListener("click", () => openDogovir(pkg));
+  container.querySelector("[data-all]")?.addEventListener("click", () => {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = allSection;
+    renderOutline();
+    renderReader();
+    updateUrl();
+    if (window.innerWidth <= 820) byId("packageReader").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   container.querySelector("[data-left]")?.addEventListener("click", () => {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = leftSection(pkg);
@@ -844,6 +969,14 @@ function renderReader() {
       </div>`;
     return;
   }
+  if (section === allSection) {
+    renderAll(container, pkg);
+    return;
+  }
+  if (section === dogovirSection && hasDogovir()) {
+    renderDogovir(container, pkg);
+    return;
+  }
   if (section.key === "_left") {
     const groups = pkgChanges(pkg)?.left_out || [];
     container.innerHTML = `
@@ -916,7 +1049,7 @@ function renderReader() {
     container.innerHTML = `
       <h2>${escapeHtml(section.label)}</h2>
       <p class="reader-context">${escapeHtml(context)} · вимоги на ${packageState.year} рік${changes ? ` · ${changes.new ? `розділу у ${packageState.changes.from} році не було` : n || levels ? `змін тексту: ${n}${levels ? `, позначок рівня вимоги: ${levels}` : ""}` : "без змін"}` : ""}</p>
-      ${section.source_heading ? `<div class="source-heading ${changes?.heading ? "ch-mod" : ""}">${heading}</div>` : ""}
+      ${section.source_heading ? `<div class="source-heading ${changes?.heading ? "ch-mod" : ""}">${heading}${dgLine(section._dgh, true)}</div>` : ""}
       ${items}
       <div class="package-actions">
         <a class="action primary" href="${escapeHtml(pkg.source_href)}" target="_blank" rel="noopener">Оригінал на сайті НСЗУ (DOCX)</a>
@@ -944,6 +1077,35 @@ function renderReader() {
       <h3>Новини НСЗУ про цей пакет</h3>
       ${readerNews(pkg)}
     </section>`;
+}
+
+// Весь пакет: розділи згорнутими блоками; за пошуком відкриті ті, де є збіг
+function renderAll(container, pkg) {
+  const query = queryText();
+  const blocks = pkg.units.map((unit) => `
+    ${pkg.units.length > 1 ? `<h3 class="all-unit">${escapeHtml(unit.label)}</h3>` : ""}
+    ${unit.sections.map((section) => {
+      const changes = sectionChanges(pkg, unit, section);
+      const items = section.items.length || (changes && changes.rows.length)
+        ? `<div class="requirement-list">${renderItems(section, query, sectionLinks(pkg, section), changes)}</div>`
+        : "<p>Окремі пункти у цьому розділі не виділено.</p>";
+      const open = query && sectionMatches(section);
+      return `<details class="all-sec"${open ? " open" : ""}><summary>${escapeHtml(section.label)} <span>${section.items.length}</span>${outlineBadge(pkg, unit, section)}</summary>
+        ${section.source_heading ? `<div class="source-heading">${highlight(section.source_heading, query)}</div>` : ""}${items}</details>`;
+    }).join("")}`).join("");
+  container.innerHTML = `
+    <h2>Весь пакет ${escapeHtml(pkg.number)}</h2>
+    <p class="reader-context">${escapeHtml(letterCaseTitle(pkg.title))}${nextYear() ? ` · вимоги на ${packageState.year} рік` : ""}</p>
+    <div class="all-actions">
+      <button type="button" data-all-open="1">Розгорнути все</button>
+      <button type="button" data-all-open="0">Згорнути все</button>
+    </div>
+    ${blocks}`;
+  container.querySelectorAll("[data-all-open]").forEach((button) => button.addEventListener("click", () => {
+    const open = button.dataset.allOpen === "1";
+    container.querySelectorAll("details.all-sec").forEach((d) => { d.open = open; });
+    if (!open) container.scrollTop = 0;
+  }));
 }
 
 // ── Пілотні проєкти як пакети навігатора ───────────────────────
@@ -1108,6 +1270,13 @@ async function initPackages() {
     } catch (error) {
       console.warn("Не вдалося підвантажити етапи погодження.", error);
     }
+    try {
+      packageState.dogovir = await (await fetch(`${await PMG_YEAR.url("dogovir_links", packageState.year)}?v=${DG_V}`)).json();
+      attachDogovir();
+    } catch (error) {
+      packageState.dogovir = null;
+      console.warn("Не вдалося підвантажити пункти договору.", error);
+    }
     document.title = document.title.replace(packageState.currentYear, packageState.year);
     const overline = document.querySelector(".package-hero .overline");
     if (overline) overline.textContent = `Вимоги до надавачів на ${packageState.year} рік · оприлюднено НСЗУ`;
@@ -1138,6 +1307,12 @@ async function initPackages() {
   byId("packageSearch").value = params.get("q") || "";
   packageState.scope = params.get("scope") === "title" ? "title" : "all";
   initScopeToggle();
+  // «Договір: п. …» біля вимоги: клік показує текст пункту під рядком, другий клік — ховає
+  byId("packageReader").addEventListener("click", (event) => {
+    const ref = event.target.closest(".dg-ref");
+    if (ref) { dgToggle(ref); return; }
+    if (event.target.closest("[data-open-dogovir]")) openDogovir();
+  });
   renderStats();
   renderTags();
   packageState.visible = packageState.data.packages;
