@@ -5,15 +5,21 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const LBL = { new: 'нове у 2027', changed: 'змінено', same: 'без змін', gone: 'було у 2026' };
   let D = null;
+  const DATA_V = '20261217d';   // піднімати разом із перезбіркою даних: дані йдуть через service worker
   const klasy = n => (n % 10 === 1 && n % 100 !== 11) ? 'клас' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'класи' : 'класів';
 
   const badge = st => `<span class="p9-badge ${st}">${LBL[st] || st}</span>`;
-  const lvl = l => l ? `<span class="p9-lvl ${l === 'критичні' ? 'c' : 'b'}">${l === 'критичні' ? 'критична' : 'базова'}</span>` : '';
+  const LVL_DG = { 'критичні': '33-1.1', 'базові': '33-1.2' };
+  const lvl = l => l ? `<a class="p9-lvl ${l === 'критичні' ? 'c' : 'b'}" href="#dg-${LVL_DG[l]}" title="Наслідок невідповідності за договором: ${D.contract.points[LVL_DG[l]] ? esc(D.contract.points[LVL_DG[l]].label) : ''}">${l === 'критичні' ? 'критична' : 'базова'}</a>` : '';
+  const dgRefs = i => {
+    const ids = (i.dg || []).filter(x => !Object.values(LVL_DG).includes(x) && !x.startsWith('59-1.'));
+    return ids.length ? `<div class="p9-dg">Договір: ${ids.map(x => `<a href="#dg-${x}" title="${esc((D.contract.points[x] || {}).text || '').slice(0, 300)}">${esc((D.contract.points[x] || {}).label || x)}</a>`).join(', ')}</div>` : '';
+  };
   const strip = t => t.replace(/\s*\((критичні|базові)\*\)/g, '');
 
   function li(i) {
     const st = i.st && i.st !== 'same' ? i.st : '';
-    return `<li class="${st}" data-st="${i.st || 'same'}">${esc(strip(i.t))}${lvl(i.lvl)}${st ? ' ' + badge(st) : ''}` +
+    return `<li class="${st}" data-st="${i.st || 'same'}">${esc(strip(i.t))}${lvl(i.lvl)}${st ? ' ' + badge(st) : ''}${dgRefs(i)}` +
       (i.add && i.add.length ? `<div class="p9-old"><b>Додано у ${D.year}:</b> ${i.add.map(esc).join('; ')}</div>` : '') +
       (i.del && i.del.length ? `<div class="p9-old"><b>Було у ${D.base}, тепер немає:</b> ${i.del.map(esc).join('; ')}</div>` : '') +
       (i.old ? `<div class="p9-old"><b>Було у ${D.base}:</b> ${esc(i.old)}</div>` : '') + '</li>';
@@ -70,12 +76,24 @@
       `Клас показує ті блоки вимог, у заголовку яких названо його сервіс або сам клас. Переліку посад окремо для кожного класу умови закупівлі не містять - він є лише в правилах обліку ${D.base} року (нижче в кожному класі). Зібрано ${D.generated.split('-').reverse().join('.')}.`;
     const org = D.sections.organization, main = org.find(g => !g.extra && g.items.length);
     $('p9entry').innerHTML = `<h2>Як зайти в пакет і загальні умови</h2><details class="p9-cls" open data-chg="1"><summary><span class="p9-name">Вимоги до організації надання послуги</span><span class="p9-sum">варіанти договору, підряд, запис, мала операційна</span></summary><div class="p9-body"><div class="wide"><ul class="p9-list">${main ? main.items.map(li).join('') : ''}</ul></div></div></details>` +
-      `<details class="p9-cls" data-chg="1"><summary><span class="p9-name">Підстави надання послуги</span></summary><div class="p9-body"><div class="wide">${block('grounds', '', () => true)}</div></div></details>`;
+      `<details class="p9-cls" data-chg="1"><summary><span class="p9-name">Підстави надання послуги</span></summary><div class="p9-body"><div class="wide">${block('grounds', '', () => true)}</div></div></details>` +
+      (D.other && D.other.length ? `<details class="p9-cls" data-chg="1"><summary><span class="p9-name">Інші вимоги</span><span class="p9-sum">ліцензія</span></summary><div class="p9-body"><div class="wide"><ul class="p9-list">${D.other.map(li).join('')}</ul></div></div></details>` : '');
     $('p9services').innerHTML = D.services.map(s => { const ch = s.classes.filter(c => c.st !== 'same').length;
       return `<details class="p9-svc"><summary><h2>${s.no}. Сервіс «${esc(s.name)}»<small>${s.classes.length} ${klasy(s.classes.length)}${ch ? ` · змінено або нових: ${ch}` : ''}</small></h2></summary>${s.classes.map(cls).join('')}</details>`; }).join('');
     const ex = block('organization', '', g => g.extra && !g.cls.length) , exs = block('specialists', '', g => g.extra), exe = block('equipment', '', g => g.extra);
     $('p9extra').innerHTML = `<h2>Додаткові вимоги</h2><details class="p9-cls" data-chg="1"><summary><span class="p9-name">Організація, спеціалісти, обладнання</span><span class="p9-sum">для закладів, які відповідають додатковим вимогам</span></summary><div class="p9-body"><div class="wide">${ex}</div><div>${exs}</div><div>${exe}</div></div></details>`;
-    $('p9org').innerHTML = '';
+    const C = D.contract, P = C.points; if (!Object.keys(P).length) { $('p9org').innerHTML = ''; } else { const order = Object.keys(P).sort((a, b) => {
+      const n = x => x.startsWith('d2-') ? 1000 : parseFloat(x.replace('-', '.'));
+      return n(a) - n(b) || a.localeCompare(b); });
+    const dgItem = id => `<li id="dg-${id}"><b>${esc(P[id].label)}</b> ${esc(P[id].text).replace(/\n/g, '<br>')}</li>`;
+    const LEAD = ['33-1.1', '33-1.2', '59-1.1', '59-1.3', '43.1.a1', '43.1.a2', '43.1.a3'];
+    $('p9org').innerHTML = `<h2>Договір: що означають ці вимоги</h2>` +
+      `<p class="p9-note">${esc(C.title)}, ${esc(C.edition)}. <a href="${esc(C.href)}" target="_blank" rel="noopener">Текст на zakon.rada</a>. ` +
+      `Біля кожної вимоги вище - пункти договору, що прямо її стосуються; позначка «критична» / «базова» веде на п. 33¹ - наслідок невідповідності за рівнем вимоги. Прив'язка - за видом вимоги (персонал, обладнання, підряд, запис, направлення, ліцензія), а не висновок щодо конкретного закладу.</p>` +
+      `<details class="p9-cls" open data-chg="1"><summary><span class="p9-name">Наслідки невідповідності вимогам</span><span class="p9-sum">рівні вимог, відмова від пакета, перерахунок</span></summary><div class="p9-body"><div class="wide"><ul class="p9-list p9-dglist">${LEAD.filter(x => P[x]).map(dgItem).join('')}</ul></div></div></details>` +
+      `<details class="p9-cls" data-chg="1"><summary><span class="p9-name">Усі пункти договору, на які посилається сторінка</span><span class="p9-sum">${order.length} пунктів і підпунктів</span></summary><div class="p9-body"><div class="wide"><ul class="p9-list p9-dglist">${order.filter(x => !LEAD.includes(x)).map(dgItem).join('')}</ul></div></div></details>`;
+    }
+    document.querySelectorAll('a[href^="#dg-"]').forEach(a => a.addEventListener('click', () => { const t = document.getElementById(a.getAttribute('href').slice(1)); const d = t && t.closest('details'); if (d) d.open = true; }));
     const gone = Object.entries(D.gone).filter(([, v]) => v.length), NM = { organization: 'Організація', specialists: 'Спеціалісти', equipment: 'Обладнання', grounds: 'Підстави' };
     $('p9gone').innerHTML = (gone.length || D.removed_classes.length) ? `<h2>Було у ${D.base} році, у ${D.year} немає</h2>` +
       (D.removed_classes.length ? `<h3>Класи</h3><ul class="p9-list">${D.removed_classes.map(c => `<li class="gone">${c.no} ${esc(c.name)}</li>`).join('')}</ul>` : '') +
@@ -96,17 +114,22 @@
     document.querySelectorAll('.p9-list li').forEach(l => l.classList.toggle('hide', only && l.dataset.st === 'same' && !!l.closest('.p9-svc')));
   }
 
+  function dgOf(c) {
+    const ids = new Set();
+    for (const [k, list] of [['specialists', c.sp], ['equipment', c.eq], ['organization', c.org]]) for (const [gi, idx] of (list || [])) for (const ii of idx) (D.sections[k][gi].items[ii].dg || []).forEach(x => ids.add(x));
+    return [...ids].map(x => (D.contract.points[x] || {}).label || x).join('; ');
+  }
   function xlsx() {
     if (!window.PMG_XLSX) return;
     const txt = (kind, list) => (list || []).map(([gi, idx]) => { const g = D.sections[kind][gi]; return (g.head ? g.head + '\n' : '') + idx.map(ii => '- ' + g.items[ii].t + (g.items[ii].st && g.items[ii].st !== 'same' ? ' [' + LBL[g.items[ii].st] + ']' : '')).join('\n'); }).join('\n');
-    const head = ['Сервіс', '№', 'Клас', `Зміна проти ${D.base}`, 'Зміст класу', `Було у ${D.base}`, 'Спеціалісти', 'Обладнання', `Коефіцієнт класу (облік ${D.base})`, `Посади (облік ${D.base})`], rows = [];
+    const head = ['Сервіс', '№', 'Клас', `Зміна проти ${D.base}`, 'Зміст класу', `Було у ${D.base}`, 'Спеціалісти', 'Обладнання', `Коефіцієнт класу (облік ${D.base})`, `Посади (облік ${D.base})`, 'Пункти договору (спеціалісти, обладнання)'], rows = [];
     for (const s of D.services) for (const c of s.classes) rows.push([s.name, c.no, c.name, LBL[c.st] + (c.origin ? '; ' + c.origin : ''), c.text, c.old || '', txt('specialists', c.sp), txt('equipment', c.eq),
-      c.rules && c.rules.coef ? c.rules.coef.map(x => String(x).replace('.', ',')).join(' / ') : '', c.rules ? c.rules.pos.join(', ') : '']);
-    window.PMG_XLSX.download({ filename: `paket9_${D.year}_klasy`, name: `Пакет 9 ${D.year}`, head, rows, widths: [22, 6, 34, 22, 60, 60, 70, 70, 14, 50], freeze: true });
+      c.rules && c.rules.coef ? c.rules.coef.map(x => String(x).replace('.', ',')).join(' / ') : '', c.rules ? c.rules.pos.join(', ') : '', dgOf(c)]);
+    window.PMG_XLSX.download({ filename: `paket9_${D.year}_klasy`, name: `Пакет 9 ${D.year}`, head, rows, widths: [22, 6, 34, 22, 60, 60, 70, 70, 14, 50, 50], freeze: true });
   }
 
-  fetch('data/paket9_2027.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
-    D = d; render();
+  fetch('data/paket9_2027.json?v=' + DATA_V, { cache: 'no-cache' }).then(r => r.json()).then(d => {
+    D = d; D.contract = D.contract || { points: {}, general: [] }; render();
     $('p9q').addEventListener('input', filter); $('p9changes').addEventListener('change', filter);
     $('p9open').addEventListener('click', e => { const open = e.target.dataset.o !== '1'; document.querySelectorAll('.p9-svc').forEach(x => { x.open = open; }); if (!open) document.querySelectorAll('.p9-svc .p9-cls').forEach(x => { x.open = false; }); e.target.dataset.o = open ? '1' : '0'; e.target.textContent = open ? 'Згорнути все' : 'Розгорнути все'; });
     $('p9xlsx').addEventListener('click', xlsx);
