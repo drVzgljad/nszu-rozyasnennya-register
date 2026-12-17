@@ -804,13 +804,6 @@ function readerDec(pkg) {
 }
 
 let readerKey = "";
-// Пакет 9: окрема сторінка «сервіси, класи, спеціалісти, обладнання» (вимоги наступного року зі змінами).
-function paket9Link(pkg) {
-  return String(pkg.number) === "9"
-    ? `<a class="action primary" href="paket9.html" title="Для експертів">Пакет 9: класи, спеціалісти, обладнання 2027</a>`
-    : "";
-}
-
 function renderReader() {
   const container = byId("packageReader");
   const pkg = packageState.selected;
@@ -928,7 +921,6 @@ function renderReader() {
       <div class="package-actions">
         <a class="action primary" href="${escapeHtml(pkg.source_href)}" target="_blank" rel="noopener">Оригінал на сайті НСЗУ (DOCX)</a>
         <a class="action" href="index.html?package=${encodeURIComponent(pkg.number)}&section=${encodeURIComponent(section.key)}">Цей розділ у вимогах ${packageState.currentYear}</a>
-        ${paket9Link(pkg)}
       </div>
       ${gone ? `<section class="related-explanations"><h3>Розділи, яких у вимогах ${packageState.year} року немає</h3>${gone}</section>` : ""}`;
     return;
@@ -943,7 +935,6 @@ function renderReader() {
       <a class="action primary" href="${encodeURI(pkg.source_href)}" target="_blank">Відкрити оригінал DOCX</a>
       <a class="action" href="../index.html?package=${encodeURIComponent((pkg.related_document_ids.length && packageState.explanations.find((doc) => doc.id === pkg.related_document_ids[0])?.package) || "")}">До реєстру роз'яснень</a>
       <a class="action" href="../algorithms/index.html?package=${encodeURIComponent(pkg.number)}">Правила Наказу 377</a>
-      ${paket9Link(pkg)}
     </div>
     <section class="related-explanations resolution-connections">
       <h3>Оплата за постановою № 1808</h3>
