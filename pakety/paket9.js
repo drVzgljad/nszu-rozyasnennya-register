@@ -5,12 +5,13 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const LBL = { new: 'нове у 2027', changed: 'змінено', same: 'без змін', gone: 'було у 2026' };
   let D = null;
-  const DATA_V = '20261217f';   // піднімати разом із перезбіркою даних: дані йдуть через service worker
+  const DATA_V = '20261217g';   // піднімати разом із перезбіркою даних: дані йдуть через service worker
   const klasy = n => (n % 10 === 1 && n % 100 !== 11) ? 'клас' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'класи' : 'класів';
 
   const badge = st => `<span class="p9-badge ${st}">${LBL[st] || st}</span>`;
-  const LVL_DG = { 'критичні': '33-1.1', 'базові': '33-1.2' };
-  const lvl = l => l ? `<a class="p9-lvl ${l === 'критичні' ? 'c' : 'b'}" href="#dg-${LVL_DG[l]}" title="Наслідок невідповідності за договором: ${D.contract.points[LVL_DG[l]] ? esc(D.contract.points[LVL_DG[l]].label) : ''}">${l === 'критичні' ? 'критична' : 'базова'}</a>` : '';
+  const LVL_DG = { 'критичні': '33-1.1', 'базові': '33-1.2', 'допоміжні': '33-1.3' };
+  const LVL_NM = { 'критичні': ['c', 'критична'], 'базові': ['b', 'базова'], 'допоміжні': ['d', 'допоміжна'] };
+  const lvl = (l, from) => l ? `<a class="p9-lvl ${LVL_NM[l][0]}${from ? ' inh' : ''}" href="#dg-${LVL_DG[l]}" title="${from ? 'Рівень пункту, до якого належить ця умова. ' : ''}Наслідок невідповідності за договором: ${D.contract.points[LVL_DG[l]] ? esc(D.contract.points[LVL_DG[l]].label) : ''}">${LVL_NM[l][1]}${from ? ' (пункт)' : ''}</a>` : '';
   const dgRefs = i => {
     const ids = (i.dg || []).filter(x => !Object.values(LVL_DG).includes(x) && !x.startsWith('59-1.'));
     return ids.length ? `<div class="p9-dg">Договір: ${ids.map(x => `<a href="#dg-${x}" title="${esc((D.contract.points[x] || {}).text || '').slice(0, 300)}">${esc((D.contract.points[x] || {}).label || x)}</a>`).join(', ')}</div>` : '';
@@ -19,7 +20,7 @@
 
   function li(i) {
     const st = i.st && i.st !== 'same' ? i.st : '';
-    return `<li class="${st}" data-st="${i.st || 'same'}">${esc(strip(i.t))}${lvl(i.lvl)}${st ? ' ' + badge(st) : ''}${dgRefs(i)}` +
+    return `<li class="${st}" data-st="${i.st || 'same'}">${esc(strip(i.t))}${lvl(i.lvl || i.lvl_from, !i.lvl && !!i.lvl_from)}${st ? ' ' + badge(st) : ''}${dgRefs(i)}` +
       (i.add && i.add.length ? `<div class="p9-old"><b>Додано у ${D.year}:</b> ${i.add.map(esc).join('; ')}</div>` : '') +
       (i.del && i.del.length ? `<div class="p9-old"><b>Було у ${D.base}, тепер немає:</b> ${i.del.map(esc).join('; ')}</div>` : '') +
       (i.old ? `<div class="p9-old"><b>Було у ${D.base}:</b> ${esc(i.old)}</div>` : '') + '</li>';
@@ -103,13 +104,13 @@
     const ex = block('organization', '', g => g.extra && !g.cls.length) , exs = block('specialists', '', g => g.extra), exe = block('equipment', '', g => g.extra);
     $('p9extra').innerHTML = `<h2>Додаткові вимоги</h2><details class="p9-cls" data-chg="1"><summary><span class="p9-name">Організація, спеціалісти, обладнання</span><span class="p9-sum">для закладів, які відповідають додатковим вимогам</span></summary><div class="p9-body"><div class="wide">${ex}</div><div>${exs}</div><div>${exe}</div></div></details>`;
     const C = D.contract, P = C.points; if (!Object.keys(P).length) { $('p9org').innerHTML = ''; } else { const order = Object.keys(P).sort((a, b) => {
-      const n = x => x.startsWith('d2-') ? 1000 : parseFloat(x.replace('-', '.'));
+      const n = x => x.startsWith('d2-') ? 1000 : x.startsWith('d3-') ? 2000 : x.startsWith('def') ? -1 : parseFloat(x.replace('-', '.'));
       return n(a) - n(b) || a.localeCompare(b); });
     const dgItem = id => `<li id="dg-${id}"><b>${esc(P[id].label)}</b> ${esc(P[id].text).replace(/\n/g, '<br>')}</li>`;
-    const LEAD = ['33-1.1', '33-1.2', '59-1.1', '59-1.3', '43.1.a1', '43.1.a2', '43.1.a3'];
+    const LEAD = ['33-1.1', '33-1.2', '33-1.3', '59-1.1', '59-1.2', '59-1.3', '43.1.a1', '43.1.a2', '43.1.a3', '43.1.a4'];
     $('p9org').innerHTML = `<h2>Договір: що означають ці вимоги</h2>` +
       `<p class="p9-note">${esc(C.title)}, ${esc(C.edition)}. <a href="${esc(C.href)}" target="_blank" rel="noopener">Текст на zakon.rada</a>. ` +
-      `Біля кожної вимоги вище - пункти договору, що прямо її стосуються; позначка «критична» / «базова» веде на п. 33¹ - наслідок невідповідності за рівнем вимоги. Прив'язка - за видом вимоги (персонал, обладнання, підряд, запис, направлення, ліцензія), а не висновок щодо конкретного закладу.</p>` +
+      `Біля вимог - пункти договору, текст яких прямо стосується такого виду вимоги або визначає наслідок для її рівня (позначка «критична» / «базова» / «допоміжна» веде на п. 33¹). Це не висновок про порушення і не визначення санкції: заходи застосовуються лише за результатами моніторингу в порядку Додатка 4 до договору. П. 43 має власні умови (зокрема 25 % і 30 календарних днів для персоналу); як співвідносяться п. 33¹ і п. 43, договір прямо не встановлює. Рівні вимог - з умов закупівлі на ${D.year} рік станом на дату знімка; Порядок на ${D.year} рік не ухвалено. Текст Додатка 3 - з редакції постанови від 10.11.2026 (у редакції з 01.01.2027 його не змінено окремим файлом).</p>` +
       `<details class="p9-cls" open data-chg="1"><summary><span class="p9-name">Наслідки невідповідності вимогам</span><span class="p9-sum">рівні вимог, відмова від пакета, перерахунок</span></summary><div class="p9-body"><div class="wide"><ul class="p9-list p9-dglist">${LEAD.filter(x => P[x]).map(dgItem).join('')}</ul></div></div></details>` +
       `<details class="p9-cls" data-chg="1"><summary><span class="p9-name">Усі пункти договору, на які посилається сторінка</span><span class="p9-sum">${order.length} пунктів і підпунктів</span></summary><div class="p9-body"><div class="wide"><ul class="p9-list p9-dglist">${order.filter(x => !LEAD.includes(x)).map(dgItem).join('')}</ul></div></div></details>`;
     }

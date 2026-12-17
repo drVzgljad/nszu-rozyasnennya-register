@@ -89,3 +89,5 @@ a.p9-lvl { text-decoration: none; border-bottom: 1px dotted currentColor; }
 .p9-chip { display: inline-block; padding: 1px 6px; margin: 1px 0; border-radius: 10px; border: 1px solid var(--p9-line); font-size: 12px; white-space: nowrap; }
 .p9-chip.out { color: var(--p9-muted); border-style: dashed; }
 @media (max-width: 700px) { .p9-dt { font-size: 12px; } .p9-dt td:nth-child(2) code { display: inline; } }
+.p9-lvl.d { color: var(--p9-muted); }
+.p9-lvl.inh { opacity: .75; }
