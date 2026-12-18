@@ -619,7 +619,7 @@ function renderYearBar() {
         <span class="ch-mod"><ins>змінено / нове</ins></span><span class="ch-del"><del>вилучено</del></span>
         <span class="ch-level"><ins>рівень вимоги</ins></span>
         <span class="ch-move-key">переміщено — той самий текст на іншому місці</span></div>
-      <p class="year-status">Вимоги на ${packageState.year} рік оприлюднено на сайті НСЗУ${source ? ` (<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener">архів документів</a>, знімок ${dateUa(source.fetched)})` : ""}. Порядок реалізації програми на ${packageState.year} рік ще не ухвалено. Чинні вимоги — у вкладці «Пакети ${packageState.currentYear}».</p>
+      <p class="year-status">Вимоги на ${packageState.year} рік оприлюднено на сайті НСЗУ${source ? ` (<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener">архів документів</a>, знімок ${dateUa(source.fetched)}${source.checked && source.checked.slice(0, 10) !== source.fetched.slice(0, 10) ? `, звірено з архівом ${dateUa(source.checked)}` : ""})` : ""}. Порядок реалізації програми на ${packageState.year} рік ще не ухвалено. Чинні вимоги — у вкладці «Пакети ${packageState.currentYear}».</p>
       ${hasApproval() ? `<button type="button" class="ap-open" id="approvalOpen">Етапи погодження ПМГ-${packageState.year}: пакети та постанова →</button>` : ""}` : ""}`;
   byId("approvalOpen")?.addEventListener("click", () => openApproval());
   byId("changesToggle")?.addEventListener("change", (event) => {
