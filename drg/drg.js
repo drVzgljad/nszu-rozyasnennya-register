@@ -1198,7 +1198,11 @@ function runCombo() {
     verdict = `<p class="muted">Введено лише діагноз — хірургічної партиції немає.</p>`;
   }
 
+  // Випадок (група, застереження, сума, відсічені групи, інверсія) з 18.12.2026 відповідає Кодер;
+  // тут лишаються пороги аномалій моделі.
+  const koderUrl = '../koduvannia/koder.html?q=' + encodeURIComponent(parts.join(' '));
   out.innerHTML = `
+    <p class="drg-fnote">Група випадку, застереження до кодування й сума — <a href="${koderUrl}">у Кодері →</a></p>
     <article class="drg-card">
       <h2 class="drg-card-title">Комбінація: ${[...dx, ...ix, ...drg].map((f) =>
         `<b>${esc(f.code)}</b>`).join(' + ')}</h2>

@@ -888,6 +888,49 @@
   }
 
   /* Рівень «Групер»: точна група для тих, хто ввійшов, інакше — попередня за Таблицею. */
+  /* Перевірка комбінації — колишній режим B «Інструментів ДСГ» (у Кодері з 18.12.2026): які групи втручань
+     відсічено умовою за ОДК основного діагнозу (саме тому випадок іде в 801 чи в іншу групу) і скільки дав би той
+     самий діагноз без операції. Інверсія — операція оплачується дешевше, ніж лікування без неї. Пороги аномалій
+     моделі (розкид, «дешева хірургія» по всій сітці) лишаються в «Інструментах ДСГ»: це аналітика моделі, не випадку. */
+  function comboCheck(dx, ivs, pick) {
+    if (!pick || !ivs.length || !DX[dx]) return '';
+    const own = dxOdk(dx);
+    const ownMdc = new Set(own.map((o) => o.mdc));
+    const by = new Map();
+    const cut = [];
+    for (const c of ivs) {
+      for (const g of (IV[c] ? IV[c][1] : []).map((i) => CORE.groups[i]).filter(inGrid)) {
+        if (g.root === pick.root || !(g.mdc || []).length) continue;
+        if (g.mdc.some((mi) => ownMdc.has(CORE.mdc[mi]))) continue;
+        if (!by.has(g.root)) { by.set(g.root, new Set()); cut.push(g); }
+        by.get(g.root).add(c);
+      }
+    }
+    const sum = (g) => { const r = calc(g); return r ? r.total : 0; };
+    const cutRows = roots(cut).map((g) => `<div class="kr-row kr-off">${chip(g.c, 'ДСГ ' + g.c)}
+        <span class="kr-t">${esc(g.t)} <i class="kr-fine">за кодом ${esc([...by.get(g.root)].join(', '))} · потребує ${esc(groupOdk(g).map((o) => o.id).join(' або ') || 'іншої ОДК')}</i></span></div>`).join('');
+    // без операції — лише групи без переліку втручань (ni = 0): F10 при інфаркті вимагає стентування
+    const med = roots(dxGroups(dx)).filter((g) => g.root !== pick.root && !g.ni).sort((a, b) => sum(b) - sum(a));
+    const best = med[0];
+    const inversion = best && sum(pick) > 0 && sum(pick) < sum(best);
+    let html = '';
+    if (cutRows) {
+      html += `<details class="kr-fold"${pick.root === '801' ? ' open' : ''}><summary>Відсічено умовою за ОДК: ${roots(cut).length}</summary>
+        <p class="kr-fine">Код втручання є в переліку цих груп, але група вимагає іншої ОДК основного діагнозу; діагноз
+          ${esc(dx)} — ${esc(own.map((o) => o.id).join(', ') || 'поза ОДК')}.${pick.root === '801' ? ' Тому випадок іде в 801.' : ''}</p>${cutRows}</details>`;
+    }
+    if (med.length) {
+      html += `<details class="kr-fold"><summary>Той самий діагноз без операції: ${med.slice(0, 3).map((g) => esc(g.root)).join(', ')}${med.length > 3 ? '…' : ''}</summary>
+        ${med.slice(0, 8).map((g) => `<div class="kr-row">${chip(g.c, 'ДСГ ' + g.c)}<span class="kr-t">${esc(g.t)} ${tag(nf(sum(g), 2) + ' грн')}</span></div>`).join('')}</details>`;
+    }
+    if (inversion) {
+      html += `<div class="kr-flag kr-flag-warn"><b>Інверсія.</b> Випадок з операцією (${esc(pick.root)} — ${nf(sum(pick), 2)} грн)
+        оплачується дешевше, ніж той самий діагноз без неї (${esc(best.root)} — ${nf(sum(best), 2)} грн).
+        <span class="kr-src">постанова № 1808, додатки 1 і 2; Таблиця співставлення</span></div>`;
+    }
+    return html ? `<div class="kr-combo"><p class="kr-fine"><b>Перевірка комбінації.</b></p>${html}</div>` : '';
+  }
+
   function grouperBlock(ex, exGroup, cand, table, addDx, gs) {
     const byTable = `<p>${esc(cand.rule)}</p>` +
       (table.length > 1 ? `<p class="kr-fine">Можливих груп ${table.length}. Котру з них обере ЕСОЗ, визначають правила групування.</p>` : '');
@@ -993,7 +1036,8 @@
       html += level('grouper', grouperBlock(ex, exGroup, cand, table, addDx, gs),
         { src: exGroup ? 'точно, за правилами групування' : gs ? 'ймовірно, за ієрархією AR-DRG' : 'попередньо, за Таблицею співставлення' });
       html += level('drg', groups.length ? drgRows(groups) +
-          (others.length ? `<details class="kr-fold"><summary>Інші групи, можливі за Таблицею співставлення: ${others.length}</summary>${drgRows(others)}</details>` : '')
+          (others.length ? `<details class="kr-fold"><summary>Інші групи, можливі за Таблицею співставлення: ${others.length}</summary>${drgRows(others)}</details>` : '') +
+          comboCheck(dx, ivs, pick)
         : !DX[dx] && N25.has(dx) ? `<p class="kr-none">${esc(dx)} — рубрика: групу визначає повний код діагнозу. ${rubricKids(dx)}</p>`
         : '<p class="kr-none">Цей діагноз не веде до жодної групи з вагою в постанові.</p>',
         { src: 'постанова № 1808, додатки 1 і 2' });
@@ -1137,7 +1181,7 @@
       : '<p class="kr-none">Група терапевтична: втручання для неї не потрібне.</p>', { src: 'Таблиця співставлення' });
     html += level('grouper', '<p>Потрапити в групу можна, якщо основний діагноз належить до її ОДК, а втручання — до її переліку.</p>' +
       more('grouper.html', 'Групер ДСГ (потрібен вхід)'), { src: 'попередньо' });
-    html += level('drg', amb + drgRows(same) + more('../drg/index.html?code=' + encodeURIComponent(g.root), 'паспорт групи в Інструментах ДСГ'),
+    html += level('drg', amb + drgRows(same) + more('../drg/index.html?code=' + encodeURIComponent(g.root), 'аналітика групи — Інструменти ДСГ'),
       { entry: true, src: 'постанова № 1808, додатки 1 і 2' });
     html += level('service', serviceRows([g]), { src: 'Таблиця співставлення, таблиця 1' });
     html += level('tariff', tariffRows(same), { src: 'постанова № 1808, пункти 34 і 38' });
