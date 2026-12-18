@@ -804,3 +804,4 @@ details.all-sec > summary > span { margin-left: 4px; }
 .pd-parent { margin-top: 4px; font-size: 12px; color: var(--muted); }
 .pd-text { margin-top: 4px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .pd-text mark { background: var(--dg-b-bg); color: inherit; padding: 0 2px; border-radius: 3px; }
+.pd-basis { margin-top: 6px; padding: 6px 10px; font-size: 12px; line-height: 1.5; color: var(--dg-ink); background: var(--dg-box); border-left: 3px solid var(--dg-line); border-radius: 4px; }

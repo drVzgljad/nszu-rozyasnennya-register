@@ -64,7 +64,9 @@ function renderPidriad(container, pkg) {
   const mark = (text) => escapeHtml(text).replace(/(підряд\S*)/gi, "<mark>$1</mark>");
   let lastGroup = "";
   const body = rows.map((row, index) => {
-    const group = `${pkg.units.length > 1 ? row.unit_label + " · " : ""}${row.section_label}${row.subheading ? " · " + row.subheading.replace(/:$/, "") : ""}`;
+    const unit = pkg.units.find((u) => u.id === row.unit) || pkg.units[0];
+    const twin = unit.sections.filter((s) => s.key === row.section).length > 1 && row.heading;
+    const group = `${pkg.units.length > 1 ? row.unit_label + " · " : ""}${twin ? row.heading.replace(/:$/, "") : row.section_label}${row.subheading ? " · " + row.subheading.replace(/:$/, "") : ""}`;
     const head = group !== lastGroup ? `<h3 class="pd-group">${escapeHtml(group)}</h3>` : "";
     lastGroup = group;
     const lvl = PD_LVL[row.level];
@@ -75,14 +77,16 @@ function renderPidriad(container, pkg) {
       <div class="pd-meta">${row.point ? `<b>${escapeHtml(row.point)}</b>` : ""} ${level}
         <button type="button" class="dg-all" data-pd-open="${index}">у тексті розділу →</button></div>
       ${row.parent ? `<div class="pd-parent">${escapeHtml(row.parent)}</div>` : ""}
-      <div class="pd-text">${mark(row.text)}</div></div>`;
+      <div class="pd-text">${mark(row.text)}</div>
+      ${row.basis ? `<div class="pd-basis">${escapeHtml(row.basis)}</div>` : ""}</div>`;
   }).join("");
   container.innerHTML = `
     <h2>${escapeHtml(pidriadSection.label)}</h2>
     <p class="reader-context">Пакет ${escapeHtml(pkg.number)} · вимоги на ${escapeHtml(packageState.year)} рік · пунктів: ${rows.length}</p>
     <div class="source-heading dg-note">Дослівно всі пункти вимог пакета, у тексті яких прямо сказано про підряд, — з номером пункту
       й рівнем вимоги (з тексту пункту; якщо там його немає — з пункту, до якого належить, чи заголовка розділу).
-      Договір з іншим закладом, де слова «підряд» немає, сюди не входить. Це витяг із тексту вимог, а не тлумачення.</div>
+      Договір з іншим закладом, де слова «підряд» немає, сюди не входить, крім окремо позначених пунктів (з підставою під текстом).
+      Це витяг із тексту вимог, а не тлумачення.</div>
     ${body}`;
   container.querySelectorAll("[data-pd-open]").forEach((button) => button.addEventListener("click", () => {
     const row = rows[Number(button.dataset.pdOpen)];
@@ -116,7 +120,7 @@ function openApproval(pkg = packageState.selected) {
    збирає pakety/build_dogovir_links.py за правилами pakety/dogovir_links.py (ті самі, що на сторінці
    «Пакет 9»). Сторінка нічого не зіставляє сама: кладе записане збирачем під свій пункт за індексом. */
 const DG_V = "20261217b";
-const PKG_V = "20261218a";  // packages_<рік>.json і packages_changes: піднімати з перезбіркою, як DG_V   // піднімати разом із перезбіркою набору: дані йдуть через service worker
+const PKG_V = "20261218b";  // packages_<рік>.json і packages_changes: піднімати з перезбіркою, як DG_V   // піднімати разом із перезбіркою набору: дані йдуть через service worker
 const dogovirSection = { key: "_dogovir", virtual: true, items: [], label: "Договір: що означають вимоги" };
 const hasDogovir = () => nextYear() && Boolean(packageState.dogovir);
 const DG_LVL = { "критичні": ["c", "критична"], "базові": ["b", "базова"], "допоміжні": ["d", "допоміжна"] };
