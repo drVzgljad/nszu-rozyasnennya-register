@@ -151,7 +151,8 @@ let root = null;
    перший діагноз у стрічці читається як основний. */
 function grouperHref() {
   const codes = items.map((x) => x.c).join(' ');
-  return '/koduvannia/index.html?q=' + encodeURIComponent(codes);
+  // з 18.12.2026 «Кодування випадку» — переадресація, тож одразу в Кодер (той самий ?q=)
+  return '/koduvannia/koder.html?q=' + encodeURIComponent(codes);
 }
 
 function paint() {
@@ -173,7 +174,7 @@ function paint() {
              коди збираються тут і одним кліком ідуть у групер.</div>`}
       <div class="cbask-acts">
         ${n ? `<a class="cbask-btn cbask-btn-main" href="${esc(grouperHref())}"
-                 title="Відкрити всі відкладені коди як випадок">🧭 У групер</a>
+                 title="Відкрити всі відкладені коди як випадок у Кодері">🧭 У Кодер</a>
                <button class="cbask-btn" type="button" data-act="copy">Копіювати</button>
                <button class="cbask-btn" type="button" data-act="clear">Очистити</button>`
              : ''}
