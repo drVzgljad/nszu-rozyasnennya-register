@@ -1205,215 +1205,34 @@
      fetch. На відміну від замка в drg, цей — справжній: дані лежать не у
      файлах сайту, а в таблицях під політиками RLS, тож без токена сервер
      просто не віддасть рядків. */
-  const SB_URL = 'https://qdqtkvyvhtjgxpxnvblk.supabase.co';
-  const SB_KEY = 'sb_publishable_YXDm02hDBzLQmsUuVnZ_Og_IxQ60VCz';
-  const BOOT_KEY = 'portal-boot-v1';
-
-  /* Чи користувач узагалі увійшов — беремо зі знімка, який кладе auth-v2.js.
-     Це той самий спосіб, що в drg.js, і він не залежить від того, у якому
-     форматі бібліотека тримає сесію. */
-  function portalUser() {
-    try {
-      const s = JSON.parse(localStorage.getItem(BOOT_KEY) || 'null');
-      return s && s.uid ? s : null;
-    } catch (e) { return null; }
-  }
-
-  /* А ось токен доводиться діставати зі сховища бібліотеки, і формат там
-     плаває від версії до версії: один ключ; той самий ключ, розрізаний на
-     «.0», «.1» (довгі сесії); значення, загорнуте в «base64-». Тому не
-     припускаємо формат, а перебираємо всі варіанти — саме на цьому замок
-     не відкривався в залогіненого користувача. */
-  function sbToken() {
-    try {
-      const keys = Object.keys(localStorage)
-        .filter((k) => /^sb-.+-auth-token(\.\d+)?$/.test(k))
-        .sort((a, b) => {
-          const n = (k) => { const m = k.match(/\.(\d+)$/); return m ? +m[1] : -1; };
-          return n(a) - n(b);
-        });
-      if (!keys.length) return null;
-      let raw = keys.map((k) => localStorage.getItem(k) || '').join('');
-      if (raw.startsWith('base64-')) {
-        const bin = atob(raw.slice(7));
-        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-        raw = new TextDecoder('utf-8').decode(bytes);
-      }
-      const s = JSON.parse(raw);
-      return (s && (s.access_token ||
-                    (s.currentSession && s.currentSession.access_token))) || null;
-    } catch (e) { return null; }
-  }
-
-  /* PostgREST віддає щонайбільше 1000 рядків за запит, і параметр limit цієї
-     стелі не піднімає — його ріже налаштування сервера. Перелік діагнозів до
-     однієї умови буває на 3 376 кодів, тож ходимо сторінками через заголовок
-     Range, поки сторінка не виявиться неповною. */
-  const PAGE = 1000;
-
-  async function sbGet(path, paged = false) {
-    const token = sbToken();
-    if (!token) throw new Error('немає сесії');
-    const out = [];
-    for (let from = 0; ; from += PAGE) {
-      const headers = { apikey: SB_KEY, Authorization: `Bearer ${token}` };
-      if (paged) headers.Range = `${from}-${from + PAGE - 1}`;
-      const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers });
-      if (r.status === 401 || r.status === 403)
-        throw new Error('сесія застаріла — увійдіть у портал ще раз');
-      if (!r.ok && r.status !== 206) throw new Error(`Supabase ${r.status}`);
-      const chunk = await r.json();
-      if (!paged) return chunk;
-      out.push(...chunk);
-      if (chunk.length < PAGE || out.length > 40000) return out;
-    }
-  }
+  /* Доступ до таблиць, підписи полів і текст умов — спільний модуль pkg-rules.js (PMG_PKG_RULES),
+     той самий, що в Кодері (з 18.12.2026). Тут лише розмітка шухляди. */
+  const PR = window.PMG_PKG_RULES;
+  const portalUser = () => PR.user();
+  const sbToken = () => PR.token();
+  const dictOf = (dict, tab) => PR.dict(dict, tab);
+  const FIELD_UA = PR.FIELD_UA;
+  const fieldUa = PR.fieldUa;
 
   let RULES = null, pkgMode = 'byPkg';
   /* Тлумачення, нав'язане користувачем при збігу кодів («показати як групу»).
      Живе рівно один прогін: далі стрічка знову вирішує сама. */
   let forced = null;
-  const dictCache = new Map();
 
   async function needRules() {
-    if (!RULES) RULES = await sbGet('pmg_rules?select=*&order=pkg,sort_order&limit=2000');
+    if (!RULES) RULES = await PR.rules();
   }
-
-  async function dictOf(dict, tab) {
-    const key = `${dict}|${tab}`;
-    if (!dictCache.has(key)) {
-      dictCache.set(key, sbGet(`pmg_rule_dicts?select=code,name,min_bound,max_bound` +
-        `&dict=eq.${encodeURIComponent(dict)}&tab=eq.${encodeURIComponent(tab)}` +
-        `&order=code`, true));
-    }
-    return dictCache.get(key);
-  }
-
-  /* Документ написаний назвами полів ЕСОЗ. Читати «encounter_type: 4» людині
-     неможливо, тому тримаємо тут підписи українською, а технічну назву
-     лишаємо дрібним сірим — вона потрібна, коли звіряєшся з самою системою. */
-  const FIELD_UA = {
-    class: 'Умови надання',
-    service_code: 'Код послуги',
-    requester_position: 'Посада того, хто направив',
-    episode_type: 'Тип епізоду',
-    encounter_type: 'Тип взаємодії',
-    performer_position: 'Посада виконавця',
-    performer_position_copy: 'Посада виконавця (додатковий перелік)',
-    sr_id: 'Електронне направлення',
-    paper_referral_edrpou: 'Паперове направлення',
-    priority_code: 'Код пріоритетності',
-    principal_diagnosis: 'Основний діагноз',
-    principal_diagnosis_copy: 'Основний діагноз (додатковий перелік)',
-    pdx_clinical_status: 'Клінічний статус основного діагнозу',
-    add_diagnoses: 'Супутні діагнози',
-    declaration_employee_id: 'Декларація з лікарем',
-    action_references: 'Втручання',
-    action_references_2: 'Втручання, друга умова',
-    action_references_3: 'Втручання, третя умова',
-    adrg: 'Діагностично-споріднена група',
-    admission_source: 'Джерело госпіталізації',
-    admission_weight: 'Вага при народженні',
-    person_gender: 'Стать',
-    age_years: 'Вік, років',
-    age_days: 'Вік, днів',
-    add_req: 'Додаткові вимоги',
-    has_contract: 'Чинний договір за пакетом',
-    has_narco: 'Ліцензія на обіг наркотичних засобів',
-  };
-
-  const VALUE_UA = {
-    INPATIENT: 'стаціонар', AMB: 'амбулаторно', PHC: 'первинна медична допомога',
-    TREATMENT: 'лікування', PREVENTION: 'профілактика', DG: 'діагностика',
-    PALLIATIVE_CARE: 'паліативна допомога', REHAB: 'реабілітація',
-    discharge: 'виписка', service_delivery_location: 'за місцем надання послуг',
-    virtual: 'дистанційно', home: 'удома', field: 'виїзд',
-    system_referral: 'електронне направлення', blank_referral: 'паперове направлення',
-    transfer: 'переведення з іншого закладу', transfer_in_LE: 'переведення в межах закладу',
-    born_in_LE: 'народжений у закладі', third_party: 'третя сторона',
-    'self_сonvers': 'самозвернення', emergency: 'екстрено',
-    FEMALE: 'жіноча', MALE: 'чоловіча',
-    active: 'активний', remission: 'ремісія', recurrence: 'рецидив', resolved: 'вирішений',
-  };
-
-  const fieldUa = (k) => FIELD_UA[k] || k;
-  const valueUa = (v) => VALUE_UA[v] || v;
-
-  /* Поля, у яких значення умови — номер вкладки словника. Решта несе значення
-     прямо («так», INPATIENT, номер пакета), і кнопку переліку їм малювати не
-     треба: словника під ними немає, і вона відкривала б порожнечу. */
-  const DICT_FIELDS = {
-    requester_position: 'requester_position', episode_type: 'episode_type',
-    encounter_type: 'encounter_type', performer_position: 'performer_position',
-    performer_position_copy: 'performer_position_copy',
-    principal_diagnosis: 'principal_diagnosis',
-    principal_diagnosis_copy: 'principal_diagnosis_copy',
-    pdx_clinical_status: 'pdx_clinical_status',
-    action_references: 'action_references',
-    // друга й третя умови на втручання посилаються на той самий словник
-    action_references_2: 'action_references', action_references_3: 'action_references',
-    adrg: 'adrg', admission_source: 'admission_source',
-    admission_weight: 'admission_weight', person_gender: 'person_gender',
-    age_years: 'age_years', age_days: 'age_days',
-  };
-
-  /* Дрібні переліки (вік, стать, тип епізоду…) показуємо одразу текстом —
-     це кілька значень, ховати їх за кнопкою немає сенсу. Великі (діагнози,
-     втручання, ДСГ) лишаються під кнопкою: там тисячі кодів. */
-  const SMALL = ['episode_type', 'encounter_type', 'admission_source', 'person_gender',
-                 'pdx_clinical_status', 'age_years', 'age_days', 'admission_weight'];
-  let SMALLVALS = null;
-
-  async function loadSmall() {
-    if (SMALLVALS) return;
-    const rows = await sbGet('pmg_rule_dicts?select=dict,tab,code,min_bound,max_bound' +
-      `&dict=in.(${SMALL.join(',')})`, true);
-    SMALLVALS = new Map();
-    for (const r of rows) {
-      const k = `${r.dict}|${r.tab}`;
-      if (!SMALLVALS.has(k)) SMALLVALS.set(k, []);
-      SMALLVALS.get(k).push(r);
-    }
-  }
-
-  function rangeUa(r, unit) {
-    const lo = r.min_bound, hi = r.max_bound;
-    if (hi === 'inf' || hi === null || hi === undefined || hi === '')
-      return `від ${lo} ${unit}`;
-    if (lo === '0' || lo === 0) return `до ${hi} ${unit}`;
-    return `${lo}–${hi} ${unit}`;
-  }
-
-  function smallHtml(field, tab) {
-    const dict = DICT_FIELDS[field];
-    const rows = (SMALLVALS && SMALLVALS.get(`${dict}|${tab}`)) || [];
-    if (!rows.length) return null;
-    const unit = field === 'age_years' ? 'р.' : field === 'age_days' ? 'дн.' : 'г';
-    const parts = rows.map((r) => r.code ? valueUa(r.code) : rangeUa(r, unit));
-    return [...new Set(parts)].join(' · ');
-  }
+  const loadSmall = () => PR.loadSmall();
 
   function condHtml(rule) {
-    const out = [];
-    for (const [k, v] of Object.entries(rule.cond || {})) {
-      const label = `<b>${esc(fieldUa(k))}</b>` +
-        (FIELD_UA[k] ? ` <span class="kd-src">${esc(k)}</span>` : '');
-      let val;
-      if (v === 'так') {
-        val = 'потрібне';
-      } else if (k === 'has_contract') {
-        val = `пакет ${esc(v)}`;
-      } else if (!DICT_FIELDS[k]) {
-        val = esc(valueUa(v));
-      } else {
-        const inline = SMALL.includes(k) ? smallHtml(k, v) : null;
-        val = inline !== null && inline !== undefined
-          ? esc(inline)
-          : `<button class="kd-dict-btn" data-dict="${esc(DICT_FIELDS[k])}"
-                     data-tab="${esc(v)}" type="button">показати перелік</button>`;
-      }
-      out.push(`<div class="kd-cond">${label}: ${val}</div>`);
-    }
+    const out = PR.conds(rule).map((c) => {
+      const label = `<b>${esc(c.label)}</b>` + (c.known ? ` <span class="kd-src">${esc(c.key)}</span>` : '');
+      const val = c.dict
+        ? `<button class="kd-dict-btn" data-dict="${esc(c.dict.dict)}"
+                     data-tab="${esc(c.dict.tab)}" type="button">показати перелік</button>`
+        : esc(c.text);
+      return `<div class="kd-cond">${label}: ${val}</div>`;
+    });
     return out.join('') || '<span class="muted">додаткових умов немає</span>';
   }
 
@@ -1436,23 +1255,17 @@
     const out = $('pkgOut');
     if (!code) { out.innerHTML = ''; return; }
     out.innerHTML = '<div class="kd-card kd-card-empty">Шукаю…</div>';
-    const hits = await sbGet('pmg_rule_dicts?select=dict,tab,name' +
-      `&code=eq.${encodeURIComponent(code)}`, true);
-    if (!hits.length) {
+    const R = await PR.byCode(code);
+    if (!R.found) {
       out.innerHTML = `<div class="kd-card"><p class="kd-flag kd-flag-warn">Коду
         <b>${esc(code)}</b> немає в жодному переліку алгоритму. Це не означає, що
         послуга не належить пакету: умова могла бути задана не переліком кодів,
         а іншим полем.</p></div>`;
       return;
     }
-    const where = new Set(hits.map((h) => `${h.dict}|${h.tab}`));
-    const rows = RULES.filter((r) => Object.entries(r.cond || {})
-      .some(([k, v]) => where.has(`${k}|${v}`)));
-    const byPkg = new Map();
-    for (const r of rows) {
-      if (!byPkg.has(r.pkg)) byPkg.set(r.pkg, []);
-      byPkg.get(r.pkg).push(r);
-    }
+    const where = R.where;
+    const byPkg = R.pkgs;
+    const hits = [{ name: R.name }];
     out.innerHTML = `
       <div class="kd-card">
         <p><b>${esc(code)}</b> ${esc(hits[0].name || '')}</p>

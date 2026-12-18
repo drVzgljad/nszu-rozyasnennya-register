@@ -1841,6 +1841,66 @@
   }
 
   // ── керування ────────────────────────────────────────────────────────
+  /* Належність до пакета за алгоритмом НСЗУ — «за кодом» і «за пакетом» (у Кодері з 18.12.2026, етап 5 злиття):
+     спільний модуль pkg-rules.js, той самий, що в шухляді «Кодування випадку». Таблиці pmg_rules і
+     pmg_rule_dicts лежать під RLS, тому блок бачать лише ті, хто ввійшов; гість — рядок лише в картці пакета.
+     Дані довантажуються після першої відповіді й перемальовують її, як need(). */
+  const PKGR = new Map();     // ключ → { st: 'loading' | 'ready' | 'error', v, err }
+  function pkgLoad(key, load) {
+    const R = window.PMG_PKG_RULES;
+    if (!PKGR.has(key)) {
+      const rec = { st: 'loading' };
+      PKGR.set(key, rec);
+      Promise.all([R.loadSmall(), load(R)])
+        .then(([, v]) => { rec.st = 'ready'; rec.v = v; },
+          (e) => { rec.st = 'error'; rec.err = String((e && e.message) || e); })
+        .then(() => run());
+    }
+    return PKGR.get(key);
+  }
+  const pkgCond = (r) => window.PMG_PKG_RULES.conds(r).map((c) => `<div class="kr-cond"><b>${esc(c.label)}</b>${c.known
+      ? ` <span class="kr-src">${esc(c.key)}</span>` : ''}: ${c.dict
+      ? `<button type="button" class="kr-dictbtn" data-pkgdict="${esc(c.dict.dict)}" data-pkgtab="${esc(c.dict.tab)}">показати перелік</button>`
+      : esc(c.text)}</div>`).join('') || '<span class="kr-fine">додаткових умов немає</span>';
+  const pkgRule = (r) => `<div class="kr-rule"><div>${r.service_code ? `<span class="kr-c">послуга ${esc(r.service_code)}</span> ` : ''}${esc(r.service_name || '')}${r.class ? ' ' + tag(window.PMG_PKG_RULES.valueUa(r.class)) : ''}</div>${pkgCond(r)}</div>`;
+  const PKG_SRC = 'алгоритм належності до пакетів НСЗУ';
+
+  /* kind 'code' — val: перелік кодів випадку (до трьох); kind 'pkg' — val: номер пакета. */
+  function pkgRulesBlock(kind, val) {
+    const R = window.PMG_PKG_RULES;
+    if (!R) return '';
+    if (!R.user() && !R.token()) {
+      return kind === 'pkg' ? `<p class="kr-fine">За якими умовами ЕСОЗ відносить випадок до пакета (алгоритм
+        належності НСЗУ), Кодер показує тим, хто ввійшов у портал.</p>` : '';
+    }
+    if (!R.token()) {
+      return side('Належність до пакета', PKG_SRC, `<p class="kr-fine">Ви ввійшли, але сторінка не змогла прочитати ключ
+        сесії зі сховища браузера. Вийдіть з порталу і зайдіть знову.</p>`);
+    }
+    const parts = (kind === 'pkg' ? [val] : val).map((v) => {
+      const rec = pkgLoad(kind + '|' + v, kind === 'pkg' ? (M) => M.byPkg(v) : (M) => M.byCode(v));
+      if (rec.st === 'loading') return `<p class="kr-fine">${kind === 'pkg' ? '' : esc(v) + ': '}читаю алгоритм належності…</p>`;
+      if (rec.st === 'error') return `<p class="kr-fine">Алгоритм належності не завантажився: ${esc(rec.err)}.</p>`;
+      if (kind === 'pkg') {
+        return rec.v.length ? `<details class="kr-fold"><summary>Правил алгоритму для пакета ${esc(v)}: ${nf(rec.v.length)}</summary>
+            ${rec.v.slice(0, 300).map(pkgRule).join('')}</details>`
+          : `<p class="kr-none">Для пакета ${esc(v)} правил в алгоритмі немає.</p>`;
+      }
+      const x = rec.v;
+      if (!x.found) {
+        return `<p class="kr-fine"><b>${esc(v)}</b> — немає в жодному переліку алгоритму. Це не означає, що послуга не
+          належить пакету: умову могло бути задано не переліком кодів, а іншим полем.</p>`;
+      }
+      return `<p><b>${esc(v)}</b> — пакети, чиї правила посилаються на цей код:
+          ${x.pkgs.size ? [...x.pkgs.keys()].map((p) => chip('пакет ' + p, 'пакет ' + p)).join(' ') : '<span class="kr-fine">жодного</span>'}</p>
+        ${[...x.pkgs.entries()].map(([p, rs]) => `<details class="kr-fold"><summary>Пакет ${esc(p)}: ${nf(rs.length)} ${rs.length === 1 ? 'правило' : rs.length < 5 ? 'правила' : 'правил'} алгоритму</summary>
+          ${rs.map(pkgRule).join('')}</details>`).join('')}
+        ${x.where.length ? `<p class="kr-fine">Стоїть у переліках: ${x.where.map((w) => esc(w.replace('|', ' · вкладка '))).join(', ')}.</p>` : ''}`;
+    }).join('');
+    return side('Належність до пакета', PKG_SRC, parts +
+      '<p class="kr-fine">Умови алгоритму, за якими ЕСОЗ відносить медичну послугу до пакета; належність визначає вся сукупність умов правила, не один код.</p>');
+  }
+
   function run() {
     if (!CORE) return;
     const raw = PMG_SEARCH.dash ? PMG_SEARCH.dash($('krQ').value) : $('krQ').value;
@@ -1866,7 +1926,7 @@
       }
       const dx = p.dx.filter((c) => !badDx.includes(c)), iv = p.iv.filter((c) => !badIv.includes(c));
       if (dx.length || iv.length) {
-        html = renderCase({ dx, iv, meta: p.meta || {} });
+        html = renderCase({ dx, iv, meta: p.meta || {} }) + pkgRulesBlock('code', dx.slice(0, 1).concat(iv).slice(0, 3));
         if (dx.length === 1 && !iv.length && GROUP.has(dx[0])) {
           status += ` ${esc(dx[0])} — це ще й код ДСГ «${esc(GROUP.get(dx[0]).t)}». ${chip('показати групу', 'ДСГ ' + dx[0])}`;
         }
@@ -1877,7 +1937,7 @@
     }
     else if (p.kind === 'drg') html = renderDrg(p);
     else if (p.kind === 'odk') html = renderOdk(p);
-    else if (p.kind === 'package') html = renderPackage(p);
+    else if (p.kind === 'package') html = renderPackage(p) + pkgRulesBlock('pkg', String(p.num));
     else if (p.kind === 'esoz') html = renderEsoz(p);
     else if (p.kind === 'loinc') html = renderLoinc(p);
     else if (p.kind === 'drug') html = renderDrug(p);
@@ -1943,6 +2003,23 @@
         if (lastText != null) $('krQ').value = lastText;
         fit();
         run();
+        return;
+      }
+      const pd = e.target.closest('[data-pkgdict]');
+      if (pd) {
+        // перелік значень умови алгоритму належності (діагнози, втручання, посади) — за кнопкою, бо їх тисячі
+        const box = pd.parentElement.querySelector('.kr-dictbox');
+        if (box) { box.remove(); return; }
+        const holder = document.createElement('div');
+        holder.className = 'kr-dictbox';
+        holder.textContent = 'читаю перелік…';
+        pd.parentElement.appendChild(holder);
+        window.PMG_PKG_RULES.dict(pd.dataset.pkgdict, pd.dataset.pkgtab).then((rows) => {
+          holder.innerHTML = rows.length ? `<div class="kr-fine">${nf(rows.length)} значень${rows.length > 500 ? ', показано перші 500' : ''}</div>` +
+            rows.slice(0, 500).map((x) => `<div><b>${esc(x.code || '')}</b> ${esc(x.name || '')}${x.min_bound || x.max_bound
+              ? ` <span class="kr-src">${esc(x.min_bound || '')}–${esc(x.max_bound || '')}</span>` : ''}</div>`).join('')
+            : '<span class="kr-fine">перелік порожній</span>';
+        }, (err) => { holder.textContent = String((err && err.message) || err); });
         return;
       }
       const b = e.target.closest('[data-q]');
