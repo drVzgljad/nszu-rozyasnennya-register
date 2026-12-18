@@ -115,7 +115,8 @@ function openApproval(pkg = packageState.selected) {
    такого виду вимоги, і наслідок її рівня (п. 33¹, п. 59¹). Набір pakety/data/dogovir_links_<рік>.json
    збирає pakety/build_dogovir_links.py за правилами pakety/dogovir_links.py (ті самі, що на сторінці
    «Пакет 9»). Сторінка нічого не зіставляє сама: кладе записане збирачем під свій пункт за індексом. */
-const DG_V = "20261217b";   // піднімати разом із перезбіркою набору: дані йдуть через service worker
+const DG_V = "20261217b";
+const PKG_V = "20261218a";  // packages_<рік>.json і packages_changes: піднімати з перезбіркою, як DG_V   // піднімати разом із перезбіркою набору: дані йдуть через service worker
 const dogovirSection = { key: "_dogovir", virtual: true, items: [], label: "Договір: що означають вимоги" };
 const hasDogovir = () => nextYear() && Boolean(packageState.dogovir);
 const DG_LVL = { "критичні": ["c", "критична"], "базові": ["b", "базова"], "допоміжні": ["d", "допоміжна"] };
@@ -1297,7 +1298,7 @@ async function initPackages() {
   packageState.year = packageState.years.includes(YEAR_PARAM) ? YEAR_PARAM : packageState.currentYear;
   packageState.showChanges = new URLSearchParams(location.search).get("changes") !== "0";
   const [packagesResponse, docsResponse, decLinksResponse] = await Promise.all([
-    PMG_YEAR.url("packages", packageState.year).then(fetch),
+    PMG_YEAR.url("packages", packageState.year).then((url) => fetch(`${url}?v=${PKG_V}`)),
     // Індекс без search_text (0,7 МБ замість 2,7) — тут потрібні лише назви
     // й прив'язки роз'яснень до пакетів
     fetch("../data/documents_index.json")
@@ -1314,7 +1315,7 @@ async function initPackages() {
   packageState.data.packages = packageState.data.packages.concat(pilots);
   if (nextYear()) {
     try {
-      packageState.changes = await (await fetch(await PMG_YEAR.url("packages_changes", packageState.year))).json();
+      packageState.changes = await (await fetch(`${await PMG_YEAR.url("packages_changes", packageState.year)}?v=${PKG_V}`)).json();
       // Пакети попереднього року, яких серед вимог цього року немає, — окремими картками в кінці
       packageState.data.packages = packageState.data.packages.concat(packageState.changes.absent.map((absent) => ({
         number: absent.number, key: `absent-${absent.number}`, title: absent.title, tags: [], absent,
