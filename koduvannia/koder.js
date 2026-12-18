@@ -1827,7 +1827,15 @@
             ` ${more('../algorithms/rehab.html', 'наказ 182')}`);
         }
         const a = n.a377.get(c);
-        if (a) out.push(`${esc(c)} · наказ № 377: ${esc([...new Set(a.map((x) => x.source_title))].join('; '))} ${more('../algorithms/index.html?code=' + encodeURIComponent(c), 'наказ 377')}`);
+        // Додаток 3: амбулаторно-асоційоване втручання — наслідок для оплати називаємо одразу
+        // (п. 38 пп. 13 Порядку: ×0,6 до ваги ДСГ), а не лише назву додатка
+        const aiv = a && a.find((x) => x.intervention);
+        if (aiv) out.push(`${esc(c)} · наказ № 377, Додаток 3: <b>амбулаторно-асоційоване втручання</b> ` +
+          `(пакети ${esc((aiv.packages || []).join(', '))}). У стаціонарі випадок оплачується з коефіцієнтом 0,6 ` +
+          `до вагового коефіцієнта ДСГ (п. 38 пп. 13 Порядку № 1808)` +
+          (aiv.note ? `; ${esc(aiv.note.replace(/^Усі амбулаторно-асоційовані інтервенції /, '').replace(/[.\s]+$/, ''))}` : '') +
+          `. ${more('../algorithms/index.html?code=' + encodeURIComponent(c), 'наказ 377')}`);
+        else if (a) out.push(`${esc(c)} · наказ № 377: ${esc([...new Set(a.map((x) => x.source_title))].join('; '))} ${more('../algorithms/index.html?code=' + encodeURIComponent(c), 'наказ 377')}`);
         const kind = RE_ACHI.test(c) ? 'achi' : 'icd';
         const docs = (n.roz[kind] || {})[c];
         if (docs && docs.length) out.push(`${esc(c)} · згадано в роз'ясненнях НСЗУ: ${nf(docs.length)} ${more('../rozjasnennya/index.html?doc=' + docs[0].d, 'відкрити перше')}`);
