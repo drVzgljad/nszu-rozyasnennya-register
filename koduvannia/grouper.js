@@ -710,6 +710,28 @@ export function group(main, add, ivs) {
            mdcs: r.cand.mdcs, T: r.T, tn: r.tn };
 }
 
+// Усі кандидати випадку для показу: код, куди переходить у чинній сітці, назва, звідки взявся, і чому
+// не обраний (grid — поза сіткою 1808, tier — поза щаблем). Спільне для сторінки «Групер ДСГ» і Кодера
+// (з 18.12.2026): до того перелік будувала лише сторінка, і в Кодері пояснення обривалось на «чому».
+// На вибір групи не впливає — group() його не кличе.
+export function candidateList(r) {
+  if (!r || !r.cand) return [];
+  const c = r.cand, v2 = VERSION >= 2;
+  return [...c.all].sort().map(a => {
+    const b = v2 ? remapOf(a) : a;
+    const g = get(GROUPS, b);
+    const from = [];
+    if (c.pd.has(a)) from.push('основний діагноз');
+    if (c.sec.has(a)) from.push(`супутній ${c.sec.get(a)}`);
+    if (c.ivc.has(a)) from.push(`інтервенція ${c.ivc.get(a)}`);
+    const status = b === r.group ? 'win' : (v2 && !g) ? 'grid' : (v2 && !r.T.has(b)) ? 'tier' : '';
+    return { code: a, to: b, name: (g || {}).t || '', from, status };
+  });
+}
+
+// Назва щабля, у якому обрано групу («хірургічний щабель»); для правил версії 1 — порожньо.
+export const tierName = r => (VERSION >= 2 && r && r.tn ? (TIER_NAME[r.tn] || r.tn) : '');
+
 // Код, якого в додатку A немає ні самого, ні коротшого, але є детальніші:
 // G82.4 -> G82.40…G82.46. На групу це не впливає (логіка та сама, що в
 // predict.py), але користувач мусить знати, що відповідь зібрана з кількох кодів.
@@ -744,35 +766,21 @@ function render(r) {
   box.hidden = false;
   if (r.error) { box.innerHTML = `<div class="gr-err">${esc(r.error)}</div>`; return; }
 
-  const c = r.cand, v2 = VERSION >= 2;
-  const src = a => {
-    const t = [];
-    if (c.pd.has(a)) t.push('основний діагноз');
-    if (c.sec.has(a)) t.push(`супутній ${esc(c.sec.get(a))}`);
-    if (c.ivc.has(a)) t.push(`інтервенція ${esc(c.ivc.get(a))}`);
-    return t.join(' · ');
-  };
-  const cands = [...c.all].sort().map(a => {
-    const b = v2 ? remapOf(a) : a;
-    const win = b === r.group;
-    const g = get(GROUPS, b);
-    let tag = '';
-    if (win) tag = '<span class="gr-win">обрано</span>';
-    else if (v2 && !g) tag = '<span class="gr-out">поза сіткою 1808</span>';
-    else if (v2 && !r.T.has(b)) tag = '<span class="gr-out">поза щаблем</span>';
-    return `
-    <li class="gr-cand${win ? ' gr-cand-win' : ''}${!win && v2 && !r.T.has(b) ? ' gr-cand-off' : ''}">
-      <span class="gr-cc">${esc(a)}${b !== a ? ` → ${esc(b)}` : ''}</span>
-      <span class="gr-cn">${esc((g || {}).t || '—')}</span>
-      <span class="gr-cs">${src(a)}</span>
-      ${tag}
-    </li>`;
-  }).join('');
+  const c = r.cand;
+  const TAG = { win: '<span class="gr-win">обрано</span>', grid: '<span class="gr-out">поза сіткою 1808</span>',
+    tier: '<span class="gr-out">поза щаблем</span>' };
+  const cands = candidateList(r).map(x => `
+    <li class="gr-cand${x.status === 'win' ? ' gr-cand-win' : ''}${x.status === 'grid' || x.status === 'tier' ? ' gr-cand-off' : ''}">
+      <span class="gr-cc">${esc(x.code)}${x.to !== x.code ? ` → ${esc(x.to)}` : ''}</span>
+      <span class="gr-cn">${esc(x.name || '—')}</span>
+      <span class="gr-cs">${x.from.map(esc).join(' · ')}</span>
+      ${TAG[x.status] || ''}
+    </li>`).join('');
 
   box.innerHTML = `
     <div class="gr-head">
       ${c.mdcs.length ? `<div class="gr-odk">ОДК ${c.mdcs.map(esc).join(', ')}</div>` : ''}
-      ${v2 && r.tn ? `<div class="gr-odk">${esc(TIER_NAME[r.tn] || r.tn)}</div>` : ''}
+      ${tierName(r) ? `<div class="gr-odk">${esc(tierName(r))}</div>` : ''}
       ${r.group ? groupCard(r.group) : '<div class="gr-err">Кандидатів не знайдено.</div>'}
     </div>
     <h3>Чому саме ця група</h3>

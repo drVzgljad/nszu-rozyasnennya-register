@@ -29,7 +29,7 @@
   'use strict';
 
   const V = 'v=20261216f';
-  const GROUPER = './grouper.js?v=20261120a';
+  const GROUPER = './grouper.js?v=20261218a';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -868,6 +868,25 @@
     </details>`;
   }
 
+  /* «Чому саме ця група» до кінця: щабель і всі кандидати групера — те, що раніше було лише на сторінці
+     «Групер ДСГ» (з 18.12.2026). Перелік будує сам grouper.js (candidateList), Кодер лише малює. Згорнуто:
+     спершу група й причини. */
+  function exactCands(ex) {
+    if (!EXACT || !EXACT.candidateList) return '';
+    const list = EXACT.candidateList(ex);
+    if (!list.length) return '';
+    const tier = EXACT.tierName ? EXACT.tierName(ex) : '';
+    const TAG = { win: tag('обрано'), grid: tag('поза сіткою 1808', 'kr-warn'), tier: tag('поза щаблем') };
+    const rows = list.map((x) => `<div class="kr-row${x.status && x.status !== 'win' ? ' kr-off' : ''}">
+        <span class="kr-c">${esc(x.code)}${x.to !== x.code ? ' → ' + esc(x.to) : ''}</span>
+        <span class="kr-t">${esc(x.name || '—')}${x.from.length ? ` <i class="kr-fine">${esc(x.from.join(' · '))}</i>` : ''} ${TAG[x.status] || ''}</span></div>`).join('');
+    const odk = (ex.mdcs || []).length ? `ОДК ${ex.mdcs.join(', ')}` : '';
+    return `<details class="kr-fold"><summary>Усі кандидати групера: ${list.length}${tier ? ` · ${esc(tier)}` : ''}</summary>
+      ${odk ? `<p class="kr-fine">${esc(odk)}${tier ? `; групу обрано в межах щабля «${esc(tier)}»` : ''}.</p>` : ''}
+      <p class="kr-fine">Звідки кожен кандидат: основний діагноз, супутній чи втручання. «Поза щаблем» — кандидат є,
+        але в цьому щаблі не змагається; «поза сіткою 1808» — групи немає серед груп постанови.</p>${rows}</details>`;
+  }
+
   /* Рівень «Групер»: точна група для тих, хто ввійшов, інакше — попередня за Таблицею. */
   function grouperBlock(ex, exGroup, cand, table, addDx, gs) {
     const byTable = `<p>${esc(cand.rule)}</p>` +
@@ -879,7 +898,7 @@
       return `<p class="kr-exact">${chip(exGroup.c, 'ДСГ ' + exGroup.c)} <b>${esc(exGroup.t)}</b> ${tag('точне групування')}</p>
         <ul class="kr-why">${(ex.why || []).map((w) => `<li><b>${esc(w.rule)}.</b> ${esc(w.text)}</li>`).join('')}</ul>
         <p class="kr-fine">Групу визначено правилами групера з урахуванням супутніх діагнозів${stamp ? ' (' + esc(stamp) + ')' : ''}.
-          Це відтворення логіки ЕСОЗ, звірене на фактично згрупованих випадках; остаточну групу визначає ЕСОЗ.</p>${link}`;
+          Це відтворення логіки ЕСОЗ, звірене на фактично згрупованих випадках; остаточну групу визначає ЕСОЗ.</p>${exactCands(ex)}`;
     }
     if (gs) {
       const why = ex && ex.group ? `<p class="kr-fine">Групер дав групу ${esc(ex.group)}, але в сітці постанови № 1808 її немає.</p>`
