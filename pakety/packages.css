@@ -794,3 +794,13 @@ details.all-sec > summary > span { margin-left: 4px; }
 .dg-point summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .dg-point summary span { font-size: 12px; color: var(--muted); }
 .dg-point p { margin: 6px 0 2px 14px; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+
+/* «Дозволено на умовах підряду» */
+.pd-group { margin: 18px 0 6px; font-size: 14px; color: var(--muted); }
+.pd-row { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pd-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+.pd-meta .dg-ref { cursor: default; }
+.pd-nolevel { font-size: 12px; color: var(--muted); }
+.pd-parent { margin-top: 4px; font-size: 12px; color: var(--muted); }
+.pd-text { margin-top: 4px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.pd-text mark { background: var(--dg-b-bg); color: inherit; padding: 0 2px; border-radius: 3px; }

@@ -54,6 +54,47 @@ function leftSection(pkg) {
 
 // «Етапи погодження ПМГ-2027» — схема з набору approval (pakety/approval.js), окреме вікно читалки
 const approvalSection = { key: "_approval", virtual: true, items: [], label: "Етапи погодження ПМГ-2027" };
+// «Дозволено на умовах підряду»: пункти вимог, де текст прямо допускає підряд (поле subcontract
+// пакета; збирає pakety/build_packages_data.py дослівно, з пунктом і рівнем) — окреме вікно читалки
+const pidriadSection = { key: "_pidriad", virtual: true, items: [], label: "Дозволено на умовах підряду" };
+const hasPidriad = (pkg) => Boolean(pkg && !pkg.absent && (pkg.subcontract || []).length);
+const PD_LVL = { "критичні": ["c", "критична"], "базові": ["b", "базова"] };
+function renderPidriad(container, pkg) {
+  const rows = pkg.subcontract || [];
+  const mark = (text) => escapeHtml(text).replace(/(підряд\S*)/gi, "<mark>$1</mark>");
+  let lastGroup = "";
+  const body = rows.map((row, index) => {
+    const group = `${pkg.units.length > 1 ? row.unit_label + " · " : ""}${row.section_label}${row.subheading ? " · " + row.subheading.replace(/:$/, "") : ""}`;
+    const head = group !== lastGroup ? `<h3 class="pd-group">${escapeHtml(group)}</h3>` : "";
+    lastGroup = group;
+    const lvl = PD_LVL[row.level];
+    const level = lvl
+      ? `<span class="dg-ref dg-lvl dg-${lvl[0]}">рівень: ${lvl[1]}${row.level_inherited ? ` (за: ${escapeHtml(row.level_inherited)})` : ""}</span>`
+      : `<span class="pd-nolevel">${row.section === "specification" ? "специфікація: рівня вимоги немає" : "рівень у тексті не зазначено"}</span>`;
+    return `${head}<div class="pd-row">
+      <div class="pd-meta">${row.point ? `<b>${escapeHtml(row.point)}</b>` : ""} ${level}
+        <button type="button" class="dg-all" data-pd-open="${index}">у тексті розділу →</button></div>
+      ${row.parent ? `<div class="pd-parent">${escapeHtml(row.parent)}</div>` : ""}
+      <div class="pd-text">${mark(row.text)}</div></div>`;
+  }).join("");
+  container.innerHTML = `
+    <h2>${escapeHtml(pidriadSection.label)}</h2>
+    <p class="reader-context">Пакет ${escapeHtml(pkg.number)} · вимоги на ${escapeHtml(packageState.year)} рік · пунктів: ${rows.length}</p>
+    <div class="source-heading dg-note">Дослівно всі пункти вимог пакета, у тексті яких прямо сказано про підряд, — з номером пункту
+      й рівнем вимоги (з тексту пункту; якщо там його немає — з пункту, до якого належить, чи заголовка розділу).
+      Договір з іншим закладом, де слова «підряд» немає, сюди не входить. Це витяг із тексту вимог, а не тлумачення.</div>
+    ${body}`;
+  container.querySelectorAll("[data-pd-open]").forEach((button) => button.addEventListener("click", () => {
+    const row = rows[Number(button.dataset.pdOpen)];
+    const unit = pkg.units.find((u) => u.id === row.unit) || pkg.units[0];
+    packageState.selectedUnit = unit;
+    packageState.selectedSection = unit.sections[row.section_index] || unit.sections[0];
+    renderOutline();
+    renderReader();
+    updateUrl();
+  }));
+}
+
 // «Весь пакет»: усі розділи читалки одним текстом, кожен - згорнутим блоком
 const allSection = { key: "_all", virtual: true, items: [], label: "Весь пакет" };
 const hasApproval = () => nextYear() && Boolean(packageState.approval) && Boolean(window.PMG_APPROVAL);
@@ -559,6 +600,9 @@ function selectPackage(pkg, sectionKey = "", unitId = "") {
   if (pkg && sectionKey === "_approval" && hasApproval()) {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = approvalSection;
+  } else if (pkg && sectionKey === "_pidriad" && hasPidriad(pkg)) {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = pidriadSection;
   } else if (pkg && sectionKey === "_all") {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = allSection;
@@ -673,6 +717,8 @@ function renderOutline() {
     <div class="tag-row">${pkg.tags.map((tag) => `<span class="package-tag">${escapeHtml(tag)}</span>`).join("")}</div>
     ${changes?.title_was ? `<p class="ch-title-was">Назва у ${packageState.changes.from} році: ${escapeHtml(changes.title_was)}</p>` : ""}
     ${units}
+    ${hasPidriad(pkg) ? `<div class="unit-heading linked-heading">Підряд</div>
+    <button class="outline-link linked-link ${packageState.selectedSection === pidriadSection ? "active" : ""}" data-pidriad="1">${escapeHtml(pidriadSection.label)} <span>${pkg.subcontract.length}</span></button>` : ""}
     ${yearLinks}
     ${pkg.pilot || nextYear() ? "" : `<div class="unit-heading linked-heading">Пов'язані документи</div>
     ${LINKED_SECTIONS.map((s) => {
@@ -682,6 +728,14 @@ function renderOutline() {
     }).join("")}`}`;
   container.querySelector("[data-approval]")?.addEventListener("click", () => openApproval(pkg));
   container.querySelector("[data-dogovir]")?.addEventListener("click", () => openDogovir(pkg));
+  container.querySelector("[data-pidriad]")?.addEventListener("click", () => {
+    packageState.selectedUnit = pkg.units[0];
+    packageState.selectedSection = pidriadSection;
+    renderOutline();
+    renderReader();
+    updateUrl();
+    if (window.innerWidth <= 820) byId("packageReader").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   container.querySelector("[data-all]")?.addEventListener("click", () => {
     packageState.selectedUnit = pkg.units[0];
     packageState.selectedSection = allSection;
@@ -973,6 +1027,10 @@ function renderReader() {
   }
   if (section === allSection) {
     renderAll(container, pkg);
+    return;
+  }
+  if (section === pidriadSection) {
+    renderPidriad(container, pkg);
     return;
   }
   if (section === dogovirSection && hasDogovir()) {
