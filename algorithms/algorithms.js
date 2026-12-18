@@ -20,11 +20,9 @@ function normalize(value) {
   return String(value || "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function highlight(value, query) {
-  const escaped = escapeHtml(value);
-  if (!query) return escaped;
-  const safe = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return escaped.replace(new RegExp(`(${safe})`, "gi"), "<mark>$1</mark>");
+/* Підсвічування збігів — спільне для вкладок правил, rules-tabs.js. */
+function markFound(root) {
+  if (window.RULES_MARK) window.RULES_MARK(root, byId("algorithmSearch").value);
 }
 
 function formatStatus(record) {
@@ -112,7 +110,6 @@ function updateUrl() {
 }
 
 function renderCards() {
-  const query = byId("algorithmSearch").value.trim();
   byId("algorithmCards").innerHTML = algorithmState.visible.map((record) => `
     <button class="algorithm-card ${record.id === algorithmState.selected?.id ? "active" : ""}" type="button" data-id="${escapeHtml(record.id)}">
       <span class="algorithm-card-main">
@@ -122,12 +119,13 @@ function renderCards() {
             <em>${escapeHtml(record.source_title)}</em>
             <span class="algorithm-badge">ЗМІНА ${EFFECTIVE_DATE}</span>
           </span>
-          <strong>${highlight(record.name, query)}</strong>
+          <strong>${escapeHtml(record.name)}</strong>
           <span>${formatStatus(record) ? formatStatus(record) + " · " : ""}стор. ${record.page}</span>
         </span>
       </span>
     </button>
   `).join("") || '<div class="no-results">За цим запитом кодів не знайдено. Спробуйте код, частину назви або очистіть фільтри.</div>';
+  markFound(byId("algorithmCards"));
   byId("algorithmCards").querySelectorAll("[data-id]").forEach((button) => {
     button.addEventListener("click", () => {
       algorithmState.selected = algorithmState.data.records.find((record) => record.id === button.dataset.id);
@@ -228,6 +226,7 @@ function renderReader() {
       <a class="action" href="../rozjasnennya.html?q=${encodeURIComponent(record.code)}" target="_blank">Пов'язані роз'яснення</a>
     </div>
   `;
+  markFound(container);
   byId("copyAlgorithm").addEventListener("click", copySummary);
 
   // Set up click listeners for the code badges

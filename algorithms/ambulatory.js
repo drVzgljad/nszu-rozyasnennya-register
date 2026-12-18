@@ -593,6 +593,7 @@ function select(index) {
     </div>`;
 
   byId("ambCopy").addEventListener("click", () => copySummary(record, own));
+  if (window.RULES_MARK) window.RULES_MARK(byId("ambReader"), byId("ambSearch").value);
   renderCards(norm(byId("ambSearch").value));
   if (window.matchMedia("(max-width: 1180px)").matches) setTab("reader");
 }

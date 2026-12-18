@@ -371,6 +371,7 @@ function selectCode(index) {
     <p class="rehab-dim">Рядок ${record.row} Додатка до наказу № ${esc(state.data.meta.order.number)}
        від ${formatDate(state.data.meta.order.date)}.</p>`;
 
+  if (window.RULES_MARK) window.RULES_MARK(byId("rehabReader"), byId("rehabSearch").value);
   byId("rehabCopy").addEventListener("click", () => copySummary(record));
   bindReader();
   renderCards(norm(byId("rehabSearch").value));

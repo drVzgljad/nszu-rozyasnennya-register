@@ -46,3 +46,59 @@
     a.setAttribute('href', q && to && to.input ? base + '?q=' + encodeURIComponent(q) : base);
   });
 })();
+
+/* Підсвічування знайденого — одне на всі вкладки правил: RULES_MARK(корінь, запит) обгортає збіги
+ * в <mark> у тексті, який уже намальовано (картки, права панель). Спершу шукає запит цілком; якщо
+ * так його немає (він збігся на стику полів: «a08.0 ротавірусний»), — кожне слово окремо.
+ * Поля вводу, <textarea> і вже підсвічене не чіпає. */
+(function () {
+  'use strict';
+  const SKIP = { MARK: 1, TEXTAREA: 1, SCRIPT: 1, STYLE: 1, SELECT: 1, INPUT: 1 };
+  const rx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+
+  function pass(root, re) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        for (let el = node.parentNode; el && el !== root; el = el.parentNode) {
+          if (SKIP[el.nodeName]) return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    let made = 0;
+    nodes.forEach((node) => {
+      const text = node.nodeValue;
+      re.lastIndex = 0;
+      let m, last = 0, frag = null;
+      while ((m = re.exec(text))) {
+        if (!m[0]) { re.lastIndex++; continue; }
+        frag = frag || document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const mark = document.createElement('mark');
+        mark.textContent = m[0];
+        frag.appendChild(mark);
+        last = m.index + m[0].length;
+        made++;
+      }
+      if (!frag) return;
+      frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+    return made;
+  }
+
+  window.RULES_MARK = function (root, raw) {
+    const query = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!root || query.length < 2) return 0;
+    // пісочниця тестів без обходу дерева: підсвічування — лише в браузері
+    if (typeof NodeFilter === 'undefined' || !document.createTreeWalker) return 0;
+    const whole = pass(root, new RegExp(rx(query), 'gi'));
+    if (whole) return whole;
+    const words = query.split(' ').filter((w) => w.length >= 2);
+    if (words.length < 2) return 0;
+    words.sort((a, b) => b.length - a.length);
+    return pass(root, new RegExp(words.map(rx).join('|'), 'gi'));
+  };
+})();
