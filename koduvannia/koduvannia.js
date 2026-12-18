@@ -5,7 +5,6 @@
  *   data/dx.json        діагноз → [наші ОДК, ОДК за AR, групи AR, наші групи, якість збігу]
  *   data/iv.json        втручання → [[ОДК, [групи]], …], наші групи, ознака GI
  *   data/validate.json  конфлікти віку і статі, виключення моделі складності
- *   data/audit.json     розбіжності нашої Таблиці співставлення з AR-DRG
  * Назви кодів — з наявних довідників, щоб не дублювати мегабайти:
  *   ../classifiers/data/nk025_index.json, nk026_index.json
  *   ../classifiers/data/pilot_koduvannia.json — ролі хрестика і зірочки
@@ -49,7 +48,7 @@
     return p;
   }
 
-  let CORE = null, DX = null, IV = null, VAL = null, AUD = null;
+  let CORE = null, DX = null, IV = null, VAL = null;
   let NDX = null, NIV = null, DUAL = null;          // назви й ролі † / *
 
   const coreP = () => CORE ? Promise.resolve(CORE)
@@ -61,7 +60,6 @@
     if (!IV) IV = await load('data/iv.json');
   }
   async function needVal() { await coreP(); if (!VAL) VAL = await load('data/validate.json'); }
-  async function needAud() { await coreP(); if (!AUD) AUD = await load('data/audit.json'); }
 
   /* Ролі хрестика і зірочки — файл дрібний (104 КБ), його чекати можна. */
   async function needDual() {
@@ -1109,94 +1107,7 @@
 
 
 
-  // ═══════════════════ 3. Аудит ════════════════════════════════════════════
-  let slice = 'odk';
-  async function runAudit() {
-    const out = $('aOut');
-    out.innerHTML = '<div class="kd-card kd-card-empty">Читаю аудит…</div>';
-    await needAud();
-    const q = norm($('aQ').value);
-    const c = AUD.counts;
-    let html = '', n = 0;
-
-    if (slice === 'odk') {
-      const rows = AUD.odkTable.filter((r) => !q || norm(r[0]).includes(q));
-      n = rows.length;
-      html = `<div class="kd-scroll"><table class="kd-tbl">
-        <thead><tr><th>Клас</th><th class="num">У нас кодів</th>
-          <th class="num">У першоджерелі</th><th class="num">Спільних</th>
-          <th class="num">Лише в нас</th><th class="num">Лише в першоджерелі</th></tr></thead>
-        <tbody>${rows.map((r) => `<tr><td><b>${esc(r[0])}</b></td>
-          <td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td>
-          <td class="num">${r[4]}</td><td class="num">${r[5]}</td></tr>`).join('')}</tbody></table></div>
-        <p class="kd-hint">Класи 23А і 24 — українські: у моделі AR-DRG таких немає,
-          тому порівнювати їх нема з чим.</p>`;
-    } else if (slice === 'groups') {
-      html = `<div class="kd-card"><p><b>Групи, яких немає в першоджерелі
-        (${AUD.groupsOnlyOurs.length}):</b><br>${AUD.groupsOnlyOurs.map((g) =>
-          `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</p>
-        <p style="margin-top:14px"><b>Групи першоджерела, яких немає в постанові
-        (${AUD.groupsOnlyAr.length}):</b><br>${AUD.groupsOnlyAr.map((g) =>
-          `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</p></div>`;
-      n = AUD.groupsOnlyOurs.length + AUD.groupsOnlyAr.length;
-    } else {
-      const src = { dxDiff: AUD.dxDiff, ivDiff: AUD.ivDiff,
-                    dxMissing: AUD.dxMissing }[slice] || [];
-      const rows = src.filter((r) => !q || norm(r[0]).includes(q) ||
-        JSON.stringify(r).toUpperCase().includes(q));
-      n = rows.length;
-      const head = slice === 'dxMissing'
-        ? '<tr><th>Код</th><th>Клас</th><th>Групи за першоджерелом</th></tr>'
-        : '<tr><th>Код</th><th>Наші групи</th><th>За першоджерелом</th><th>Різниця</th></tr>';
-      const body = rows.slice(0, 600).map((r) => {
-        if (slice === 'dxMissing') {
-          return `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td>
-            <td>${r[2].map((g) => `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</td></tr>`;
-        }
-        const ours = new Set(r[1]), theirs = new Set(r[2]);
-        const only1 = r[1].filter((g) => !theirs.has(g));
-        const only2 = r[2].filter((g) => !ours.has(g));
-        return `<tr><td><b>${esc(r[0])}</b></td>
-          <td>${r[1].map((g) => `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</td>
-          <td>${r[2].map((g) => `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</td>
-          <td class="kd-src">${only1.length ? `лише в нас: ${esc(only1.join(', '))}` : ''}
-            ${only2.length ? `${only1.length ? '; ' : ''}лише там: ${esc(only2.join(', '))}` : ''}</td></tr>`;
-      }).join('');
-      html = `<div class="kd-scroll"><table class="kd-tbl"><thead>${head}</thead>
-        <tbody>${body}</tbody></table></div>
-        ${rows.length > 600 ? `<p class="kd-hint">Показано перші 600 рядків із
-          ${rows.length}. Повний зріз — через експорт в Excel.</p>` : ''}`;
-    }
-
-    $('aCount').textContent = `${n} рядків · усього розбіжностей: діагнози ${c.dxDiff}, ` +
-      `втручання ${c.ivDiff}, немає в нас ${c.dxMissing}`;
-    out.innerHTML = html;
-  }
-
-  function auditCsv() {
-    if (!AUD) return;
-    const rows = [];
-    if (slice === 'odk') {
-      rows.push(['Клас', 'У нас', 'У першоджерелі', 'Спільних', 'Лише в нас', 'Лише там']);
-      for (const r of AUD.odkTable) rows.push(r);
-    } else if (slice === 'groups') {
-      rows.push(['Бік', 'Група']);
-      for (const g of AUD.groupsOnlyOurs) rows.push(['лише в постанові', g]);
-      for (const g of AUD.groupsOnlyAr) rows.push(['лише в першоджерелі', g]);
-    } else if (slice === 'dxMissing') {
-      rows.push(['Код', 'Клас', 'Групи за першоджерелом']);
-      for (const r of AUD.dxMissing) rows.push([r[0], r[1], r[2].join(' ')]);
-    } else {
-      const src = slice === 'dxDiff' ? AUD.dxDiff : AUD.ivDiff;
-      rows.push(['Код', 'Наші групи', 'За першоджерелом']);
-      for (const r of src) rows.push([r[0], r[1].join(' '), r[2].join(' ')]);
-    }
-    // Спільний модуль .xlsx замість власного CSV (аудит «Довідників», В-13):
-    // числа йдуть числовими клітинками, Excel не робить із них дат.
-    const [head, ...body] = rows;
-    window.PMG_XLSX.download({ filename: `kodyvannia_audyt_${slice}`, name: 'Зріз',
-      head, rows: body, freeze: true });
-  }
+  // 3. Аудит Таблиці співставлення ↔ AR-DRG з 18.12.2026 живе на сторінці «Джерела» (dzherela.js, #dzAudit).
 
   // ═══════════════ 4. Належність до пакета (Supabase, RLS) ═════════════════
   /* Свого клієнта Supabase НЕ заводимо — з тієї ж причини, що в drg.js: другий
@@ -1335,12 +1246,14 @@
      (а #grouper і #check просто ставлять фокус у стрічку). */
   function openDrawer(name) {
     const map = { rules: 'dr-rules', audit: 'dr-audit', pkg: 'dr-pkg' };
+    // довідка й аудит переїхали (18.12.2026): старі посилання з хешем ведуть туди
+    if (name === 'rules') { location.href = '../algorithms/mkh10.html'; return; }
+    if (name === 'audit') { location.href = 'dzherela.html#dzAudit'; return; }
     if (name === 'grouper' || name === 'check') { $('kdQ').focus(); return; }
     const el = $(map[name]);
     if (!el) return;
     el.open = true;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (name === 'audit' && !AUD) runAudit();
     if (name === 'pkg') runPkg();
   }
 
@@ -1404,26 +1317,11 @@
     // Шухляди рахують себе самі, коли їх відкривають. Реєструємо це РАНО:
     // якщо нижче щось відвалиться, читанка і звіти все одно працюватимуть.
     wire('шухляди', () => {
-      $('dr-audit').addEventListener('toggle', function () { if (this.open && !AUD) runAudit(); });
       $('dr-pkg').addEventListener('toggle', function () { if (this.open) runPkg(); });
     });
 
     // Підвкладок два набори (аудит і належність), тому слухаємо кожен
     // у своїй шухляді: один спільний querySelector чіпляв би лише перший.
-    wire('підвкладки аудиту', () => {
-    document.querySelector('#dr-audit .kd-subtabs').addEventListener('click', (e) => {
-      const b = e.target.closest('.kd-subtab');
-      if (!b) return;
-      slice = b.dataset.slice;
-      for (const x of document.querySelectorAll('#dr-audit .kd-subtab'))
-        x.classList.toggle('active', x === b);
-      runAudit();
-    });
-    let at;
-    $('aQ').addEventListener('input', () => { clearTimeout(at); at = setTimeout(runAudit, 250); });
-    $('aCsv').addEventListener('click', auditCsv);
-    });
-
     wire('належність до пакета', () => {
     document.querySelector('#dr-pkg .kd-subtabs').addEventListener('click', (e) => {
       const b = e.target.closest('.kd-subtab');

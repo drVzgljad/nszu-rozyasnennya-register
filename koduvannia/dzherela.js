@@ -213,6 +213,126 @@
       : 'Нових розбіжностей немає.');
   }
 
+  // ── Таблиця співставлення ↔ AR-DRG ────────────────────────────────────────
+  /* Зрізи розбіжностей Таблиці з першоджерелом AR-DRG (koduvannia/data/audit.json, збирач — набір
+     koduvannia у реєстрі джерел). До 18.12.2026 це була шухляда «Аудит» у «Кодуванні випадку»;
+     код перенесено сюди без змін логіки, бо це звірка джерел, а не кодування випадку. */
+  const codeNorm = (s) => (window.PMG_SEARCH ? window.PMG_SEARCH.code(s) : String(s).trim().toUpperCase());
+  let AUD = null, slice = 'odk';
+  async function needAud() {
+    // мітка та сама, що була в «Кодуванні випадку» (V у koduvannia.js): файл збирає набір koduvannia
+    if (!AUD) AUD = await (await fetch('data/audit.json?v=41')).json();
+  }
+
+  async function runAudit() {
+    const out = $('aOut');
+    out.innerHTML = '<div class="kd-card kd-card-empty">Читаю аудит…</div>';
+    await needAud();
+    const q = codeNorm($('aQ').value);
+    const c = AUD.counts;
+    let html = '', n = 0;
+
+    if (slice === 'odk') {
+      const rows = AUD.odkTable.filter((r) => !q || codeNorm(r[0]).includes(q));
+      n = rows.length;
+      html = `<div class="kd-scroll"><table class="kd-tbl">
+        <thead><tr><th>Клас</th><th class="num">У нас кодів</th>
+          <th class="num">У першоджерелі</th><th class="num">Спільних</th>
+          <th class="num">Лише в нас</th><th class="num">Лише в першоджерелі</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr><td><b>${esc(r[0])}</b></td>
+          <td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td>
+          <td class="num">${r[4]}</td><td class="num">${r[5]}</td></tr>`).join('')}</tbody></table></div>
+        <p class="kd-hint">Класи 23А і 24 — українські: у моделі AR-DRG таких немає,
+          тому порівнювати їх нема з чим.</p>`;
+    } else if (slice === 'groups') {
+      html = `<div class="kd-card"><p><b>Групи, яких немає в першоджерелі
+        (${AUD.groupsOnlyOurs.length}):</b><br>${AUD.groupsOnlyOurs.map((g) =>
+          `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</p>
+        <p style="margin-top:14px"><b>Групи першоджерела, яких немає в постанові
+        (${AUD.groupsOnlyAr.length}):</b><br>${AUD.groupsOnlyAr.map((g) =>
+          `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</p></div>`;
+      n = AUD.groupsOnlyOurs.length + AUD.groupsOnlyAr.length;
+    } else {
+      const src = { dxDiff: AUD.dxDiff, ivDiff: AUD.ivDiff,
+                    dxMissing: AUD.dxMissing }[slice] || [];
+      const rows = src.filter((r) => !q || codeNorm(r[0]).includes(q) ||
+        JSON.stringify(r).toUpperCase().includes(q));
+      n = rows.length;
+      const head = slice === 'dxMissing'
+        ? '<tr><th>Код</th><th>Клас</th><th>Групи за першоджерелом</th></tr>'
+        : '<tr><th>Код</th><th>Наші групи</th><th>За першоджерелом</th><th>Різниця</th></tr>';
+      const body = rows.slice(0, 600).map((r) => {
+        if (slice === 'dxMissing') {
+          return `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td>
+            <td>${r[2].map((g) => `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</td></tr>`;
+        }
+        const ours = new Set(r[1]), theirs = new Set(r[2]);
+        const only1 = r[1].filter((g) => !theirs.has(g));
+        const only2 = r[2].filter((g) => !ours.has(g));
+        return `<tr><td><b>${esc(r[0])}</b></td>
+          <td>${r[1].map((g) => `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</td>
+          <td>${r[2].map((g) => `<span class="kd-chip">${esc(g)}</span>`).join(' ')}</td>
+          <td class="kd-src">${only1.length ? `лише в нас: ${esc(only1.join(', '))}` : ''}
+            ${only2.length ? `${only1.length ? '; ' : ''}лише там: ${esc(only2.join(', '))}` : ''}</td></tr>`;
+      }).join('');
+      html = `<div class="kd-scroll"><table class="kd-tbl"><thead>${head}</thead>
+        <tbody>${body}</tbody></table></div>
+        ${rows.length > 600 ? `<p class="kd-hint">Показано перші 600 рядків із
+          ${rows.length}. Повний зріз — через експорт в Excel.</p>` : ''}`;
+    }
+
+    $('aCount').textContent = `${n} рядків · усього розбіжностей: діагнози ${c.dxDiff}, ` +
+      `втручання ${c.ivDiff}, немає в нас ${c.dxMissing}`;
+    out.innerHTML = html;
+  }
+
+  function auditCsv() {
+    if (!AUD) return;
+    const rows = [];
+    if (slice === 'odk') {
+      rows.push(['Клас', 'У нас', 'У першоджерелі', 'Спільних', 'Лише в нас', 'Лише там']);
+      for (const r of AUD.odkTable) rows.push(r);
+    } else if (slice === 'groups') {
+      rows.push(['Бік', 'Група']);
+      for (const g of AUD.groupsOnlyOurs) rows.push(['лише в постанові', g]);
+      for (const g of AUD.groupsOnlyAr) rows.push(['лише в першоджерелі', g]);
+    } else if (slice === 'dxMissing') {
+      rows.push(['Код', 'Клас', 'Групи за першоджерелом']);
+      for (const r of AUD.dxMissing) rows.push([r[0], r[1], r[2].join(' ')]);
+    } else {
+      const src = slice === 'dxDiff' ? AUD.dxDiff : AUD.ivDiff;
+      rows.push(['Код', 'Наші групи', 'За першоджерелом']);
+      for (const r of src) rows.push([r[0], r[1].join(' '), r[2].join(' ')]);
+    }
+    // Спільний модуль .xlsx замість власного CSV (аудит «Довідників», В-13):
+    // числа йдуть числовими клітинками, Excel не робить із них дат.
+    const [head, ...body] = rows;
+    window.PMG_XLSX.download({ filename: `kodyvannia_audyt_${slice}`, name: 'Зріз',
+      head, rows: body, freeze: true });
+  }
+
+  function wireAudit() {
+    const box = $('dzAuditBox');
+    if (!box) return;
+    box.addEventListener('toggle', () => { if (box.open && !AUD) runAudit().then(sumAudit); });
+    box.querySelector('.kd-subtabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.kd-subtab');
+      if (!b) return;
+      slice = b.dataset.slice;
+      for (const x of box.querySelectorAll('.kd-subtab')) x.classList.toggle('active', x === b);
+      runAudit();
+    });
+    let at;
+    $('aQ').addEventListener('input', () => { clearTimeout(at); at = setTimeout(runAudit, 250); });
+    $('aCsv').addEventListener('click', auditCsv);
+    if (location.hash === '#dzAudit') { box.open = true; }
+  }
+  function sumAudit() {
+    if (!AUD) return;
+    const c = AUD.counts;
+    $('aSum').textContent = `діагнози ${nf(c.dxDiff)}, втручання ${nf(c.ivDiff)}, немає в нас ${nf(c.dxMissing)}`;
+  }
+
   async function init() {
     try {
       DB = await (await fetch(`data/sources.json?v=${DATA_V}`)).json();
@@ -224,6 +344,7 @@
     renderStats();
     renderChains();
     renderChecks();
+    wireAudit();
 
     $('dzJournal').addEventListener('toggle', () => { if ($('dzJournal').open) openJournal(); });
     ['dzJSrc', 'dzJKind'].forEach((id) => $(id).addEventListener('change', renderJournal));

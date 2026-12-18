@@ -1,5 +1,5 @@
-/* «Правила кодування» — смуга вкладок на три документи: наказ № 377, наказ № 182 і правила
- * амбулаторки (пакет 9). У меню це один пункт; кожна вкладка — власна сторінка з тим самим
+/* «Правила кодування» — смуга вкладок: наказ № 377, наказ № 182, правила амбулаторки (пакет 9) і
+ * правила МКХ-10 про основний стан (з 18.12.2026 — перенесено з «Кодування випадку»). У меню це один пункт; кожна вкладка — власна сторінка з тим самим
  * макетом, тому глибокі посилання (?q=, ?code=) з Кодера й роз'яснень працюють, як раніше.
  *
  * Перелік вкладок — тут і лише тут. Новий документ правил = рядок у TABS і сторінка з
@@ -20,6 +20,9 @@
       title: 'Наказ № 182', sub: 'кодування реабілітації' },
     { id: 'amb', href: 'ambulatory.html', input: 'ambSearch', role: 'expert',
       title: 'Пакет 9', sub: 'кодування амбулаторки' },
+    // довідка без пошуку: запит із сусідньої вкладки сюди не переноситься
+    { id: 'mkh', href: 'mkh10.html', input: null,
+      title: 'МКХ-10', sub: 'основний стан, MB1–MB5, хрестик і зірочка' },
   ];
 
   const nav = document.getElementById('rulesTabs');
@@ -36,9 +39,10 @@
     const a = e.target.closest && e.target.closest('a.rules-tab');
     if (!a || a.dataset.tab === cur) return;
     const me = TABS.find((t) => t.id === cur);
-    const box = me && document.getElementById(me.input);
+    const box = me && me.input && document.getElementById(me.input);
     const q = box && box.value ? box.value.trim() : '';
     const base = a.getAttribute('href').split('?')[0];
-    a.setAttribute('href', q ? base + '?q=' + encodeURIComponent(q) : base);
+    const to = TABS.find((t) => t.id === a.dataset.tab);
+    a.setAttribute('href', q && to && to.input ? base + '?q=' + encodeURIComponent(q) : base);
   });
 })();

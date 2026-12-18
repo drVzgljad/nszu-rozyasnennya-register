@@ -999,6 +999,7 @@
     return `<section class="kr-flags" aria-label="Застереження до випадку">
       <p class="kr-flags-h">Застереження до випадку${who ? ` · ${esc(who)}` : ''}</p>
       ${notes.map((n) => `<div class="kr-flag kr-flag-${n.tone}">${n.html}${n.src ? ` <span class="kr-src">${esc(n.src)}</span>` : ''}</div>`).join('')}
+      ${more('../algorithms/mkh10.html', 'правила вибору основного стану — МКХ-10, том 2')}
     </section>`;
   }
 

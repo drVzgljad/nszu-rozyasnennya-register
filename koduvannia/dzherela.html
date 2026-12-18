@@ -61,6 +61,31 @@
       <div id="dzChecks" class="dz-checks"></div>
     </section>
 
+    <section id="dzAudit" aria-labelledby="dzAuditH">
+      <h2 id="dzAuditH">Таблиця співставлення ↔ AR-DRG</h2>
+      <p class="dz-sub">Де наша Таблиця співставлення розійшлася з першоджерелом AR-DRG v10 (індекси «діагноз →
+        клас → група» і «втручання → клас → група»). Розбіжність — не помилка за замовчуванням: Таблиця могла свідомо
+        відійти від першоджерела (інша редакція класифікаторів, рішення робочої групи, українські класи 23А і 24,
+        яких у моделі немає). Це матеріал для експертного перегляду, а не список дефектів.</p>
+      <details id="dzAuditBox" class="dz-journal">
+        <summary>Показати зрізи · <span id="aSum"></span></summary>
+        <nav class="kd-subtabs" role="tablist" aria-label="Зрізи аудиту">
+          <button class="kd-subtab active" type="button" data-slice="odk">Класи</button>
+          <button class="kd-subtab" type="button" data-slice="dxDiff">Діагнози: інший набір груп</button>
+          <button class="kd-subtab" type="button" data-slice="dxMissing">Діагнози: немає в нас</button>
+          <button class="kd-subtab" type="button" data-slice="ivDiff">Втручання: інший набір</button>
+          <button class="kd-subtab" type="button" data-slice="groups">Групи</button>
+        </nav>
+        <div class="dz-filters">
+          <label class="dz-grow">Фільтр за кодом або групою
+            <input id="aQ" type="search" autocomplete="off" spellcheck="false" placeholder="M51 · I10"></label>
+          <button id="aCsv" class="kd-btn" type="button">⤓ Експорт зрізу в Excel</button>
+        </div>
+        <div id="aCount" class="dz-count"></div>
+        <div id="aOut" class="kd-results"></div>
+      </details>
+    </section>
+
     <section aria-labelledby="dzJournalH">
       <h2 id="dzJournalH">Журнал правок джерел</h2>
       <p class="dz-sub">У першоджерелах трапляються помилки набору. Портал їх виправляє,
@@ -89,6 +114,7 @@
   </main>
 
   <script src="../pmg-search-norm.js?v=20261127a"></script>
-  <script src="dzherela.js?v=20261119d" defer></script>
+  <script src="../pmg-xlsx.js?v=3"></script>
+  <script src="dzherela.js?v=20261218a" defer></script>
 </body>
 </html>
