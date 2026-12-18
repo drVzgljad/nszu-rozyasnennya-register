@@ -212,6 +212,8 @@
     reimbHist: { url: '../postanova/data/reimbursement_history.json' },
     // теми кодування («грип» → усі коди стану): data/coding_topics.json → build_topics.py
     topics: { url: 'data/topics.json', prep: indexTopics },
+    // ролі кодів у системі «хрестик і зірочка» (classifiers/build_pilot_koduvannia.py) — для застережень випадку
+    dual: { url: '../classifiers/data/pilot_koduvannia.json', prep: (d) => d.byCode || {} },
   };
 
   function indexReimb(d) {
@@ -323,15 +325,25 @@
       return RE_LOINC.test(c) ? { kind: 'loinc', code: c } : { kind: 'unknown', what: `Код LOINC ${m[1]}` };
     }
 
-    const parts = text.split(/[\s,;]+/).filter(Boolean);
+    /* Вік і стать у запиті випадку: «O80 Z37.0 ж 30 р.», «P07.3 5 дн», «N40 ч вік 70» — для застережень
+       віку й статі (case-notes.js). Беруться, лише якщо решта запиту — самі коди. */
+    const flat = text.replace(/вік\s*[:·]?\s*(\d{1,3})(?!\d)(?!\s*(?:дн|доб|діб|ден))/gi, '$1р')
+      .replace(/(\d{1,3})\s+(р\.?|рік|роки|років|дн\.?|днів|дні|день|доба|доби|діб)(?=[\s,;]|$)/gi, '$1$2');
+    const parts = flat.split(/[\s,;]+/).filter(Boolean);
     if (parts.length === 1) {
       const c = PMG_SEARCH.code(parts[0]);
       if (RE_LOINC.test(c)) return { kind: 'loinc', code: c };
       // посада ЕСОЗ, якщо такого коду діагнозу немає (P8, P126; P13 — діагноз, посада через «посада P13»)
       if (RE_POS.test(c) && ESOZM.has(c) && !N25.has(c) && !DX[c]) return { kind: 'esoz', code: c };
     }
-    const dx = [], iv = [], other = [];
+    const dx = [], iv = [], other = [], meta = {};
     for (const p of parts) {
+      const low = p.toLowerCase().replace(/\.$/, '');
+      let mm;
+      if (/^(ж|жін|жінка|жіноча)$/.test(low)) { meta.sex = 'F'; continue; }
+      if (/^(ч|чол|чоловік|чоловіча)$/.test(low)) { meta.sex = 'M'; continue; }
+      if ((mm = low.match(/^(\d{1,3})(р|рік|роки|років)$/))) { meta.age = Number(mm[1]); continue; }
+      if ((mm = low.match(/^(\d{1,3})(дн|днів|дні|день|доба|доби|діб)$/))) { meta.days = Number(mm[1]); continue; }
       const c = PMG_SEARCH.code(p);
       if (RE_ICD.test(c)) dx.push(c);
       else if (RE_ACHI.test(c)) iv.push(c);
@@ -341,7 +353,7 @@
       // «K12», «K11», «E62» — і рубрика НК 025, і ДСГ. Рубрика без четвертого знака в групування не йде
       // (у dx.json її немає), тож людина, найпевніше, шукає групу (23.11.2026).
       if (dx.length === 1 && !iv.length && GROUP.has(dx[0]) && !DX[dx[0]]) return { kind: 'drg', code: dx[0] };
-      return { kind: 'case', dx, iv };
+      return { kind: 'case', dx, iv, meta };
     }
     if (parts.length === 1) {
       const c = PMG_SEARCH.code(parts[0]);
@@ -893,6 +905,41 @@
     return byTable + sec + note + more('grouper.html', 'точне групування — Групер ДСГ (потрібен вхід)');
   }
 
+  /* Застереження до випадку — спільний модуль case-notes.js (той самий, що в «Кодуванні випадку»):
+     код прояву за «хрестиком і зірочкою», правила перевибору основного стану MB1/MB3/MB4, наслідки поруч
+     із гострим станом, вік і стать. Вік і стать беруться із запиту («ж 30 р.»); без них — лише суперечності
+     між самими кодами. Стоїть одразу під діагнозом: це відповідь на «чи правильно закодовано», не довідка. */
+  let NOTES_E = null, NOTES_D = null;
+  function notesE() {
+    const dual = LAZY.dual.data || null;
+    if (!NOTES_E || NOTES_D !== dual) {
+      NOTES_E = PMG_CASE_NOTES.create({ dx: DX, val: VAL, dual, engine: GUESS });
+      NOTES_D = dual;
+    }
+    return NOTES_E;
+  }
+
+  function caseWarn(dx, addDx, ivs, meta) {
+    if (!window.PMG_CASE_NOTES || (!DX[dx] && !N25.has(dx))) return '';
+    need('dual');
+    const N = notesE();
+    const all = [dx].concat(addDx);
+    const st = Object.assign({ share: true, balance: true }, COND);
+    const has = meta.age != null || meta.days != null || !!meta.sex;
+    const notes = [].concat(N.dual(dx), N.mb(dx, addDx, ivs, st), N.sequelae(all),
+      has ? N.flags(all, ivs, meta.age != null ? meta.age : null, meta.days != null ? meta.days : null, meta.sex || null, { noUncond: true })
+        : N.inner(all, ivs));
+    const who = [meta.age != null ? meta.age + ' р.' : '', meta.days != null ? meta.days + ' дн.' : '',
+      meta.sex ? (meta.sex === 'F' ? 'жіноча стать' : 'чоловіча стать') : ''].filter(Boolean).join(', ');
+    if (!notes.length) {
+      return who ? `<p class="kr-fine kr-caseinfo">Вік і стать із запиту: ${esc(who)} — конфліктів з кодами випадку немає.</p>` : '';
+    }
+    return `<section class="kr-flags" aria-label="Застереження до випадку">
+      <p class="kr-flags-h">Застереження до випадку${who ? ` · ${esc(who)}` : ''}</p>
+      ${notes.map((n) => `<div class="kr-flag kr-flag-${n.tone}">${n.html}${n.src ? ` <span class="kr-src">${esc(n.src)}</span>` : ''}</div>`).join('')}
+    </section>`;
+  }
+
   // ── відповіді ────────────────────────────────────────────────────────
   function renderCase(p) {
     const dx = p.dx[0];
@@ -917,7 +964,7 @@
         `<div id="krNotes" class="kr-notes"></div>` +
         more('../classifiers/index.html?code=' + encodeURIComponent(dx), 'паспорт коду в НК 025'),
         { entry: true, src: 'НК 025:2021' });
-      const head = html;
+      const head = html + caseWarn(dx, addDx, ivs, p.meta || {});
       html = '';
       html += level('odk', odkBlock(dxOdk(dx)), { src: 'Таблиця співставлення, таблиця 2' });
       html += level('iv', ivs.length ? ivs.map(ivLine).join('') +
@@ -1756,7 +1803,7 @@
       }
       const dx = p.dx.filter((c) => !badDx.includes(c)), iv = p.iv.filter((c) => !badIv.includes(c));
       if (dx.length || iv.length) {
-        html = renderCase({ dx, iv });
+        html = renderCase({ dx, iv, meta: p.meta || {} });
         if (dx.length === 1 && !iv.length && GROUP.has(dx[0])) {
           status += ` ${esc(dx[0])} — це ще й код ДСГ «${esc(GROUP.get(dx[0]).t)}». ${chip('показати групу', 'ДСГ ' + dx[0])}`;
         }

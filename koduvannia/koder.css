@@ -195,3 +195,13 @@ body.pmg-focus .kr-ask { margin-top: 10px; }
 
 /* теми кодування: коди під рубрикою */
 .kr-sub { font-size: 13.5px; line-height: 1.45; padding: 2px 0; }
+
+/* ── застереження до випадку (case-notes.js) ── */
+.kr-flags { display: grid; gap: 6px; border: 1px solid var(--kr-warn-line); border-radius: 12px; background: var(--kr-surface); padding: 8px 12px 10px; }
+.kr-flags-h { margin: 0; font-size: 13px; font-weight: 700; color: var(--kr-warn-ink); }
+.kr-flag { font-size: 14px; line-height: 1.5; padding: 6px 10px; border-radius: 8px; border-left: 4px solid var(--kr-warn-line); background: var(--kr-warn-bg); color: var(--kr-ink); }
+.kr-flag-no { border-left-color: #c0392b; }
+:root.dark-theme .kr-flag-no { border-left-color: #ff8a7a; }
+.kr-flag-ok { border-left-color: var(--kr-accent); background: var(--kr-accent-soft); }
+.kr-flag .kr-src { display: inline-block; margin-left: 4px; font-size: 12px; color: var(--kr-muted); }
+.kr-caseinfo { margin: 2px 0; }

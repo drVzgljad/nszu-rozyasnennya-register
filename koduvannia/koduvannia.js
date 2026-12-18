@@ -454,95 +454,22 @@
   // ── ADRG, рівні, комбінації, черга — у case-guess.js ──────────────────────
   function buildCase(dxCode, ivCodes, state) { return eng().buildCase(dxCode, ivCodes, state); }
 
-  /* Правила перевибору основного стану — МКХ-10, том 2, розділ 4.5.3 (MB1–MB5).
-     Це нормативна підстава для того, що автомоніторинг НСЗУ називає
-     «примусовою заміною основного діагнозу», тож розділ має вміти сказати не
-     лише «замінили», а й за яким саме правилом.
-
-     Три з п'яти правил перевіряються нашими даними. MB2 (кілька станів
-     записано як основний) і MB5 (альтернативні діагнози) стосуються того, як
-     стани записані в документації, а не самих кодів, тож автоматично їх не
-     перевірити — про них сказано в настановах. */
-  const isSymptom = (c) => /^R/.test(c);            // розділ XVIII — симптоми і ознаки
-  const isFactor = (c) => /^Z/.test(c);             // розділ XXI — фактори звернення
-  const isVague = (c) => /\.(8|9)$/.test(c) || !c.includes('.');
-  const rubric = (c) => c.split('.')[0];
+  /* Застереження до випадку (MB1–MB5, наслідки, хрестик і зірочка, вік і стать) — спільний модуль
+     case-notes.js (PMG_CASE_NOTES), той самий, що в Кодері. Тут — лише обгортка розмітки. */
+  let NOTES_E = null, NOTES_K = [];
+  const notesE = () => {
+    if (!NOTES_E || NOTES_K[0] !== DX || NOTES_K[1] !== VAL || NOTES_K[2] !== DUAL) {
+      NOTES_E = window.PMG_CASE_NOTES.create({ dx: DX, val: VAL, dual: DUAL,
+        engine: { buildCase: (d, i, st) => buildCase(d, i, st) } });
+      NOTES_K = [DX, VAL, DUAL];
+    }
+    return NOTES_E;
+  };
+  const kdFlag = (n) => `<div class="kd-flag kd-flag-${n.tone}">${n.html}${
+    n.src ? ` <span class="kd-src">${esc(n.src)}</span>` : ''}</div>`;
 
   function mbNotes(dxCode, addDx, ivCodes, state, top) {
-    if (!addDx.length || !DX[dxCode]) return '';
-    const out = [];
-    const sum = (c) => {
-      const b = buildCase(c, ivCodes, state);
-      return b && b.top ? b : null;
-    };
-    /* Правило перевибору стосується правильності кодування, а не грошей, тож
-       воно варте показу й тоді, коли сума не змінюється. А ось фраза «на 0,00
-       грн менше» — просто сміття, і саме вона вилазила найчастіше: коди однієї
-       рубрики зазвичай ведуть в один клас. */
-    const diff = (b) => {
-      if (!b || !top) return '';
-      if (b.top.root === top.root) {
-        return ` Група від цього не зміниться — обидва коди ведуть в
-          <b>${esc(top.root)}</b>, тож ідеться про правильність запису, не про суму.`;
-      }
-      const d = b.top.t.total - top.t.total;
-      if (!d) {
-        return ` Випадок пішов би в <b>${esc(b.top.root)}</b> — сума та сама,
-          ${money(b.top.t.total)} грн.`;
-      }
-      return ` Випадок пішов би в <b>${esc(b.top.root)}</b> — ${money(b.top.t.total)} грн,
-        тобто на ${money(Math.abs(d))} грн ${d > 0 ? 'більше' : 'менше'}.`;
-    };
-
-    // MB1: основний стан не пов'язаний із лікуванням, а додатковий — пов'язаний
-    if (top && top.root === '801') {
-      const better = addDx.filter((c) => {
-        const b = sum(c);
-        return b && b.top.root !== '801';
-      });
-      if (better.length) {
-        const b = sum(better[0]);
-        out.push(`<div class="kd-flag kd-flag-warn">
-          <b>Правило MB1: основним записано стан, якого не лікували.</b>
-          Втручання не пов'язане з класом коду <b>${esc(dxCode)}</b>, тому випадок
-          падає в 801. А ${better.length > 1 ? 'коди' : 'код'}
-          <b>${better.map(esc).join(', ')}</b> із додаткових веде саме в той клас,
-          до якого належить виконане втручання. Якщо лікували саме цей стан,
-          основним має бути він.${diff(b)}
-          <span class="kd-src">МКХ-10, том 2, п. 4.5.3, правило MB1</span></div>`);
-      }
-    }
-
-    // MB3: основним записано симптом або фактор звернення
-    if (isSymptom(dxCode) || isFactor(dxCode)) {
-      const dxs = addDx.filter((c) => !isSymptom(c) && !isFactor(c));
-      if (dxs.length) {
-        const b = sum(dxs[0]);
-        out.push(`<div class="kd-flag kd-flag-warn">
-          <b>Правило MB3: основним записано ${isSymptom(dxCode) ? 'симптом' : 'фактор звернення'},
-          а не діагноз.</b> Код <b>${esc(dxCode)}</b> належить до
-          ${isSymptom(dxCode) ? 'розділу XVIII (симптоми, ознаки)' : 'розділу XXI (фактори звернення)'},
-          а серед додаткових є діагностований стан
-          <b>${dxs.map(esc).join(', ')}</b>. Якщо допомогу надавали з приводу
-          нього, основним має бути він.${diff(b)}
-          <span class="kd-src">МКХ-10, том 2, п. 4.5.3, правило MB3</span></div>`);
-      }
-    }
-
-    // MB4: основний записано загально, додатковий уточнює той самий стан
-    if (isVague(dxCode)) {
-      const finer = addDx.filter((c) => rubric(c) === rubric(dxCode) && !isVague(c));
-      if (finer.length) {
-        const b = sum(finer[0]);
-        out.push(`<div class="kd-flag kd-flag-warn">
-          <b>Правило MB4: основний діагноз записано загальніше, ніж додатковий.</b>
-          <b>${esc(dxCode)}</b> і <b>${finer.map(esc).join(', ')}</b> — одна рубрика
-          ${esc(rubric(dxCode))}, але додатковий код уточнює локалізацію або
-          природу стану. Уточнений код і має бути основним.${diff(b)}
-          <span class="kd-src">МКХ-10, том 2, п. 4.5.3, правило MB4</span></div>`);
-      }
-    }
-    return out.join('');
+    return notesE().mb(dxCode, addDx, ivCodes, state, top || null).map(kdFlag).join('');
   }
 
   async function renderCase(q) {
@@ -740,70 +667,12 @@
      або наслідки ІНШОГО, попереднього епізоду — і тоді це має бути видно з
      документації, а не вгадуватись. Різниця між цими двома випадками для нас
      видима: підкод I69 прямо вказує, наслідком чого він є. */
-  const SEQ_RULES = [
-    { seq: 'B90', acute: [['A15', 'A19']], what: 'туберкульозу' },
-    { seq: 'B91', acute: [['A80', 'A80']], what: 'поліомієліту' },
-    { seq: 'B92', acute: [['A30', 'A30']], what: 'лепри' },
-    { seq: 'B94', acute: [['A71', 'A71'], ['A83', 'A86'], ['B15', 'B19']],
-      what: 'інфекційних і паразитарних хвороб' },
-    { seq: 'E64', acute: [['E40', 'E46'], ['E50', 'E63']], what: 'недостатності харчування' },
-    { seq: 'E68', acute: [['E65', 'E67']], what: 'надлишковості харчування' },
-    { seq: 'G09', acute: [['G00', 'G08']], what: 'запальних хвороб центральної нервової системи' },
-    { seq: 'I69', acute: [['I60', 'I67']], what: 'цереброваскулярних хвороб',
-      exact: { 0: 'I60', 1: 'I61', 2: 'I62', 3: 'I63', 4: 'I64' } },
-    { seq: 'O97', acute: [['O00', 'O95']], what: 'акушерських причин' },
-    { seq: 'T90', acute: [['S00', 'S09']], what: 'травми голови' },
-    { seq: 'T91', acute: [['S10', 'S39']], what: 'травми шиї та тулуба' },
-    { seq: 'T92', acute: [['S40', 'S69']], what: 'травми верхньої кінцівки' },
-    { seq: 'T93', acute: [['S70', 'S99']], what: 'травми нижньої кінцівки' },
-    { seq: 'T94', acute: [['S00', 'T14']], what: 'множинних травм' },
-    { seq: 'T95', acute: [['T20', 'T32']], what: 'опіків' },
-    { seq: 'T96', acute: [['T36', 'T50']], what: 'отруєння лікарськими засобами' },
-    { seq: 'T97', acute: [['T51', 'T65']], what: 'токсичної дії речовин' },
-    { seq: 'Y85', acute: [['V01', 'Y84']], what: 'зовнішніх причин' },
-  ];
-
-  /* Перевірка наслідків не має залежати від того, чи бере код участь у
-     групуванні: струс мозку S06.0 у Таблиці співставлення відсутній, але
-     поруч із T90.5 «наслідки внутрішньочерепної травми» це та сама помилка,
-     що й I63 з I69. Тому беремо все, що має форму коду МКХ-10, разом із
-     нерозпізнаним. */
+  /* Перевірка наслідків не має залежати від того, чи бере код участь у групуванні: S06.0 у Таблиці
+     співставлення відсутній, але поруч із T90.5 це та сама помилка, що й I63 з I69. Тому беремо все,
+     що має форму коду МКХ-10, разом із нерозпізнаним. */
   const ICD_RE = /^[A-Z]\d{2}(\.\d+)?$/;
   const dxLike = (q) => [...q.dx, ...q.unknown.filter((c) => ICD_RE.test(c))];
-
-  function sequelaeNote(all) {
-    const rub = (c) => c.slice(0, 3);
-    const sub = (c) => (c.includes('.') ? c.split('.')[1][0] : '');
-    const out = [];
-    for (const rule of SEQ_RULES) {
-      const seqCodes = all.filter((c) => rub(c) === rule.seq);
-      if (!seqCodes.length) continue;
-      const acute = all.filter((c) => rule.acute.some(([a, b]) => rub(c) >= a && rub(c) <= b));
-      if (!acute.length) continue;
-      for (const s of seqCodes) {
-        const want = rule.exact && rule.exact[sub(s)];
-        const same = want ? acute.filter((c) => rub(c) === want) : [];
-        const other = acute.filter((c) => !same.includes(c));
-        if (same.length) {
-          out.push(`<div class="kd-flag kd-flag-no">
-            <b>${esc(s)} і ${same.map(esc).join(', ')} — той самий стан двічі.</b>
-            ${esc(s)} за МКХ-10 позначає <b>наслідки</b> ${esc(rule.what)}, тобто
-            епізоду, якого вже немає, а ${same.map(esc).join(', ')} — сам цей
-            стан у гострому періоді. В одному випадку вони не поєднуються:
-            або лікували гострий стан, або його наслідки.
-            <span class="kd-src">МКХ-10, том 2, п. 4.5.2, кодування наслідків</span></div>`);
-        } else if (other.length) {
-          out.push(`<div class="kd-flag kd-flag-warn">
-            <b>${esc(s)} — наслідки ${esc(rule.what)} — поруч із гострим
-            ${other.map(esc).join(', ')}.</b> Це можливо, якщо йдеться про
-            наслідки <i>попереднього</i> епізоду, а не поточного. Тоді так і має
-            бути записано в документації: інакше перевірка прочитає це як
-            подвійне кодування того самого стану.</div>`);
-        }
-      }
-    }
-    return out.join('');
-  }
+  const sequelaeNote = (all) => notesE().sequelae(all).map(kdFlag).join('');
 
   function addDxNote(dxCode, addDx) {
     if (!addDx.length) return '';
@@ -1230,110 +1099,12 @@
     return `<span class="kd-chip ${cls}" title="${esc(g.t || '')}">${esc(g.c)}</span>`;
   }
 
-  function dualFlag(code) {
-    const d = dualOf(code);
-    if (!d) return '';
-    if (d.manif && d.manif.length) {
-      const codes = d.manif.flatMap((m) => m.codes || []).join(', ');
-      return `<div class="kd-flag kd-flag-warn">Це <b>код прояву</b>: у назві стоїть
-        хрестик при ${esc(codes)}${d.at !== code ? ` (позначку успадковано від ${esc(d.at)})` : ''}.
-        За МКХ-10 первинним є код основного захворювання. Водночас пункт 3.1.3 тому 2
-        допускає зворотний порядок для кодування захворюваності, коли лікували саме
-        прояв, — тож сам по собі цей факт ще не робить кодування помилковим.</div>`;
-    }
-    return '';
-  }
+  const dualFlag = (code) => notesE().dual(code).map(kdFlag).join('');
 
   // ═══════════════════ 2. Перевірка коректності ════════════════════════════
-  /* У додатку D стать позначено як FEML / MALE, а не F / M. */
-  const SEX = { F: 'FEML', M: 'MALE' };
-  const sexUa = (s) => (s === 'MALE' ? 'чоловічої' : 'жіночої');
-
-  /* Правила ключовані на кодах МКХ-10-АМ, а вони подекуди на знак довші за
-     НК 025: у таблиці стоять P07.30, P07.31, P07.32, а користувач уводить
-     P07.3. Тому спершу шукаємо точний код, а якщо його немає — дивимось
-     підкоди: правило застосовуємо лише тоді, коли ВСІ підкоди кажуть одне й
-     те саме. Розбіжність між підкодами — привід промовчати, а не вгадувати. */
-  function lookupRule(map, code) {
-    if (map.has(code)) return { v: map.get(code), via: 'exact' };
-    const vals = new Set();
-    const pref = code + '.';
-    for (const [k, v] of map) {
-      if (k.startsWith(code) && (k.length > code.length) &&
-          (k.startsWith(pref) || /^\d$/.test(k[code.length]))) vals.add(v);
-    }
-    return vals.size === 1 ? { v: [...vals][0], via: 'subcodes' } : null;
-  }
-  const viaNote = (r) => r.via === 'subcodes'
-    ? ' <span class="kd-src">(правило стоїть на підкодах цього коду)</span>' : '';
-
   async function caseFlags(dxCodes, ivCodes, age, days, sex) {
     await needVal();
-    const out = [];
-    const want = sex ? SEX[sex] : null;
-    const ageMap = new Map(VAL.ageDx);
-    const sexDx = new Map(VAL.sexDx);
-    const sexIv = new Map(VAL.sexIv);
-    const obst = new Set(VAL.obstIv);
-    const uncond = new Set(VAL.exclUncond);
-    const catUa = (lb) => (VAL.ageUa && VAL.ageUa[lb]) || [lb, ''];
-
-    dxCodes.forEach((c, ci) => {
-      const ar = lookupRule(ageMap, c);
-      if (ar && (age != null || days != null)) {
-        const [ua, range] = catUa(ar.v);
-        if (!ageFits(ar.v, age, days)) {
-          out.push(`<div class="kd-flag kd-flag-no"><b>${esc(c)}</b> — конфлікт віку:
-            код призначений для категорії <b>${esc(ua)}</b>${range ? ` (${esc(range)})` : ''},
-            а вказано ${age != null ? esc(String(age)) + ' р.' : esc(String(days)) + ' дн.'}
-            ${viaNote(ar)}</div>`);
-        }
-      }
-      const sr = lookupRule(sexDx, c);
-      if (sr && want && sr.v !== want) {
-        out.push(`<div class="kd-flag kd-flag-no"><b>${esc(c)}</b> — конфлікт статі:
-          код застосовний лише для статі ${sexUa(sr.v)}.${viaNote(sr)}</div>`);
-      }
-      /* Виключення з моделі складності — це про роль коду як СУПУТНЬОГО стану,
-         тож на основному діагнозі цей прапорець лише збиває: там код і не мав
-         би підвищувати тяжкість власного ж випадку. Показуємо його додатковим
-         діагнозам, а для одинокого коду лишаємо як довідку про сам код. */
-      if (uncond.has(c) && dxCodes.length === 1) {
-        out.push(`<div class="kd-flag kd-flag-warn"><b>${esc(c)}</b> — код беззастережно
-          виключений з моделі клінічної складності: супутнім станом він тяжкість
-          випадку не підвищує.</div>`);
-      }
-    });
-    for (const c of ivCodes) {
-      const s = sexIv.get(c);
-      if (s && want && s !== want) {
-        out.push(`<div class="kd-flag kd-flag-no"><b>${esc(c)}</b> — втручання
-          застосовне лише для статі ${sexUa(s)}.</div>`);
-      }
-      if (obst.has(c) && sex === 'M') {
-        out.push(`<div class="kd-flag kd-flag-no"><b>${esc(c)}</b> — акушерське
-          втручання при чоловічій статі пацієнта.</div>`);
-      }
-    }
-    /* Умовні виключення (етіологія не рахується за наявності її прояву) і
-       беззастережні при кількох діагнозах не дублюємо прапорцями: вони вже
-       розписані по кодах у таблиці «додаткові діагнози». */
-    return out;
-  }
-
-  /* Межі категорій віку рахує білдер із тексту додатка D і кладе у ageBounds:
-     мітка → [min років, max років або null, чи max виключний]. Невідома мітка —
-     не привід кричати, тому мовчазне «підходить». */
-  function ageFits(cat, years, days) {
-    const b = VAL.ageBounds && VAL.ageBounds[cat];
-    if (!b) return true;
-    const y = years != null ? Number(years)
-            : days != null ? Number(days) / 365 : null;
-    if (y == null) return true;
-    const [lo, hi, excl] = b;
-    if (y < lo) return false;
-    if (hi != null && (excl ? y >= hi : y > hi)) return false;
-    return true;
+    return notesE().flags(dxCodes, ivCodes, age, days, sex).map(kdFlag);
   }
 
 
