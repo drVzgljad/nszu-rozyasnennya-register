@@ -2,121 +2,16 @@
 <html lang="uk">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#2f6b9e">
-  <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <title>НавігаторПМГ26 | Групер ДСГ</title>
-  <link rel="stylesheet" href="../styles.css?v=20260808b">
-  <link rel="stylesheet" href="../classifiers/classifiers.css?v=20261112a">
-  <link rel="stylesheet" href="koduvannia.css?v=20260819e">
-  <link rel="stylesheet" href="grouper.css?v=20261110c">
-  <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
-  <script type="module" src="../auth-v2.js?v=20261216a"></script>
+  <title>Групер ДСГ — переїхав у Кодер</title>
+  <!-- 18.12.2026, етап 7 злиття кодерів: окремої сторінки групера немає. Кодер імпортує той самий
+       grouper.js і тим, хто ввійшов, показує точну групу з поясненням, усіх кандидатів і опис моделі
+       («Як працює групер»). Адресу лишаємо переадресацією: на неї ведуть закладки. Мітку модуля
+       тримає константа GROUPER у koder.js. -->
+  <link rel="canonical" href="koder.html">
+  <meta http-equiv="refresh" content="0; url=koder.html">
+  <script>location.replace('koder.html');</script>
 </head>
-<body id="top" data-required-role="expert">
-  <header class="hero classifiers-hero pmg-focus-compact">
-    <div class="hero-copy">
-      <div class="overline pmg-focus-hide">Кодування · випадок → група ·
-        <a class="xnav" href="koder.html">← Кодер</a>
-        <a class="xnav" href="index.html">↔ Кодування випадку</a>
-        <a class="xnav" href="../drg/index.html">↔ Інструменти ДСГ</a>
-        <a class="xnav" href="../mapping/index.html">↔ Таблиця співставлення</a>
-        <a class="xnav" href="dzherela.html">↔ Джерела</a></div>
-      <div class="header-nav-row">
-        <div class="nav-row-1">
-          <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
-            <img class="brand-shield" src="../assets/nszu-shield.svg" alt="" aria-hidden="true">
-            <div class="brand-text">
-              <div class="brand-name">НавігаторПМГ26</div>
-              <div class="brand-subtitle">швидкий помічник з роз'яснень, пакетів, постанови та правил</div>
-            </div>
-          </a>
-          <div class="auth-container"></div>
-        </div>
-        <div class="nav-row-2">
-          <nav class="section-switch" aria-label="Розділи сайту"></nav>
-        </div>
-      </div>
-      <div class="pmg-focus-row">
-        <h1>Групер ДСГ <span class="gr-pill">реконструкція</span></h1>
-        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:koduvannia/grouper" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
-      </div>
-    </div>
-    <div class="stats pmg-focus-hide" id="grStats" aria-label="Показники групера"></div>
-  </header>
-
-  <main class="kd-main gr-main">
-
-    <div class="gr-ver" id="grVer" aria-label="Версія правил і сторінки"></div>
-
-    <div class="gr-warn" role="note">
-      <b>Для службового користування.</b> Це наша реконструкція логіки групування,
-      зібрана з відкритих додатків AR-DRG і Таблиці співставлення та перевірена
-      на фактично згрупованих випадках. <b>Це не офіційний групер НСЗУ</b> і не підстава для рішень щодо
-      оплати. Результат показує, як логіка <i>мала б</i> спрацювати, і слугує
-      для перевірки кодування та розбору спірних випадків.
-    </div>
-
-    <section class="gr-form" aria-label="Дані випадку">
-      <div class="gr-field">
-        <label for="grMain">Основний діагноз <span class="gr-req">обов'язково</span></label>
-        <input id="grMain" type="text" autocomplete="off" spellcheck="false"
-               placeholder="I63.3">
-        <div class="gr-hint">Код МКХ-10. Саме він задає ОДК.</div>
-      </div>
-      <div class="gr-field">
-        <label for="grAdd">Супутні діагнози</label>
-        <input id="grAdd" type="text" autocomplete="off" spellcheck="false"
-               placeholder="G81.1, R47.1, Z50.9">
-        <div class="gr-hint">Через кому. Іноді саме вони вирішують групу.</div>
-      </div>
-      <div class="gr-field">
-        <label for="grIv">Інтервенції</label>
-        <input id="grIv" type="text" autocomplete="off" spellcheck="false"
-               placeholder="96162-00, 96021-00">
-        <div class="gr-hint">Коди НК 026 (ACHI) через кому.</div>
-      </div>
-      <div class="gr-actions">
-        <button id="grGo" class="kd-btn kd-btn-main" type="button">Згрупувати</button>
-      </div>
-      <div class="gr-examples">
-        <span class="gr-exlabel">Або натисніть готовий приклад — коди підставляться самі:</span>
-        <button type="button" class="gr-ex" data-main="I63.3" data-add="G81.1, R47.1, Z50.9"
-                data-iv="96162-00, 96021-00">інсульт</button>
-        <button type="button" class="gr-ex" data-main="G80.00" data-add="G82.46"
-                data-iv="">ДЦП + тетраплегія</button>
-        <button type="button" class="gr-ex" data-main="G55.1" data-add="M51.1"
-                data-iv="40303-00">дискектомія</button>
-        <button type="button" class="gr-ex" data-main="T06.8" data-add="S06.20, S72.11, S27.0"
-                data-iv="">множинна травма</button>
-        <button type="button" class="gr-ex" data-main="K80.00" data-add=""
-                data-iv="30445-00">холецистектомія</button>
-        <button type="button" class="gr-ex" data-main="F10.4" data-add="G40.90, I67.8"
-                data-iv="">делірій</button>
-        <button type="button" class="gr-ex" data-main="O80" data-add="Z37.0"
-                data-iv="90467-00">пологи</button>
-      </div>
-    </section>
-
-    <section id="grResult" class="gr-result" hidden aria-live="polite"></section>
-
-    <section class="gr-about">
-      <h2>Звідки це взялось</h2>
-      <div id="grMeta" class="gr-meta"></div>
-      <details class="gr-details">
-        <summary>Як приймається рішення</summary>
-        <ol id="grHow"></ol>
-      </details>
-      <details class="gr-details">
-        <summary>Чого цей групер не вміє</summary>
-        <ul id="grLimits"></ul>
-      </details>
-    </section>
-  </main>
-
-  <script type="module" src="grouper.js?v=20261218a"></script>
-  <script src="../pmg-focus.js?v=20261216d" defer></script>
+<body>
+  <p>Сторінка переїхала: <a href="koder.html">Кодер · від коду до суми</a> — точна група для тих, хто ввійшов у портал.</p>
 </body>
 </html>

@@ -564,9 +564,9 @@
     return `<div class="reader-block coding-bridge">
       <h3>Група і тариф</h3>
       <div class="chip-list">
-        <a class="subchip" href="../koduvannia/index.html?dx=${encodeURIComponent(e.c)}#grouper"
+        <a class="subchip" href="../koduvannia/koder.html?q=${encodeURIComponent(e.c)}"
            title="Основний діагностичний клас, досяжні групи, тариф і перевірка коректності"
-           ><b>🧭 Кодування випадку</b> клас, групи, тариф</a>
+           ><b>🧭 Кодер</b> клас, групи, тариф</a>
         <a class="subchip" href="../drg/index.html?code=${encodeURIComponent(e.c)}&amp;mod=passport"
            title="Паспорт коду в тарифній моделі: перелік груп із вагами й сумами"
            ><b>🧮 Тарифікація ДСГ</b> ваги й суми</a>

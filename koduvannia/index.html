@@ -2,190 +2,27 @@
 <html lang="uk">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#2f6b9e">
-  <link rel="apple-touch-icon" href="/assets/icon-180.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>НавігаторПМГ26 | Кодування</title>
-  <link rel="stylesheet" href="../styles.css?v=20260808b">
-  <link rel="stylesheet" href="../classifiers/classifiers.css?v=20261112a">
-  <link rel="stylesheet" href="koduvannia.css?v=20260819e">
-  <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
-  <script type="module" src="../auth-v2.js?v=20261216a"></script>
+  <title>Кодування випадку — переїхало в Кодер</title>
+  <!-- 18.12.2026, етап 7 злиття кодерів: «Кодування випадку» — переадресація.
+       Ймовірна група (case-guess.js), застереження до випадку (case-notes.js), належність до пакета
+       (pkg-rules.js) і коефіцієнти пункту 38 — у Кодері; довідка МКХ-10 — «Правила кодування»,
+       зрізи AR-DRG — «Джерела». Стара адреса лишається робочою для закладок і посилань:
+       ?q= (цілий випадок), ?dx= / ?code= і ?iv= переносяться в Кодер одним рядком,
+       #rules і #audit ведуть на нові місця довідки й аудиту. -->
+  <link rel="canonical" href="koder.html">
+  <script>
+    (function () {
+      var h = (location.hash || '').replace('#', '');
+      if (h === 'rules') { location.replace('../algorithms/mkh10.html'); return; }
+      if (h === 'audit') { location.replace('dzherela.html#dzAudit'); return; }
+      var p = new URLSearchParams(location.search);
+      var q = p.get('q') || [p.get('dx') || p.get('code'), p.get('iv')].filter(Boolean).join(' ');
+      location.replace('koder.html' + (q ? '?q=' + encodeURIComponent(q.trim()) : ''));
+    })();
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=koder.html"></noscript>
 </head>
-<body id="top">
-  <header class="hero classifiers-hero pmg-focus-compact">
-    <div class="hero-copy">
-      <div class="overline pmg-focus-hide">Кодування · випадок → група → сума ·
-        <a class="xnav" href="koder.html">← Кодер</a>
-        <a class="xnav" href="../classifiers/index.html">↔ Хвороби НК 025</a>
-        <a class="xnav" href="../classifiers/nk026.html">↔ Інтервенції НК 026</a>
-        <a class="xnav" href="../mapping/index.html">↔ Таблиця співставлення</a>
-        <a class="xnav" href="../drg/index.html">↔ Інструменти ДСГ</a>
-        <a class="xnav" href="dzherela.html">↔ Джерела</a></div>
-      <div class="header-nav-row">
-        <div class="nav-row-1">
-          <a class="brand-lockup" href="../index.html" aria-label="На головну — Портал">
-            <img class="brand-shield" src="../assets/nszu-shield.svg" alt="" aria-hidden="true">
-            <div class="brand-text">
-              <div class="brand-name">НавігаторПМГ26</div>
-              <div class="brand-subtitle">швидкий помічник з роз'яснень, пакетів, постанови та правил</div>
-            </div>
-          </a>
-          <div class="auth-container"></div>
-        </div>
-        <div class="nav-row-2">
-          <nav class="section-switch" aria-label="Розділи сайту"></nav>
-        </div>
-      </div>
-      <div class="pmg-focus-row">
-        <h1>Кодування випадку</h1>
-        <button class="pmg-focus-btn" type="button" aria-pressed="false" data-focus="focus:koduvannia" data-on="⤡ Показати шапку" data-off="⤢ На весь екран">⤢ На весь екран</button>
-      </div>
-    </div>
-    <div class="stats pmg-focus-hide" id="kdStats" aria-label="Статистика розділу"></div>
-  </header>
-
-  <main class="kd-main">
-  <div class="kd-bar-wrap">
-    <div class="kd-bar">
-      <span class="kd-bar-ico" aria-hidden="true">🔍</span>
-      <input id="kdQ" type="search" autocomplete="off" spellcheck="false"
-             aria-label="Код або випадок"
-             placeholder="Код або назва: M51.1, дискектомія, катаракта…">
-      <button id="kdGo" class="kd-btn kd-btn-main" type="button">Показати</button>
-    </div>
-    <div id="kdSug" class="kd-sug" role="listbox" hidden></div>
-    <div class="kd-bar-hint">
-      Тип коду визначається сам: <b>M51.1</b> — діагноз, <b>40303-00</b> — втручання,
-      <b>I10</b> — група. Два коди разом — це вже випадок.
-      Коду не знаєте — пишіть назву: «катаракта», «дискектомія» — підкаже з НК 025 і НК 026.
-      <span class="kd-ex" data-q="M51.1 40303-00">спробувати випадок</span>
-      <span class="kd-ex" data-q="G55.1 40303-00">кейс із листа</span>
-      <span class="kd-ex" data-q="I10">збіг кодів</span>
-    </div>
-
-    <div class="kd-params">
-      <label class="kd-param"><span>Вік, років</span>
-        <input id="kdAge" type="number" min="0" max="120" step="1" placeholder="—"></label>
-      <label class="kd-param"><span>Стать</span>
-        <select id="kdSex">
-          <option value="">не вказано</option>
-          <option value="F">жіноча</option>
-          <option value="M">чоловіча</option>
-        </select></label>
-      <label class="kd-param"><span>Готовність, пп. 4</span>
-        <select id="kdReady">
-          <option value="1">не застосовувати</option>
-          <option value="1.2" selected>1,2 — дорослим</option>
-          <option value="1.3">1,3 — дітям</option>
-        </select></label>
-      <details class="kd-more">
-        <summary>ще коефіцієнти</summary>
-        <div class="kd-more-body">
-          <label class="kd-check"><input type="checkbox" id="kdChild">
-            додатковий за допомогу дітям <span class="kd-src">пп. 6</span></label>
-          <label class="kd-check"><input type="checkbox" id="kdTrauma">
-            додатковий за лікування травм <span class="kd-src">пп. 7</span></label>
-          <label class="kd-check"><input type="checkbox" id="kdMountain">
-            гірський коефіцієнт <span class="kd-src">пп. 5</span></label>
-        </div>
-      </details>
-    </div>
-  </div>
-
-  <div id="kdAnswer" class="kd-answer"></div>
-
-  <div class="kd-drawer">
-    <div class="kd-drawer-t">Довідка та звіти</div>
-
-    <details class="kd-dr" id="dr-rules">
-      <summary><b>📖 Настанови з кодування</b>
-        <span>правила ВООЗ: основний стан, MB1–MB5, хрестик і зірочка</span></summary>
-      <div class="kd-dr-body"><p>Переїхало у «Правила кодування», вкладка «МКХ-10»:
-        <a href="../algorithms/mkh10.html">Основний стан і МКХ-10 →</a></p></div>
-    </details>
-
-    <details class="kd-dr" id="dr-audit">
-      <summary><b>🔍 Аудит Таблиці співставлення</b>
-        <span>де ми розійшлися з першоджерелом AR-DRG</span></summary>
-      <div class="kd-dr-body"><p>Переїхало на сторінку «Джерела довідників»:
-        <a href="dzherela.html#dzAudit">Таблиця співставлення ↔ AR-DRG →</a></p></div>
-    </details>
-
-    <details class="kd-dr" id="dr-pkg">
-      <summary><b>🔒 Належність до пакета</b>
-        <span>внутрішня матриця умов ЕСОЗ — за логіном</span></summary>
-      <div class="kd-dr-body"><div class="kd-lock" id="pkgLock">
-        <div class="kd-lock-ico" aria-hidden="true">🔒</div>
-        <h2>Алгоритм належності — за логіном</h2>
-        <p>Матриця умов, за якими послуга визнається такою, що належить пакету:
-          тип випадку й звернення, основний діагноз, втручання, ДСГ, джерело
-          госпіталізації, посада, вік і стать. Це внутрішній робочий документ,
-          тому дані живуть у Supabase під політиками доступу, а не у файлах
-          сайту, і видаються лише авторизованим користувачам порталу.</p>
-        <p class="muted">Увійдіть через кнопку в шапці сторінки.</p>
-      </div>
-      <div id="pkgBody" hidden>
-        <div class="kd-note" role="note">
-          <b>Джерело — «Алгоритм дій щодо визначення належності медичних послуг
-          до пакетів», Додаток 2 зі змінами.</b> Рядок таблиці — одна допустима
-          комбінація умов. Порожня умова означає, що поле не перевіряється;
-          число в умові — це посилання на перелік значень, який розкривається
-          за кліком.
-        </div>
-        <nav class="kd-subtabs" role="tablist" aria-label="Режими">
-          <button class="kd-subtab active" type="button" data-pkgmode="byPkg">За пакетом</button>
-          <button class="kd-subtab" type="button" data-pkgmode="byCode">За кодом</button>
-        </nav>
-
-        <div class="search-panel kd-panel" id="pkgByPkgPanel">
-          <div class="kd-actions">
-            <label class="kd-param"><span>Пакет</span>
-              <select id="pkgSel"><option value="">—</option></select></label>
-            <span class="kd-count" id="pkgCount"></span>
-          </div>
-        </div>
-        <div class="search-panel nk-search kd-panel" id="pkgByCodePanel" hidden>
-          <label class="search">
-            <span>Код діагнозу, інтервенції або ДСГ — у які пакети він заходить</span>
-            <input id="pkgQ" type="search" autocomplete="off" spellcheck="false"
-                   placeholder="M51.1 · 40303-00 · I10">
-          </label>
-          <div class="kd-actions">
-            <button id="pkgFind" class="kd-btn kd-btn-main" type="button">Знайти</button>
-          </div>
-        </div>
-        <div id="pkgOut" class="kd-results"></div>
-      </div></div>
-    </details>
-
-    <a class="kd-dr kd-dr-link" href="../drg/index.html">
-      <b>🧮 Тарифи й аномалії</b>
-      <span>розрахунок з усіма коефіцієнтами і пошук аномалій — сусідня сторінка</span>
-    </a>
-  </div>
-
-</main>
-
-  <footer class="kd-footer">
-    <p>Розділ не замінює групер ЕСОЗ і не є підставою для оплати. Підстава —
-      Таблиця співставлення, постанова № 1808 і договір із НСЗУ. Австралійські
-      додатки використано як пояснювальне джерело механізму, з якого ця Таблиця
-      зроблена.</p>
-  </footer>
-
-  <!-- версію бампити при КОЖНІЙ правці js: інакше HTTP-кеш браузера і
-       сервіс-воркер віддають стару копію, а сторінка мовчки не працює -->
-  <!-- спільна формула пункту 38 — одна на портал, підключати ДО koduvannia.js -->
-<script src="../pmg-tariff.js?v=20261201a"></script>
-<script src="../pmg-search-norm.js?v=20261127a"></script>
-<script src="case-guess.js?v=20261218a"></script>
-<script src="case-notes.js?v=20261218a"></script>
-<script src="pkg-rules.js?v=20261218a"></script>
-<script src="koduvannia.js?v=49"></script>
-  <script src="../pmg-focus.js?v=20261216d" defer></script>
+<body>
+  <p>Сторінка переїхала: <a href="koder.html">Кодер · від коду до суми</a></p>
 </body>
 </html>

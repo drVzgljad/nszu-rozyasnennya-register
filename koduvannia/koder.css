@@ -212,3 +212,13 @@ body.pmg-focus .kr-ask { margin-top: 10px; }
 .kr-cond { font-size: .92em; margin: 2px 0 0 12px; }
 .kr-dictbtn { font: inherit; font-size: .9em; padding: 0 8px; border: 1px solid var(--line, #ccc); border-radius: 6px; background: transparent; color: var(--accent, #1a5fb4); cursor: pointer; }
 .kr-dictbox { max-height: 260px; overflow: auto; margin: 4px 0 6px 12px; padding: 6px 8px; border-left: 2px solid var(--line, #ddd); font-size: .9em; }
+
+/* Опис моделі групера під точною групою (колишня сторінка «Групер ДСГ», з 18.12.2026) */
+.kr-about { font-size: 14px; }
+.kr-about ol, .kr-about ul { margin: 4px 0 10px 20px; padding: 0; }
+.kr-about li { margin: 3px 0; }
+.kr-about .gr-tablewrap { overflow-x: auto; margin: 6px 0 10px; }
+.kr-about .gr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-about .gr-table th, .kr-about .gr-table td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+.kr-about .gr-num { text-align: right; white-space: nowrap; }
+.kr-about .gr-mut { color: var(--muted); }

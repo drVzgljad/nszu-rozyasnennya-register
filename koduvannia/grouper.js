@@ -795,7 +795,9 @@ function render(r) {
 
 const pct = x => x.toLocaleString('uk', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
-function renderMeta() {
+/* Опис моделі: звідки правила, як перевірено, межі. Один текст для сторінки групера (поки вона жила) і для
+   Кодера, який з 18.12.2026 показує його згорнутим під точною групою (about()). */
+function metaParts() {
   const m = META;
   const head = `
     <div class="stat"><b>${cnt(m.counts.dx_codes)}</b><span>діагнозів у правилах</span></div>
@@ -804,28 +806,29 @@ function renderMeta() {
        послуг. Класифікації: ${esc(m.classifications)}.
        ${cnt(m.counts.dx_codes)} діагнозів і ${cnt(m.counts.iv_codes)} інтервенцій,
        ${m.counts.adrg} груп.</p>`;
+  const limits = (m.limits || []).map(x => `<li>${esc(x)}</li>`).join('');
   if ((m.version || 1) < 2) {
     const t = m.tested_on, tr = m.trained_on;
-    document.getElementById('grStats').innerHTML = head +
-      `<div class="stat"><b>${t.accuracy_full}%</b><span>точність на перевірці</span></div>`;
-    document.getElementById('grMeta').innerHTML = src + `
+    return { limits,
+      stats: head + `<div class="stat"><b>${t.accuracy_full}%</b><span>точність на перевірці</span></div>`,
+      meta: src + `
       <p><b>Ієрархія вибору</b> здобута зі статистики: ${cnt(tr.cases)} фактично
          згрупованих випадків, плюс ${m.combo_trees} комбінаційних дерев.</p>
       <p><b>Перевірка</b> — ${cnt(t.cases)} випадків за ${t.years.join(', ')} рік,
          якого навчання не бачило: базова стратегія ${t.accuracy_base}%,
-         з комбінаційними правилами <b>${t.accuracy_full}%</b>.</p>`;
-  } else {
-    // головне число — найгірша точність серед пакетів, де перевірка чогось варта
-    const big = m.packages.filter(p => p.hold_n >= 1000);
-    const worst = Math.min(...big.map(p => p.hold_acc));
-    document.getElementById('grStats').innerHTML = head +
-      `<div class="stat"><b>від ${pct(worst)}%</b><span>точність на перевірці, за пакетами</span></div>`;
-    const rows = m.packages.map(p => `
+         з комбінаційними правилами <b>${t.accuracy_full}%</b>.</p>` };
+  }
+  // головне число — найгірша точність серед пакетів, де перевірка чогось варта
+  const big = m.packages.filter(p => p.hold_n >= 1000);
+  const worst = Math.min(...big.map(p => p.hold_acc));
+  const rows = m.packages.map(p => `
       <tr><td>${esc(p.pkg)} — ${esc(p.name)}</td>
           <td class="gr-num">${cnt(p.hold_n)}</td>
           <td class="gr-num">${p.hold_acc === null ? '—' : pct(p.hold_acc) + '%'}</td>
           <td class="gr-mut">${esc(p.split)}</td></tr>`).join('');
-    document.getElementById('grMeta').innerHTML = src + `
+  return { limits, worst,
+    stats: head + `<div class="stat"><b>від ${pct(worst)}%</b><span>точність на перевірці, за пакетами</span></div>`,
+    meta: src + `
       <p><b>Порядок вибору</b> (хірургічна група → 801 → інша → медична) — з першоджерела.
          <b>Вибір серед кількох кандидатів</b> здобуто зі статистики: ${cnt(m.trained_cases)}
          фактично згрупованих випадків, ${cnt(m.rules.dx_set + m.rules.set)} записів таблиць
@@ -837,10 +840,14 @@ function renderMeta() {
       <div class="gr-tablewrap"><table class="gr-table">
         <thead><tr><th>Пакет</th><th class="gr-num">Випадків у перевірці</th>
           <th class="gr-num">Збіг групи</th><th>Як відкладено перевірку</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>`;
-  }
-  document.getElementById('grLimits').innerHTML =
-    m.limits.map(x => `<li>${esc(x)}</li>`).join('');
+        <tbody>${rows}</tbody></table></div>` };
+}
+
+function renderMeta() {
+  const p = metaParts();
+  document.getElementById('grStats').innerHTML = p.stats;
+  document.getElementById('grMeta').innerHTML = p.meta;
+  document.getElementById('grLimits').innerHTML = p.limits;
 }
 
 // ── версія в кутку сторінки ────────────────────────────────────────────────
@@ -859,22 +866,26 @@ const local = iso => {              // час із бази приходить �
            t: `${p(d.getHours())}:${p(d.getMinutes())}` };
 };
 
-function renderVersion() {
-  const el = document.getElementById('grVer');
-  if (!el) return;
+function versionText() {
   const m = META || {};
   const built = dmy(m.built), up = local(UPLOADED);
   const page = new URL(import.meta.url).searchParams.get('v') || 'без мітки';
   const short = [`правила v${m.version || VERSION}`];
   if (built) short.push(built.d);     // правила, залиті до 10.11.2026, дати не мають
   short.push(`сторінка ${page}`);
-  el.textContent = short.join(' · ');
-
   const full = [`Правила: версія логіки ${m.version || VERSION}`];
   if (built) full.push(`зібрано ${built.d}${built.t ? ' о ' + built.t : ''}`);
   if (m.rev) full.push(`відбиток ${m.rev}`);
   if (up && built) full.push(`залито в базу ${up.d} о ${up.t}`);
-  const text = `${full.join(', ')}. Сторінка: версія логіки ${LOGIC_VERSION}, збірка ${page}.`;
+  return { short: short.join(' · '),
+           full: `${full.join(', ')}. Сторінка: версія логіки ${LOGIC_VERSION}, збірка ${page}.` };
+}
+
+function renderVersion() {
+  const el = document.getElementById('grVer');
+  if (!el) return;
+  const { short, full: text } = versionText();
+  el.textContent = short;
   el.title = text;
   const box = document.getElementById('grMeta');
   if (box) box.insertAdjacentHTML('beforeend', `<p class="gr-mut gr-verfull">${esc(text)}</p>`);
@@ -901,11 +912,20 @@ const HOW_V2 = [
   ['Українська сітка.', 'Група мусить бути в додатках 1–2 постанови 1808. Австралійські групи пологів (O01, O02, O60) в українській сітці — одна група O67.'],
 ];
 
+const howHtml = () => (VERSION >= 2 ? HOW_V2 : HOW_V1)
+  .map(([b, t]) => `<li><b>${esc(b)}</b> ${esc(t)}</li>`).join('');
+
 function renderHow() {
   const el = document.getElementById('grHow');
   if (!el) return;
-  el.innerHTML = (VERSION >= 2 ? HOW_V2 : HOW_V1)
-    .map(([b, t]) => `<li><b>${esc(b)}</b> ${esc(t)}</li>`).join('');
+  el.innerHTML = howHtml();
+}
+
+/* Для Кодера: опис моделі групера після load() — розмітка (екрановано тут). */
+export function about() {
+  if (!META) return null;
+  const p = metaParts();
+  return { meta: p.meta, worst: p.worst, how: howHtml(), limits: p.limits, version: versionText().full };
 }
 
 function run() {
