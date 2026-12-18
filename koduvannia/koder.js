@@ -9,6 +9,7 @@
  *   сума             — pmg-tariff.js (той самий розрахунок, що в «Кодуванні випадку»);
  *   пошук за словами — pmg-code-search.js.
  *   точна група      — grouper.js (той самий модуль, що на сторінці «Групер ДСГ»).
+ *   ймовірна група   — case-guess.js (те саме ядро, що в «Кодуванні випадку»): без входу, для випадку з втручанням.
  *   послуги ЕСОЗ     — classifiers/data/esoz (картки), algorithms/data/ambulatory_9.json
  *                      (як послугу обліковують у пакеті 9: клас, хто надає, коди спостережень);
  *   LOINC            — classifiers/data/loinc/loinc_pmg.json: назви лише тих кодів, що
@@ -52,6 +53,7 @@
   let notesWait = null;
   let hidden = new Set();
   let EXACT = null;                 // модуль grouper.js із піднятими правилами
+  let GUESS = null;                 // ймовірна група без входу — спільне ядро case-guess.js (PMG_CASE)
   let exactState = 'idle';          // idle · loading · ready · guest · error
   let exactInfo = {};               // версія правил і дата, або текст помилки
   const COND = {};                  // «Умови випадку»: id коефіцієнта пункту 38 → значення
@@ -118,6 +120,8 @@
     ESOZ_LETTERS = new Set(ESOZ.filter((e) => RE_ESOZ.test(e.c)).map((e) => e.c[0]));
     CORE.groups.forEach((g, i) => { g._i = i; g._t = PMG_SEARCH.text(g.t); GROUP.set(g.c, g); });
     CORE.odk.forEach((o, i) => { o._i = i; ODKN.set(PMG_SEARCH.code(o.num), o); });
+    if (window.PMG_CASE) GUESS = PMG_CASE.create({ core: CORE, dx: DX, iv: IV, sum: (g, st) => {
+      try { return PMG_TARIFF.calcCase(g, CORE, st); } catch (e) { return null; } } });
     // стани з критеріїв паліативних послуг («стійкий вегетативний стан (апалічний синдром)» — R40.3): коду R40.3
     // немає в НК 025:2021, тож словами його знаходить лише цей перелік (core.json → palliative)
     for (const [pkg, pp] of Object.entries((CORE.palliative || {}).packages || {})) {
@@ -156,6 +160,36 @@
         exactInfo = { error: msg };
       })
       .then(() => { if ($('krQ').value.trim()) run(); });
+  }
+
+  /* Ймовірна група випадку з втручанням — те саме ядро, що в «Кодуванні випадку» (case-guess.js): кандидати в
+     межах класу діагнозу, комбінації кодів епізоду, ієрархія AR-DRG. Звірка 18.12.2026 на 60 740 хірургічних
+     випадках пакета 3: збіг з фактичною групою ЕСОЗ 93,5 %, а найважчої групи за Таблицею — 77,1 %. Без
+     втручання групу визначає діагноз, і цей шлях не потрібен. */
+  function guess(dx, ivs) {
+    if (!GUESS || !ivs.length || !DX[dx]) return null;
+    let b = null;
+    try { b = GUESS.buildCase(dx, ivs, Object.assign({ share: true, balance: true }, COND)); } catch (e) { return null; }
+    const top = b && b.top;
+    if (!top || !top.win || !inGrid(top.win.g)) return null;
+    return { g: top.win.g, R: top, branch: b.branch, pre: b.PRE.has(top.root) };
+  }
+
+  /* Чим доведено ймовірну групу — простими реченнями, без розмітки «Кодування випадку». */
+  function guessWhy(G) {
+    const R = G.R, out = [];
+    if (G.pre) out.push(['Pre-MDC', 'тривала вентиляція, трахеостомія чи ЕКМО визначають групу раніше за клас основного діагнозу']);
+    else out.push(['Клас діагнозу', /^втручання в межах/.test(G.branch)
+      ? 'втручання веде до груп у межах ОДК основного діагнозу' : G.branch]);
+    if (R.countWin) out.push(['Кратність', `${R.root} — це ${R.countWin.label}: ${(R.countWin.alone.length ? R.countWin.alone : R.countWin.hit).join(', ')}`]);
+    if (R.comboBy) out.push(['Комбінація кодів', `${R.root} чи ${R.comboBy.other} розрізняє ${R.comboBy.label}: ` +
+      (R.comboBy.hit.length ? `у випадку є ${R.comboBy.hit.join(', ')}` : 'жодного такого коду у випадку немає')]);
+    if (R.pick) out.push(['Рівень групи', `${R.pick.g.g.c}: його вмикає код ${R.pick.by.join(', ')}`]);
+    else if (R.lv.length > 1 && R.split.kind !== 'same') {
+      out.push(['Рівень групи', `показано базовий рівень ${R.win.g.c}; рівень усередині ${R.root} визначає ${R.split.q}`]);
+    }
+    if (!R.comboBy && !R.countWin && !G.pre) out.push(['Ієрархія', 'з кількох можливих груп обрано ту, що стоїть вище в ієрархії втручань AR-DRG (специфічність, потім вартість)']);
+    return out;
   }
 
   function exact(dx, add, ivs) {
@@ -823,7 +857,7 @@
   }
 
   /* Рівень «Групер»: точна група для тих, хто ввійшов, інакше — попередня за Таблицею. */
-  function grouperBlock(ex, exGroup, cand, table, addDx) {
+  function grouperBlock(ex, exGroup, cand, table, addDx, gs) {
     const byTable = `<p>${esc(cand.rule)}</p>` +
       (table.length > 1 ? `<p class="kr-fine">Можливих груп ${table.length}. Котру з них обере ЕСОЗ, визначають правила групування.</p>` : '');
     const link = more('grouper.html', 'усі кандидати й щаблі — Групер ДСГ');
@@ -834,6 +868,19 @@
         <ul class="kr-why">${(ex.why || []).map((w) => `<li><b>${esc(w.rule)}.</b> ${esc(w.text)}</li>`).join('')}</ul>
         <p class="kr-fine">Групу визначено правилами групера з урахуванням супутніх діагнозів${stamp ? ' (' + esc(stamp) + ')' : ''}.
           Це відтворення логіки ЕСОЗ, звірене на фактично згрупованих випадках; остаточну групу визначає ЕСОЗ.</p>${link}`;
+    }
+    if (gs) {
+      const why = ex && ex.group ? `<p class="kr-fine">Групер дав групу ${esc(ex.group)}, але в сітці постанови № 1808 її немає.</p>`
+        : ex && ex.error ? `<p class="kr-fine">${esc(ex.error)}</p>` : '';
+      const sec = addDx.length && !EXACT ? ' Супутні діагнози тут не враховано: інколи саме вони змінюють групу.' : '';
+      const who = exactState === 'loading' ? ' Завантажую правила групера…'
+        : EXACT ? '' : ' Точну групу з урахуванням супутніх діагнозів Кодер показує тим, хто ввійшов у портал.';
+      return `${why}<p class="kr-exact">${chip(gs.g.c, 'ДСГ ' + gs.g.c)} <b>${esc(gs.g.t)}</b> ${tag('ймовірна група')}</p>
+        <ul class="kr-why">${guessWhy(gs).map(([r, t]) => `<li><b>${esc(r)}.</b> ${esc(t)}</li>`).join('')}</ul>
+        <p class="kr-fine">Групу обрано правилами ієрархії AR-DRG за кодами випадку, як у «Кодуванні випадку». На 60 740
+          хірургічних випадках пакета 3 вона збіглася з фактичною групою ЕСОЗ у 93,5 % (звірка 18.12.2026); остаточну
+          групу визначає ЕСОЗ.${sec}${who}</p>
+        ${EXACT ? link : more('grouper.html', 'точне групування — Групер ДСГ (потрібен вхід)')}`;
     }
     if (ex && ex.group) {
       return `<p class="kr-fine">Групер дав групу ${esc(ex.group)}, але в сітці постанови № 1808 її немає. Нижче — групи за Таблицею співставлення.</p>${byTable}${link}`;
@@ -861,8 +908,10 @@
       const ex = exact(dx, addDx, ivs);
       const exGroup = ex && ex.group
         ? roots(CORE.groups.filter((g) => g.root === ex.group && inGrid(g)))[0] : null;
-      const groups = exGroup ? [exGroup] : table;
-      const others = exGroup ? table.filter((g) => g.root !== exGroup.root) : [];
+      const gs = exGroup ? null : guess(dx, ivs);
+      const pick = exGroup || (gs && gs.g);
+      const groups = pick ? [pick] : table;
+      const others = pick ? table.filter((g) => g.root !== pick.root) : [];
       html += level('dx', dxLine(dx) +
         (addDx.length ? `<p class="kr-fine">Супутні:</p>${addDx.map(dxLine).join('')}` : '') +
         `<div id="krNotes" class="kr-notes"></div>` +
@@ -875,8 +924,8 @@
         more('../classifiers/nk026.html?code=' + encodeURIComponent(ivs[0]), 'паспорт коду в НК 026')
         : '<p class="kr-none">Втручання не вказано. Допишіть код НК 026 через пробіл — побачите хірургічну групу.</p>',
         { src: 'НК 026:2021', empty: !ivs.length, entry: !!ivs.length });
-      html += level('grouper', grouperBlock(ex, exGroup, cand, table, addDx),
-        { src: exGroup ? 'точно, за правилами групування' : 'попередньо, за Таблицею співставлення' });
+      html += level('grouper', grouperBlock(ex, exGroup, cand, table, addDx, gs),
+        { src: exGroup ? 'точно, за правилами групування' : gs ? 'ймовірно, за ієрархією AR-DRG' : 'попередньо, за Таблицею співставлення' });
       html += level('drg', groups.length ? drgRows(groups) +
           (others.length ? `<details class="kr-fold"><summary>Інші групи, можливі за Таблицею співставлення: ${others.length}</summary>${drgRows(others)}</details>` : '')
         : !DX[dx] && N25.has(dx) ? `<p class="kr-none">${esc(dx)} — рубрика: групу визначає повний код діагнозу. ${rubricKids(dx)}</p>`
