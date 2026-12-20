@@ -140,6 +140,7 @@ function setupProfileUI() {
 
   const isClinical = userDept === 'clinical' || 
                     userDept === 'Відділ наукової та клінічної експертизи' ||
+                    userDept === 'Відділ клінічної та наукової експертизи' ||
                     isDirector;
 
   const isStrategy = userDept === 'strategy' || 
