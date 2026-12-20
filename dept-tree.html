@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles.css?v=20260808b">
   <link rel="stylesheet" href="auth-v2.css?v=20261202a">
   <link rel="stylesheet" href="dept-tree.css?v=20261220a">
-  <script type="module" src="auth-v2.js?v=20261218b"></script>
+  <script type="module" src="auth-v2.js?v=20261220a"></script>
 </head>
 <body data-required-role="expert">
   <header class="hero dept-hero">
@@ -298,13 +298,21 @@
         <span class="online-lamp" aria-hidden="true"></span>
         <span class="person-name">
           ${escapeHtml(person.name)}
-          ${badge === "ai" ? "" : `<span class="person-status-indicator" data-status-name="${escapeHtml(person.name)}"></span>`}
+          ${statusSlot(badge, person.name)}
         </span>
         <span class="person-role">${escapeHtml(role)}</span>
         <span class="person-chip">${escapeHtml(badgeLabel(badge))}</span>
       `;
       card.addEventListener("click", () => openPersonDialog({ ...person, role, department }));
       return card;
+    }
+
+    // Статус дня — лише в людей на посадах. Вакансія й ШІ-агент статусу не мають, а декрет —
+    // сталий стан, тож не «Вихідний» у суботу: без data-status-name його не перепише applyStatusesToCards.
+    function statusSlot(badge, name) {
+      if (badge === "ai" || badge === "vacant") return "";
+      if (badge === "leave") return '<span class="person-status-indicator status-vacation" style="display:inline-flex">👶 Декрет</span>';
+      return `<span class="person-status-indicator" data-status-name="${escapeHtml(name)}"></span>`;
     }
 
     function badgeLabel(badge) {

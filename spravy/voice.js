@@ -1343,7 +1343,8 @@ function render() {
   else if (w) note = !w.inRoom ? 'Заходимо в кімнату…' : w.host === 'tab' ? `🎙 Ви в ефірі в іншій вкладці порталу («${w.label || 'кімната'}»). Тут видно, хто в кімнаті.` : `🎙 Ви в ефірі — голос в окремому вікні («${w.label || 'кімната'}»).`;
   else if (tabOnly && v.ask) note = v.ask.tet ? '🤝 Вас кличуть у дорадчу кімнату — натисніть «Зайти».' : v.ask.voice_invite ? '🎙 Вас кличуть у голосову кімнату — натисніть «Зайти».' : '🚪 Двері відчинено — натисніть «Зайти».';
   else if (v.elsewhere && !tabOnly) note = `Голос відкрито в іншій вкладці порталу («Справи» чи кабінет). Тут видно, хто в кімнаті${list.length ? `: ${list.length}` : ''}.`;
-  else if (s.status === 'joining' || s.status === 'idle') note = 'Заходимо в кімнату…';
+  else if (s.status === 'joining') note = 'Заходимо в кімнату…';
+  else if (s.status === 'idle') note = 'Завантаження…';
   else if (s.status === 'error') note = s.error;
   else if (!list.length) note = 'У кімнаті нікого. Зайдіть — колеги побачать вас, коли відкриють «Справи».';
   else if (s.inRoom && !others) note = 'Поки що ви тут самі.';

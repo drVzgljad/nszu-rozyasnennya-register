@@ -527,7 +527,11 @@ function applyPackageFilters() {
     (!packageState.tag || pkg.tags.includes(packageState.tag))
   );
   renderSearchNote();
-  byId("packageCount").textContent = `Знайдено: ${packageState.visible.length} з ${packageState.data.packages.length}`;
+  // У переліку, крім пакетів, бувають пілотні проєкти (чинний рік) і пакети попереднього року, яких
+  // серед нових вимог немає (наступний рік) — кажемо про це, інакше «46 з 46» поруч із «38 пакетів ПМГ»
+  const extra = [packageState.pilotCount ? `${packageState.pilotCount} пілотних` : "",
+    packageState.absentCount ? `${packageState.absentCount} пакетів ${Number(packageState.year) - 1} року, яких тут немає` : ""].filter(Boolean);
+  byId("packageCount").textContent = `Знайдено: ${packageState.visible.length} з ${packageState.data.packages.length}${extra.length ? ` (${packageState.data.package_count} пакетів + ${extra.join(" + ")})` : ""}`;
   if (!packageState.visible.some((pkg) => pkgKey(pkg) === pkgKey(packageState.selected))) {
     selectPackage(packageState.visible[0] || null);
   } else if (query && !titleOnly) {
@@ -1321,6 +1325,7 @@ async function initPackages() {
     try {
       packageState.changes = await (await fetch(`${await PMG_YEAR.url("packages_changes", packageState.year)}?v=${PKG_V}`)).json();
       // Пакети попереднього року, яких серед вимог цього року немає, — окремими картками в кінці
+      packageState.absentCount = packageState.changes.absent.length;
       packageState.data.packages = packageState.data.packages.concat(packageState.changes.absent.map((absent) => ({
         number: absent.number, key: `absent-${absent.number}`, title: absent.title, tags: [], absent,
         related_document_ids: [], search_text: absent.title.toLowerCase(),

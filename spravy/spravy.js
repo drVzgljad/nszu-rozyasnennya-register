@@ -25,7 +25,7 @@
  * Realtime, migration_2026-11-03_voice_room.sql), текстовий канал під нею —
  * room-chat.js (кімната відділу з чату порталу). Версії ?v= обох піднімати тут.
  */
-import { initVoice, setVoiceDept } from './voice.js?v=20261130b';
+import { initVoice, setVoiceDept } from './voice.js?v=20261220b';
 import { initRoomChat, setRoomChatDept } from './room-chat.js?v=20261217b';
 // Свій журнал АСКОД (xlsx) — кнопка «📥 Журнал АСКОД»; розбір — ../pmg-askod-journal.js
 import { initAskodUpload } from './askod-upload.js?v=20261126a';
@@ -38,7 +38,7 @@ const STAGES = [
   { key: 'new',     label: 'Нове',       hint: 'зареєстровано, ще не взялися' },
   { key: 'work',    label: 'Готуємо',    hint: 'виконавець, чернетка vN' },
   { key: 'review',  label: 'Погодження', hint: 'рецензія, керівник' },
-  { key: 'signing', label: 'На підписі', hint: '10_НА_ПІДПИС' },
+  { key: 'signing', label: 'На підписі', hint: 'лист готовий, чекає підпису' },
   { key: 'sz_sent', label: 'СЗ надано',  hint: 'робочий порядок, головному виконавцю' },
   { key: 'done',    label: 'Закрито',    hint: 'вих. №, резолюцію закрито' }
 ];
@@ -1616,7 +1616,7 @@ function rowHTML(c, withExecutor = true) {
   return `<li class="sp-row sp-row-${c.stage}${c.our_role === 'co' ? ' is-co' : ''}${isReviewed(c.id) ? ' is-reviewed' : ''}" data-id="${c.id}" tabindex="0" role="button">
     <span class="sp-row-dl">${dl ? `<span class="sp-dl ${dl.cls}">${esc(dl.text)}</span>` : '<span class="sp-muted">без строку</span>'}${(() => { const pr = prolongInfo(c); return pr ? ` <span class="sp-prol sp-prol-mini" title="${esc(pr.tip)}">↻ було ${fmtDate(pr.orig).slice(0, 5)}</span>` : ''; })()}</span>
     <span class="sp-row-no">${c.on_control ? `<span class="sp-ctl-mini" title="${esc(controlTip(c))}">🎯</span> ` : ''}${CASE_KINDS[kindOf(c)].icon} ${esc(c.in_no || (kindOf(c) === 'event' && c.event_at ? fmtEventAt(c.event_at) : CASE_KINDS[kindOf(c)].short))}${membersOf(c.id).length ? ` <span class="sp-merge-mini" title="${esc('Об\'єднано: ' + membersOf(c.id).map((x) => x.in_no).join(', '))}">🧩 +${membersOf(c.id).length}</span>` : ''}</span>
-    <span class="sp-row-subj">${esc(c.subject)}${c.correspondent ? `<i>${esc(c.correspondent)}</i>` : c.assigned_by ? `<i>від: ${esc(c.assigned_by)}</i>` : ''}</span>
+    <span class="sp-row-subj">${esc(c.subject)}${c.correspondent ? ` <i>· ${esc(c.correspondent)}</i>` : c.assigned_by ? ` <i>· від: ${esc(c.assigned_by)}</i>` : ''}</span>
     ${withExecutor ? `<span class="sp-row-ex">${esc(c.executor_name || '—')}</span>` : ''}
     <span class="sp-row-stage"><b class="sp-stage-dot"></b>${stageLabel(c, c.stage)}${c.version ? ` · v${c.version}` : ''}${rem ? ` <span class="sp-rem-mini">⚑ ${rem}</span>` : ''}${bell ? ' 🔔' : ''}${signedHTML(c, true) ? ' ' + signedHTML(c, true) : ''}${routeMiniHTML(c, true) ? ' ' + routeMiniHTML(c, true) : ''}${reply2HTML(c, true) ? ' ' + reply2HTML(c, true) : ''}${reviewHTML(c, true) ? ' ' + reviewHTML(c, true) : ''}${isNoteCase(c) ? ` <span class="sp-note sp-note-mini" title="${esc(NOTE_TIP(c))}">${c.our_role === 'answer' ? '↩ СЗ-відповідь' : '📌 врахувати'}</span>` : ''}${sentMiniHTML(c, 'out')}${sentMiniHTML(c, 'in')}</span>
   </li>`;

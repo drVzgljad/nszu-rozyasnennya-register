@@ -982,6 +982,13 @@ function syncMobileTabs() {
     tab.classList.toggle("active", tab.dataset.tab === active));
 }
 
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
 function renderStats() {
   const documents = state.index.documents;
   const sentences = documents.reduce((sum, d) => sum + (d.stats?.sentences || 0), 0);
@@ -991,11 +998,14 @@ function renderStats() {
   /* Записів на сайті НСЗУ більше, ніж файлів: один файл там трапляється під
      двома записами. Показуємо обидва числа, щоб не здавалося, що бібліотека
      чогось не добрала. */
+  /* Число й підказка мусять сходитися: картка лічить і документи поза архівом
+     (external_sources.json), тож підказка розкладає її на архів і решту. */
+  const external = documents.filter((d) => d.external).length;
+  const fromArchive = documents.length - external;
   const cards = [
-    [documents.length, "роз'яснень",
-     archive && duplicates
-       ? `На сайті НСЗУ ${archive} записів, але ${duplicates} з них — повтори того самого файлу`
-       : ""],
+    [documents.length, plural(documents.length, "роз'яснення", "роз'яснення", "роз'яснень"),
+     [archive ? `З архіву НСЗУ — ${fromArchive} (там ${archive} ${plural(archive, "запис", "записи", "записів")}${duplicates ? `, з них ${duplicates} — повтори того самого файлу` : ""})` : "",
+      external ? `ще ${external} — документи поза архівом: службові записки, робочі розсилки` : ""].filter(Boolean).join("; ")],
     [state.index.with_real_date ?? 0, "з датою листа",
      "Дату взято зі штампа ЕЦП усередині документа"],
     [sentences.toLocaleString("uk"), "речень", "Кожне має постійне посилання"],

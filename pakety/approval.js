@@ -108,7 +108,7 @@
       <p class="reader-context">Стан на ${dateUa(data.as_of)} · хід погодження проєктів умов закупівлі та специфікацій на 2027 рік з МОЗ за листами НСЗУ й МОЗ. Зміст проєктів тут не тлумачиться. Чинні вимоги — 2026 року.</p>
       ${actChain(data.act)}
       <section class="ap-packages" aria-label="Пакети 2027 року">
-        <h3>Пакети: ${data.counts.packages} у проєкті 2027 року</h3>
+        <h3>Пакети: ${data.counts.packages} у проєкті 2027 року${data.counts.published != null && data.counts.published !== data.counts.packages ? `, вимоги оприлюднено до ${data.counts.published}` : ""}</h3>
         <ol class="ap-flow">${data.steps.map((s) => `<li><span class="ap-step-no">${s.step}</span>${esc(s.label)}</li>`).join("")}</ol>
         <div class="ap-chips" role="group" aria-label="Фільтр за станом">${chips.map(([key, label]) =>
           `<button type="button" class="scope-chip ${key === filter ? "active" : ""}" data-ap-filter="${esc(key)}">${esc(label)}</button>`).join("")}</div>

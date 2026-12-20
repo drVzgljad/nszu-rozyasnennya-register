@@ -726,13 +726,26 @@ function applyAccess() {
       submenu.className = 'nav-submenu';
       group.items.forEach(sub => submenu.appendChild(makeMenuLink(sub)));
 
+      // Відкрите лише одне гніздо: сусіднє, що ще тримається пільговою секундою,
+      // кліком (.show) чи фокусом, закриваємо одразу — інакше шари лягали одне на одне.
+      const closeSiblings = () => {
+        wrap.parentElement?.querySelectorAll(':scope > .nav-subgroup').forEach(other => {
+          if (other === wrap) return;
+          navCloseNow(other);
+          other.querySelector('.nav-submenu')?.classList.remove('show');
+          other.querySelector('.nav-subgroup-btn')?.setAttribute('aria-expanded', 'false');
+          if (other.contains(document.activeElement)) document.activeElement.blur();
+        });
+      };
+
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+        closeSiblings();
         const open = submenu.classList.toggle('show');
         btn.setAttribute('aria-expanded', String(open));
       });
 
-      wrap.addEventListener('mouseenter', () => navHold(wrap));
+      wrap.addEventListener('mouseenter', () => { closeSiblings(); navHold(wrap); });
       wrap.addEventListener('mouseleave', () => navReleaseLater(wrap));
 
       wrap.appendChild(btn);
