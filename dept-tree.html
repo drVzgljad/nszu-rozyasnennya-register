@@ -11,7 +11,7 @@
   <title>НавігаторПМГ26 | Структура департаменту</title>
   <link rel="stylesheet" href="styles.css?v=20260808b">
   <link rel="stylesheet" href="auth-v2.css?v=20261202a">
-  <link rel="stylesheet" href="dept-tree.css?v=20260805d">
+  <link rel="stylesheet" href="dept-tree.css?v=20261220a">
   <script type="module" src="auth-v2.js?v=20261218b"></script>
 </head>
 <body data-required-role="expert">
@@ -91,6 +91,10 @@
     </section>
 
     <section class="org-map" aria-label="Органіграма департаменту">
+      <aside class="support-rail ai-rail" aria-label="Відділ забезпечення штучного інтелекту">
+        <div class="support-label">Відділ забезпечення ШІ · позаштатно</div>
+        <div id="ai-row"></div>
+      </aside>
       <aside class="support-rail" aria-label="Системна підтримка">
         <div class="support-label">Системна підтримка</div>
         <div id="support-row"></div>
@@ -159,6 +163,12 @@
         level: "Системна підтримка",
         badge: "admin"
       },
+      // Позаштатний відділ: ШІ-агенти, що працюють разом із відділами департаменту.
+      // Не штат: у підрахунок людей, присутність і табель не входять.
+      ai: [
+        { name: "Claude", role: "ШІ-агент · Anthropic", department: "Відділ забезпечення штучного інтелекту (позаштатно)", level: "Позаштатний відділ", badge: "ai" },
+        { name: "Codex", role: "ШІ-агент · OpenAI", department: "Відділ забезпечення штучного інтелекту (позаштатно)", level: "Позаштатний відділ", badge: "ai" }
+      ],
       departments: [
         {
           id: "partners",
@@ -190,7 +200,7 @@
           shortTitle: "Реімбурсація",
           color: "reimbursement",
           manager: "",
-          specialists: ["Сергій Гончаренко"]
+          specialists: []
         },
         {
           id: "clinical",
@@ -288,7 +298,7 @@
         <span class="online-lamp" aria-hidden="true"></span>
         <span class="person-name">
           ${escapeHtml(person.name)}
-          <span class="person-status-indicator" data-status-name="${person.name}"></span>
+          ${badge === "ai" ? "" : `<span class="person-status-indicator" data-status-name="${escapeHtml(person.name)}"></span>`}
         </span>
         <span class="person-role">${escapeHtml(role)}</span>
         <span class="person-chip">${escapeHtml(badgeLabel(badge))}</span>
@@ -306,6 +316,7 @@
         specialist: "Спеціаліст",
         clerk: "Діловод",
         leave: "Декрет",
+        ai: "ШІ",
         vacant: "Вакансія"
       }[badge] || "Співробітник";
     }
@@ -327,6 +338,10 @@
       const supportRow = $("#support-row");
       supportRow.innerHTML = "";
       supportRow.appendChild(createPersonCard(ORG.administrator, "support-card"));
+
+      const aiRow = $("#ai-row");
+      aiRow.innerHTML = "";
+      ORG.ai.forEach((agent) => aiRow.appendChild(createPersonCard(agent, "support-card ai-card")));
 
       const deputyRow = $("#deputy-row");
       deputyRow.innerHTML = "";
@@ -367,7 +382,7 @@
             <div>
               <h2>${escapeHtml(dept.title)}</h2>
               <div class="dept-meta-row">
-                <p>${dept.specialists.length} головн${dept.specialists.length === 1 ? "ий спеціаліст" : "і спеціалісти"}</p>
+                <p>${dept.specialists.length ? `${dept.specialists.length} головн${dept.specialists.length === 1 ? "ий спеціаліст" : "і спеціалісти"}` : "Головних спеціалістів немає"}</p>
                 <span class="dept-status-badge" data-dept-status-id="${dept.id}"></span>
               </div>
             </div>
@@ -399,6 +414,15 @@
         ));
 
         const list = section.querySelector(".specialists-list");
+        if (!dept.specialists.length) {
+          list.appendChild(createPersonCard({
+            name: "Посада вакантна",
+            role: "Головний спеціаліст",
+            department: dept.title,
+            level: "Відділ",
+            badge: "vacant"
+          }, "specialist-card vacant-card"));
+        }
         dept.specialists.forEach((sp) => {
           const person = typeof sp === "string" ? { name: sp } : sp;
           list.appendChild(createPersonCard({
@@ -431,7 +455,7 @@
         });
       });
 
-      document.querySelectorAll("#leadership-row .person-card, #deputy-row .person-card, #support-row .person-card").forEach((person) => {
+      document.querySelectorAll("#leadership-row .person-card, #deputy-row .person-card, #support-row .person-card, #ai-row .person-card").forEach((person) => {
         person.classList.toggle("is-match", Boolean(query && person.dataset.search.includes(query)));
       });
 

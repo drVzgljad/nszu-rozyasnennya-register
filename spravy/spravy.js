@@ -869,9 +869,15 @@ function fillRemarkFrom() {
   $('spRemarkFrom').innerHTML = [...state.leaders, ...REMARK_ROLES].map((r) => `<option>${esc(r)}</option>`).join('');
 }
 
+// Позаштатний відділ ШІ (Claude, Codex) працює з усіма відділами: його агенти —
+// можливі виконавці на дошці будь-якого відділу, після людей відділу.
+const AI_SECTION = 'Відділ забезпечення ШІ (позаштатно)';
+
 async function loadPeople() {
-  const { data } = await state.sb.from('profiles').select('id, full_name, role').eq('Section', state.dept).order('full_name');
-  state.people = (data || []).filter((p) => p.role !== 'guest');
+  const { data } = await state.sb.from('profiles').select('id, full_name, role, "Section"')
+    .in('Section', [state.dept, AI_SECTION]).order('full_name');
+  const active = (data || []).filter((p) => p.role !== 'guest');
+  state.people = [...active.filter((p) => p.Section !== AI_SECTION), ...active.filter((p) => p.Section === AI_SECTION)];
 }
 
 async function loadCases() {

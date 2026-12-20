@@ -125,6 +125,17 @@
   box-shadow: 0 12px 28px rgba(38, 78, 112, 0.08);
 }
 
+/* Позаштатний відділ ШІ — дзеркально до «Системної підтримки», у лівому верхньому куті */
+.ai-rail {
+  left: 26px;
+  right: auto;
+}
+
+.ai-rail #ai-row {
+  display: grid;
+  gap: 8px;
+}
+
 .support-label {
   margin: 0 0 8px 2px;
   color: var(--muted);
@@ -537,6 +548,10 @@
 
 .badge-admin .person-avatar {
   background: linear-gradient(135deg, #647688, #2f6b9e);
+}
+
+.badge-ai .person-avatar {
+  background: linear-gradient(135deg, #0f766e, #6d28d9);
 }
 
 .badge-manager .person-avatar {
