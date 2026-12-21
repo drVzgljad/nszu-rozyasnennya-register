@@ -33,7 +33,7 @@ const ddmm = (t) => new Date(t).toLocaleDateString('uk-UA', { day: '2-digit', mo
 const hms = (ms) => { const s = Math.floor((ms || 0) / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':'); };
 
 const st = {
-  root: null, sb: null, dept: () => '', openCase: () => {}, caseTitle: () => '', toast: () => {},
+  root: null, open: false, sb: null, dept: () => '', openCase: () => {}, caseTitle: () => '', toast: () => {},
   rows: [], hasTranscript: true, loaded: false, busy: false, demo: false, error: ''
 };
 
@@ -110,7 +110,7 @@ function itemHTML(r) {
 
 function render() {
   if (!st.root) return;
-  const open = st.root.querySelector(':scope > details')?.open || false;
+  const open = st.open;   // зі стану, а не з DOM: новий <details open> сам шле toggle (див. initMeetings)
   const keep = new Set([...st.root.querySelectorAll('.spm-item > details[open]')].map((d) => d.dataset.id));
   const fresh = st.rows.filter((r) => r.status === 'protocol' && Date.now() - new Date(r.ended_at || r.started_at) < 7 * 864e5).length;
   const body = st.error ? `<p class="spm-wait">${esc(st.error)}</p>`
@@ -195,11 +195,18 @@ export function initMeetings(opts) {
     else st.toast('Цієї картки немає серед справ відділу (можливо, вона в іншому відділі чи закрита)', true);
   });
   // Розгорнули блок — свіжий стан (розшифровка й протокол з'являються, поки сторінка відкрита)
-  st.root.addEventListener('toggle', (e) => { if (e.target === st.root.firstElementChild && e.target.open) load(); }, true);
+  // Перемальований <details open> теж шле toggle — тому вантажимо лише при переході «згорнуто → розгорнуто»,
+  // інакше load → render → toggle → load без кінця (21.12.2026: блок не закривався, записи не відкривалися)
+  st.root.addEventListener('toggle', (e) => {
+    if (e.target !== st.root.firstElementChild) return;
+    const was = st.open;
+    st.open = e.target.open;
+    if (st.open && !was) load();
+  }, true);
   if (st.demo) { st.loaded = true; st.rows = opts.rows || []; render(); return; }
   render();
   load();
-  setInterval(() => { if (!document.hidden && st.root.firstElementChild?.open) load(); }, 120e3);
+  setInterval(() => { if (!document.hidden && st.open) load(); }, 120e3);
 }
 
 /** Інший відділ у перемикачі «Справ». */
