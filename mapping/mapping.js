@@ -481,6 +481,16 @@
       `<span class="cond-badge" title="${escAttr((META.conditions || {})[c] || "")}">${COND_LABEL[c] || c}</span>`).join("")}</div>`;
   }
 
+  /** Розбіжність набору: текст клітинки — дослівна цитата Таблиці МОЗ, а код,
+   *  що очевидно мався на увазі, збирач додав до кодів послуги (READINGS у
+   *  build_mapping.py). Тому пошук за правильним кодом знаходить послугу. */
+  function readingNotes(cell) {
+    return (cell.readings || []).map((r) => `<p class="mp-reading">⚠ У Таблиці записано
+      «${esc(r.was)}»; у пошуку послуга знаходиться і за кодом
+      ${link(`../classifiers/nk026.html?code=${encodeURIComponent(r.now)}${backTail()}`, r.now, "code-achi", "Код НК 026")}.
+      <span class="muted">${esc(r.why.charAt(0).toUpperCase() + r.why.slice(1))}.</span></p>`).join("");
+  }
+
   function codeCell(title, cell, kind) {
     if (cellEmpty(cell)) {
       return `<div class="reader-block mp-cell mp-cell-${kind}"><h3>${title}</h3>
@@ -520,6 +530,7 @@
       <h3>${title}${stats.length ? ` <span class="src">${esc(stats.join(" · "))}</span>` : ""}</h3>
       ${condBadges(cell)}
       <div class="mp-raw">${decorate(cell.raw, new Set(cell.loinc || []))}</div>
+      ${readingNotes(cell)}
       ${ranges}
       ${odkBlocks}
     </div>`;

@@ -209,6 +209,14 @@ a.code-chip:hover { border-color: currentColor; }
   padding-left: 11px; border-left: 3px solid var(--teal);
 }
 
+/* Розбіжність набору Таблиці МОЗ (див. readingNotes у mapping.js) */
+.mp-reading {
+  margin: 8px 0 0; font-size: .84rem; line-height: 1.5; padding: 7px 11px; border-radius: 8px;
+  background: var(--warning-bg, #fff6e0); border: 1px solid var(--warning-border, #f0d48a);
+  color: var(--warning-text, #6b4a0e);
+}
+.mp-reading .muted { display: block; margin-top: 3px; font-size: .78rem; }
+
 :root.dark-theme .cond-badge { background: rgba(180, 118, 42, .25); color: #f0c894; }
 
 /* ── Вагові коефіцієнти ДСГ ────────────────────────────────── */
