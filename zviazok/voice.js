@@ -53,6 +53,15 @@
  *
  * Повідомлення кімнати (25.11.2026): say(payload) — broadcast 'room' усім у каналі (і тим, хто «лише
  * дивиться»), приходить в onMsg(payload). Ним «Справи» кличуть колегу в дорадчу кімнату (тет-а-тет).
+ *
+ * Субтитри (21.12.2026, «як у Teams чи Zoom транскрибація тексту відразу»): одна кнопка вмикає їх для всієї
+ * кімнати — поле cc (час увімкнення) у присутності; хто зайде пізніше, підхопить. Кожен браузер розпізнає
+ * лише СВІЙ мікрофон (SpeechRecognition, uk-UA; доріжка після вибору мікрофона й ехоподавлення, тож голоси
+ * колег з динаміків не дублюються) і лише поки мікрофон увімкнено. Текст іде колегам broadcast 'cct'
+ * ({ id, text, fin }), проміжний — не частіше ніж раз на 350 мс. Вимкнути може будь-хто: broadcast 'cc'
+ * { off }. Розпізнавання на пристрої (processLocally) — якщо браузер має українську модель; інакше звук
+ * розпізнає служба браузера (Chrome — Google), про це каже тост при ввімкненні. Текст живе лише в пам'яті
+ * вкладок учасників: у базу й сховище не пишеться; зберегти — кнопкою «⬇ Текст» (файл на свій комп'ютер).
  */
 
 import { greetFor, firstEntryToday, today, playClip, preloadChime, CHIME, ALWAYS } from './greet.js?v=20261117a';
@@ -156,7 +165,12 @@ export function netInfo(m) {
 
 const GREET_AGAIN = 10 * 60e3;   // керівництво вітаємо на ім'я не частіше
 
-export function createVoice({ sb, me, name, role = '', toast = () => {}, onChange = () => {}, onMsg = () => {} }) {
+const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
+const CC_LANG = 'uk-UA';
+const CC_INTERIM_MS = 350;     // проміжний текст колегам — не частіше
+const CC_SHOW = 6;             // скільки останніх фраз показує панель
+
+export function createVoice({ sb, me, name, role = '', toast = () => {}, onChange = () => {}, onMsg = () => {}, onCc = () => {} }) {
   const v = {
     hi: '',            // мій вхід сьогодні перший — дата (іде в присутність, кімната вітає на ім'я)
     greeted: new Map(), // кого вже вітали на ім'я: uid → час (керівництво — не частіше ніж раз на 10 хв)
@@ -199,6 +213,9 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     inRoom: true,         // false — «лише дивлюся»: підписані на канал, але без присутності й звуку
     rec: null,            // запис наради в ЦЬОМУ браузері: { since, sources: Map(key → запис), done: [] }
     recSeen: '',          // ключ того, чий запис ми вже оголосили (тост і сигнал — один раз)
+    // Субтитри: on — коли ввімкнули в кімнаті (0 — вимкнено), offAt — коли вимкнули (старіші cc у присутності не рахуємо)
+    cc: { on: 0, by: '', offAt: 0, sr: null, track: null, seq: 0, interim: '', sentAt: 0, timer: null,
+      log: [], live: new Map(), fail: '', local: null, restarts: [] },
     statTimer: null,      // раз на STATS_MS — пінг і втрати по кожному з'єднанню
     issued: new Map(),    // «вид|колега» → коли востаннє записали (не засмічуємо журнал)
     flushAt: 0            // коли можна знову пробувати досилати журнал
@@ -229,6 +246,8 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
       presenter: presenter(),
       recording: recorder(),
       canRecord: typeof window.MediaRecorder !== 'undefined',
+      cc: { on: !!v.cc.on, by: v.cc.by, mine: !!v.cc.sr, fail: v.cc.fail, local: !!v.cc.local, count: v.cc.log.length },
+      canCc: !!SR,
       members: [...v.members.entries()].map(([k, m]) => ({
         key: k, ...m, me: k === v.key, state: k === v.key ? 'ok' : peerState(k),
         net: k === v.key ? myNet() : v.peers.get(k)?.net || null
@@ -409,6 +428,8 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
         if (who) toast(`${who} — вийшов(-ла) з кімнати`);
       })
       .on('broadcast', { event: 'sig' }, ({ payload }) => onSignal(payload))
+      .on('broadcast', { event: 'cct' }, ({ payload }) => { if (ch === v.ch && v.inRoom) ccGot(payload || {}); })
+      .on('broadcast', { event: 'cc' }, ({ payload }) => { if (ch === v.ch && payload?.off) ccOff(payload.by, true); })
       .on('broadcast', { event: 'room' }, ({ payload }) => {
         if (ch !== v.ch) return;
         try { onMsg(payload || {}); } catch (e) { console.warn('[voice] onMsg', e); }
@@ -453,6 +474,9 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     clearInterval(v.statTimer);
     stopShare(true);
     for (const k of [...v.peers.keys()]) dropPeer(k, true);
+    ccStop();
+    Object.assign(v.cc, { on: 0, by: '', offAt: 0, fail: '', log: [], live: new Map() });
+    ccEmit();
     const ch = v.ch;
     v.ch = null;
     v.members.clear();
@@ -498,7 +522,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     emit();
   }
 
-  const meta = () => ({ uid: me?.id, name, muted: v.muted, deaf: v.deaf, dev: DEVICE, caps: ['screen'], sharing: v.shareSince, rec: v.rec?.since || 0,
+  const meta = () => ({ uid: me?.id, name, muted: v.muted, deaf: v.deaf, dev: DEVICE, caps: ['screen'], sharing: v.shareSince, rec: v.rec?.since || 0, cc: v.cc.on,
     hi: v.hi, lead: ALWAYS.includes(role) ? 1 : 0, hero: lsGet(HERO_LS) });
 
   function onSync(ch) {
@@ -528,6 +552,12 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
       toast(`🖥 ${pr.name} показує екран`);
     }
     v.presenter = pr?.key || '';
+    // Субтитри ввімкнув хтось у кімнаті (або ми зайшли, коли вони вже йшли) — вмикаємо й у себе
+    if (v.inRoom && !v.cc.on) {
+      let first = null;
+      v.members.forEach((m, k) => { if (k !== v.key && m.cc > v.cc.offAt && (!first || m.cc < first.cc)) first = m; });
+      if (first) ccOn(first.cc, first.name || '');
+    }
     if (v.inRoom && v.members.has(v.key)) {
       // Дзвонить той, у кого ключ менший; другий чекає пропозиції — так двоє
       // ніколи не дзвонять одне одному одночасно
@@ -739,12 +769,13 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
         if (v.mic || v.muted || !v.ch) return s2.getTracks().forEach((x) => x.stop());
         useMic(s2);
         return Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(micOut()).catch(() => {})));
-      }).catch(() => { v.muted = true; toast('Мікрофона немає — підключіть його й увімкніть знову.', true); }).finally(retrack);
+      }).catch(() => { v.muted = true; toast('Мікрофона немає — підключіть його й увімкніть знову.', true); }).finally(() => { ccSync(); retrack(); });
     };
   }
 
   function stopMic() {
     if (!v.mic) return;
+    ccStop();
     recDetach('me');
     dropDenoise();
     v.mic.onended = null;
@@ -835,6 +866,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     stopMic();
     useMic(s);
     await Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(micOut()).catch(() => {})));
+    ccSync();
     emit();
     return true;
   }
@@ -890,6 +922,7 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     // Заговорив без звуку — звук повертаємо: говорити й не чути відповіді безглуздо
     if (!muted && v.deaf) { v.micBeforeDeaf = false; hear(true); }
     await Promise.all([...v.peers.values()].map((p) => p.sender?.replaceTrack(micOut()).catch(() => {})));
+    ccSync();
     if (!quiet) retrack();
   }
 
@@ -975,6 +1008,163 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     };
     if (ctx.state === 'running') play();
     else ctx.resume().then(play).catch(() => {});
+  }
+
+  /* ───────── субтитри ───────── */
+
+  /** Що показати: останні фрази й те, що люди саме кажуть (проміжний текст). */
+  function ccView() {
+    const nm = (k) => (k === v.key ? name : v.members.get(k)?.name) || '';
+    return {
+      on: !!v.cc.on,
+      lines: v.cc.log.slice(-CC_SHOW).map((l) => ({ ...l, me: l.k === v.key })),
+      live: [...v.cc.live.entries()].map(([k, x]) => ({ k, name: x.name || nm(k), text: x.text, me: k === v.key }))
+    };
+  }
+  const ccEmit = () => { try { onCc(ccView()); } catch (e) { console.warn('[voice] onCc', e); } };
+
+  /** Фраза (своя чи колеги): остаточна — у журнал, проміжна — у «говорить зараз». */
+  function ccGot(p) {
+    if (!v.cc.on || !p.k || typeof p.text !== 'string') return;
+    const who = p.name || v.members.get(p.k)?.name || '';
+    const text = p.text.slice(0, 1000);
+    if (p.fin) {
+      v.cc.live.delete(p.k);
+      if (text) v.cc.log.push({ at: p.at || Date.now(), k: p.k, name: who, text });
+      if (v.cc.log.length > 5000) v.cc.log.splice(0, 1000);
+    } else if (text) v.cc.live.set(p.k, { name: who, text, at: Date.now() });
+    else v.cc.live.delete(p.k);
+    ccEmit();
+  }
+
+  function ccSend(text, fin) {
+    const p = { k: v.key, name, text, fin: !!fin, at: Date.now() };
+    ccGot(p);
+    v.ch?.send({ type: 'broadcast', event: 'cct', payload: p });
+  }
+
+  function ccOn(since, by) {
+    if (v.cc.on) return;
+    v.cc.on = since || Date.now();
+    v.cc.by = by || '';
+    v.cc.fail = '';
+    retrack();
+    ccSync();
+    ccEmit();
+    if (by && by !== name) toast(`💬 ${by} увімкнув(-ла) субтитри: те, що ви кажете з увімкненим мікрофоном, бачать усі в кімнаті`);
+  }
+
+  /** Вимкнути субтитри. remote — прийшло від колеги (broadcast 'cc'). */
+  function ccOff(by, remote) {
+    if (!v.cc.on) return;
+    v.cc.on = 0;
+    v.cc.offAt = Date.now();
+    v.cc.live.clear();
+    ccStop();
+    retrack();
+    ccEmit();
+    if (remote && by) toast(`💬 ${by} вимкнув(-ла) субтитри`);
+  }
+
+  /** Кнопка «Субтитри»: вмикає й вимикає для всієї кімнати. */
+  function toggleCc() {
+    if (!v.ch || !v.inRoom || v.status !== 'live') return false;
+    if (v.cc.on) {
+      ccOff(name);
+      v.ch.send({ type: 'broadcast', event: 'cc', payload: { off: 1, by: name } });
+      return 'off';
+    }
+    if (!SR) { toast('Цей браузер не вміє розпізнавати мову. Субтитри працюють у Chrome та Edge.', true); return false; }
+    ccOn(Date.now(), name);
+    toast(v.cc.local === true
+      ? '💬 Субтитри ввімкнено для всієї кімнати. Мова розпізнається на цьому комп\'ютері.'
+      : '💬 Субтитри ввімкнено для всієї кімнати. Мову розпізнає служба браузера (у Chrome — Google): не диктуйте персональних даних.');
+    return 'on';
+  }
+
+  /** Чи браузер розпізнає українську прямо на пристрої (Chrome 139+). Нічого не завантажує. */
+  async function ccCheckLocal() {
+    if (v.cc.local !== null) return;
+    v.cc.local = false;
+    try {
+      if (typeof SR.available === 'function') v.cc.local = (await SR.available({ langs: [CC_LANG], processLocally: true })) === 'available';
+    } catch (_) { /* старий браузер */ }
+  }
+
+  /** Розпізнаємо, лише поки субтитри ввімкнено, ми в кімнаті й мікрофон увімкнено. */
+  async function ccSync() {
+    const want = !!(SR && v.cc.on && v.inRoom && v.ch && v.status === 'live' && v.mic && !v.muted && !v.cc.fail);
+    if (!want) return ccStop();
+    if (v.cc.sr && v.cc.track === v.mic) return;
+    ccStop();
+    await ccCheckLocal();
+    if (!v.cc.on || !v.mic || v.muted || v.cc.sr) return;
+    // Перезапусків забагато (мережа, служба) — пауза, щоб не смикати мікрофон по колу
+    const now = Date.now();
+    v.cc.restarts = v.cc.restarts.filter((t) => now - t < 15000);
+    if (v.cc.restarts.length >= 6) { clearTimeout(v.cc.timer); v.cc.timer = setTimeout(ccSync, 8000); return; }
+    v.cc.restarts.push(now);
+    const sr = new SR();
+    sr.lang = CC_LANG;
+    sr.continuous = true;
+    sr.interimResults = true;
+    sr.maxAlternatives = 1;
+    if (v.cc.local) { try { sr.processLocally = true; } catch (_) { /* немає такого поля */ } }
+    sr.onresult = (e) => {
+      if (v.cc.sr !== sr) return;
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        const text = (r[0]?.transcript || '').trim();
+        if (!text) continue;
+        if (r.isFinal) { ccSend(text, true); v.cc.interim = ''; } else interim += (interim ? ' ' : '') + text;
+      }
+      if (!interim) return;
+      v.cc.interim = interim;
+      const wait = CC_INTERIM_MS - (Date.now() - v.cc.sentAt);
+      clearTimeout(v.cc.timer);
+      const go = () => { if (v.cc.sr === sr && v.cc.interim) { v.cc.sentAt = Date.now(); ccSend(v.cc.interim, false); } };
+      if (wait <= 0) go(); else v.cc.timer = setTimeout(go, wait);
+    };
+    sr.onerror = (e) => {
+      const err = e?.error || '';
+      if (err === 'no-speech' || err === 'aborted') return;   // тиша чи наша ж зупинка — onend перезапустить
+      if (err === 'language-not-supported' && v.cc.local) { v.cc.local = false; return; }   // на пристрої моделі нема — через службу
+      if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'language-not-supported') {
+        v.cc.fail = err;
+        toast(err === 'language-not-supported' ? 'Браузер не розпізнає українську — ваші слова в субтитрах не з\'являться.'
+          : 'Браузер не дав розпізнавати мову — ваші слова в субтитрах не з\'являться. Колег ви бачите.', true);
+        issue('cc_fail', { err });
+        emit();
+      } else if (err === 'network') issue('cc_network', { local: !!v.cc.local });
+    };
+    sr.onend = () => {
+      if (v.cc.sr !== sr) return;
+      v.cc.sr = null;
+      v.cc.track = null;
+      if (v.cc.interim) { ccSend(v.cc.interim, true); v.cc.interim = ''; }   // недоказане — не губимо
+      setTimeout(ccSync, 250);   // Chrome сам зупиняє розпізнавання після тиші — продовжуємо
+    };
+    v.cc.sr = sr;
+    v.cc.track = v.mic;
+    try {
+      // Chrome 135+ розпізнає саме нашу доріжку (обраний мікрофон, ехоподавлення); старіший — основний мікрофон
+      sr.start(v.mic);
+    } catch (_) {
+      try { sr.start(); } catch (e) { v.cc.sr = null; v.cc.track = null; console.warn('[voice] cc start', e); }
+    }
+    emit();
+  }
+
+  function ccStop() {
+    clearTimeout(v.cc.timer);
+    const sr = v.cc.sr;
+    if (!sr) return;
+    v.cc.sr = null;
+    v.cc.track = null;
+    if (v.cc.interim) { ccSend(v.cc.interim, true); v.cc.interim = ''; }
+    try { sr.abort(); } catch (_) { /* уже зупинено */ }
+    emit();
   }
 
   /* ───────── показ екрана ───────── */
@@ -1340,6 +1530,11 @@ export function createVoice({ sb, me, name, role = '', toast = () => {}, onChang
     say: (payload) => (v.ch ? v.ch.send({ type: 'broadcast', event: 'room', payload: { ...payload, from_key: v.key } }) : Promise.resolve('closed')),
     startRecording,
     stopRecording,
+    /** Субтитри для всієї кімнати: 'on' | 'off' | false. */
+    toggleCc,
+    /** Усе розпізнане з початку субтитрів у цій кімнаті: [{ at, name, text }] (лише в пам'яті). */
+    get ccLog() { return v.cc.log.map(({ at, name: n, text }) => ({ at, name: n, text })); },
+    get ccView() { return ccView(); },
     get recording() { return !!v.rec; },
     unlock,
     /** «Я тут» — скинути відлік тиші. */

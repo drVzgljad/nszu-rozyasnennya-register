@@ -1876,3 +1876,16 @@ button.sp-rev-mini.is-todo:hover, button.sp-rev-mini.is-todo:focus-visible { out
           mask: var(--wave-h) repeat-x 0 0 / 16px 6px, var(--wave-h) repeat-x 0 100% / 16px 6px,
                 var(--wave-v) repeat-y 0 0 / 6px 16px, var(--wave-v) repeat-y 100% 0 / 6px 16px;
 }
+
+/* Субтитри голосової кімнати (21.12.2026): блок під панеллю, останні фрази й те, що кажуть зараз */
+.spv-btn.spv-ghost.is-on[data-act="cc"] { background: var(--accent-soft, #e8f0fe); border-color: var(--accent, #1a73e8); color: var(--accent-dark, #174ea6); }
+.spv-cc { margin: 8px 0 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, #fff); color: var(--ink); overflow: hidden; }
+.spv-cc-head { padding: 6px 10px; font-size: 12.5px; font-weight: 700; border-bottom: 1px solid var(--line); background: var(--soft, #f6f7f9); }
+.spv-cc-head span { font-weight: 500; color: var(--muted); }
+.spv-cc-body { max-height: 220px; overflow-y: auto; padding: 4px 10px 8px; }
+.spv-cc-line { margin: 6px 0 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.spv-cc-line b { margin-right: 6px; }
+.spv-cc-line time { margin-right: 6px; font-size: 11.5px; color: var(--muted); }
+.spv-cc-line.is-me b { color: var(--accent, #1a73e8); }
+.spv-cc-line.is-live span { color: var(--muted); font-style: italic; }
+.spv-cc-empty { margin: 6px 0 0; font-size: 13px; color: var(--muted); }

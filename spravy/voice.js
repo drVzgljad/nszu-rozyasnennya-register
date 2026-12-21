@@ -45,9 +45,12 @@
  * - Показ екрана з вкладки (25.11.2026): у вкладці «Справ» і кабінету знову є 🖥 — команда йде у вікно, а
  *   там браузер вимагає клік: вікно просить «🖥 Обрати, що показати». Екран спікера відкривається в
  *   окремому вікні (../voice/screen-win.js) — розгорнути, згорнути, на весь екран.
+ * - 💬 Субтитри (21.12.2026): кнопка вмикає їх для всієї кімнати (рушій, toggleCc), текст — у блоці під
+ *   панеллю (#spvCc, лише там, де тримають голос). «⬇ Текст» зберігає розпізнане файлом на свій комп'ютер;
+ *   у базу текст не йде.
  */
 
-import { createVoice, netInfo } from '../zviazok/voice.js?v=20261130b';
+import { createVoice, netInfo } from '../zviazok/voice.js?v=20261221a';
 import { greetFor, playClip, CHIME } from '../zviazok/greet.js?v=20261117a';
 import { openMicPicker } from '../zviazok/mic-picker.js?v=20261130b';
 import { createMeeting } from '../zviazok/meeting.js?v=20261103a';
@@ -146,7 +149,8 @@ const v = {
   bus: null,           // BroadcastChannel ../voice/link.js: ця вкладка — «голос» для інших вкладок
   watch: null,         // { since, saw } — дивимось чужий екран без голосу
   scrStarting: false,  // показ саме починається (ще не live) — не виходити з кімнати
-  seenPresenter: ''    // про чий показ уже підказали
+  seenPresenter: '',   // про чий показ уже підказали
+  ccEl: null           // блок субтитрів під панеллю
 };
 
 const holds = () => v.win || v.local;   // ця панель тримає голос (вікно або вкладка на запасному шляху)
@@ -180,12 +184,19 @@ export function initVoice(opts) {
   v.root.after(host);
   v.scr = createScreenWin();
   v.stage = createStage(host, { onStop: () => v.eng.toggleShare(), onPop: () => v.scr.open() });
-  v.eng = createVoice({ sb: v.sb, me: v.me, name: v.name, role: v.role, toast: v.toast, onMsg: onRoomMsg, onChange: (s) => {
+  v.ccEl = document.createElement('section');
+  v.ccEl.className = 'spv-cc';
+  v.ccEl.setAttribute('aria-label', 'Субтитри');
+  v.ccEl.setAttribute('aria-live', 'polite');
+  v.ccEl.hidden = true;
+  v.root.after(v.ccEl);
+  v.eng = createVoice({ sb: v.sb, me: v.me, name: v.name, role: v.role, toast: v.toast, onMsg: onRoomMsg, onCc: renderCc, onChange: (s) => {
     v.vs = s;
     watchTet(s);
     watchSilent(s);
     notePresenter(s);
     render();
+    if (v.eng && (s.cc?.on || !v.ccEl?.hidden)) renderCc(v.eng.ccView);
     publishHost();
     // Вкладка «лише дивиться»: відео тут немає (воно в голосовому вікні) — сцену не показуємо
     v.stage.update(holds() ? s : null);
@@ -323,7 +334,7 @@ function api() {
     },
     get tet() { return v.tet ? 'дорадча' : ''; },
     /** Щось у панелі вимагає дії — голосове вікно розгортає її зі значка (25.11.2026). */
-    get needs() { return !!(v.tetAsk || v.knocks.length || v.vs?.status === 'error' || false); },
+    get needs() { return !!(v.tetAsk || v.knocks.length || v.vs?.status === 'error' || v.vs?.cc?.on || false); },
     get tetAsk() { return v.tetAsk?.from_id || ''; }
   };
 }
@@ -1304,6 +1315,8 @@ async function onClick(e) {
   if (act === 'mic') await v.eng.toggleMic();
   else if (act === 'deaf') await v.eng.toggleDeaf();
   else if (act === 'screen') { await v.eng.toggleShare(); render(); }
+  else if (act === 'cc') { v.eng.toggleCc(); renderCc(v.eng.ccView); render(); }
+  else if (act === 'cctxt') saveCc();
   else if (act === 'meet') { await v.meet.start({ topic: v.eng.topic, label: roomTitle() }); render(); }
   else if (act === 'meetend') { await v.meet.finish(); render(); }
   else if (act === 'leave' && v.tet && !v.win) await leaveTet();
@@ -1373,6 +1386,9 @@ function render() {
        <button type="button" class="spv-btn spv-icon${s.micSilent ? ' is-off' : ''}" data-act="micpick" title="Обрати мікрофон і перевірити, чи він вас чує">⚙</button>
        ${v.demo ? `<button type="button" class="spv-btn spv-ghost" data-act="greetdemo" title="Демо: колега заходить у голосову кімнату вперше за день — привітання на ім'я">▶ Перший вхід</button>
        <button type="button" class="spv-btn spv-ghost" data-act="chimedemo" title="Демо: колега заходить удруге за день — мелодійний дзвінок">▶ Повторний вхід</button>` : ''}
+       ${s.canCc || s.cc?.on ? `<button type="button" class="spv-btn spv-ghost${s.cc?.on ? ' is-on' : ''}" data-act="cc" aria-pressed="${!!s.cc?.on}"
+         title="${s.cc?.on ? 'Вимкнути субтитри для всієї кімнати' : 'Субтитри для всієї кімнати: що кожен каже з увімкненим мікрофоном, бачать усі. Текст нікуди не зберігається'}">💬 ${s.cc?.on ? 'Субтитри увімк.' : 'Субтитри'}</button>` : ''}
+       ${s.cc?.count ? '<button type="button" class="spv-btn spv-ghost" data-act="cctxt" title="Зберегти розпізнаний текст файлом на цей комп\'ютер">⬇ Текст</button>' : ''}
        ${s.canRecord && !(s.recording && !s.recording.me) ? (s.recording?.me
          ? '<button type="button" class="spv-btn spv-rec is-on" data-act="meetend" aria-pressed="true" title="Іде запис. Натисніть, щоб зупинити й зберегти нараду — протокол підготує Claude"><i class="rec-dot" aria-hidden="true"></i>Кінець наради</button>'
          : '<button type="button" class="spv-btn spv-rec" data-act="meet" aria-pressed="false" title="Почати нараду: увімкнеться запис, усіх у кімнаті буде попереджено"><i class="rec-dot" aria-hidden="true"></i>Нарада</button>') : ''}
@@ -1398,6 +1414,42 @@ function render() {
     ${presenterHTML(s, w)}
     <div class="spv-actions">${screenBtnHTML(s, w)}${btns}${visitBtnsHTML(s)}</div>
     ${v.showDepts ? deptsHTML() : ''}</div>`;
+}
+
+/* ───────────────────────── субтитри ───────────────────────── */
+
+const hhmm = (t) => new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+const short = (n) => (n || '').split(/\s+/).filter(Boolean).slice(0, 2).join(' ') || 'Колега';
+
+/** Блок субтитрів: останні фрази й те, що люди кажуть саме зараз. Перемальовується окремо від панелі. */
+function renderCc(c) {
+  const el = v.ccEl;
+  if (!el) return;
+  if (!c?.on || !holds()) { el.hidden = true; el.innerHTML = ''; return; }
+  const row = (x, live) => `<p class="spv-cc-line${x.me ? ' is-me' : ''}${live ? ' is-live' : ''}"><b>${esc(x.me ? 'Ви' : short(x.name))}</b>${live ? '' : `<time>${hhmm(x.at)}</time>`}<span>${esc(x.text)}${live ? '…' : ''}</span></p>`;
+  const body = [...c.lines.map((x) => row(x, false)), ...c.live.map((x) => row(x, true))].join('');
+  const mine = v.vs?.cc?.fail ? '⚠ Ваші слова браузер не розпізнає' : v.vs?.muted ? 'Ваші слова з\'являться, коли ввімкнете мікрофон' : '';
+  el.innerHTML = `<div class="spv-cc-head">💬 Субтитри${mine ? ` · <span>${esc(mine)}</span>` : ''}</div>
+    <div class="spv-cc-body">${body || '<p class="spv-cc-empty">Говоріть — текст з\'явиться тут.</p>'}</div>`;
+  el.hidden = false;
+  const b = el.querySelector('.spv-cc-body');
+  b.scrollTop = b.scrollHeight;
+}
+
+/** «⬇ Текст»: розпізнане — файлом на цей комп'ютер (у базу й сховище не йде). */
+function saveCc() {
+  const log = v.eng?.ccLog || [];
+  if (!log.length) return v.toast('Ще нічого не розпізнано', true);
+  const d = new Date(log[0].at);
+  const head = `Субтитри · ${roomTitle()} · ${d.toLocaleDateString('uk-UA')}\n(автоматичне розпізнавання мови, можливі помилки)\n\n`;
+  const text = head + log.map((l) => `[${new Date(l.at).toLocaleTimeString('uk-UA')}] ${l.name || 'Колега'}: ${l.text}`).join('\n') + '\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  const p2 = (n) => String(n).padStart(2, '0');
+  a.download = `субтитри_${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.txt`;
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
 /** Довго мовчите з увімкненим мікрофоном — попередження з відліком (рушій вимкне мікрофон сам). */
