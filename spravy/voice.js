@@ -53,7 +53,7 @@
 import { createVoice, netInfo } from '../zviazok/voice.js?v=20261221a';
 import { greetFor, playClip, CHIME } from '../zviazok/greet.js?v=20261117a';
 import { openMicPicker } from '../zviazok/mic-picker.js?v=20261130b';
-import { createMeeting } from '../zviazok/meeting.js?v=20261103a';
+import { createMeeting } from '../zviazok/meeting.js?v=20261221b';
 import { createStage } from '../zviazok/stage.js?v=20261125b';
 import { createScreenWin } from '../voice/screen-win.js?v=20261125b';
 import { openVoiceWindow, voiceWin, onVoiceWin, sendVoiceCmd, focusVoiceWindow, voiceWinRef, BUS, HEARTBEAT } from '../voice/link.js?v=20261125d';
