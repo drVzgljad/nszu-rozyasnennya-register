@@ -27,6 +27,7 @@
  */
 import { initVoice, setVoiceDept } from './voice.js?v=20261221b';
 import { initRoomChat, setRoomChatDept } from './room-chat.js?v=20261217b';
+import { initMeetings, setMeetingsDept } from './narady.js?v=20261221a';
 // Свій журнал АСКОД (xlsx) — кнопка «📥 Журнал АСКОД»; розбір — ../pmg-askod-journal.js
 import { initAskodUpload } from './askod-upload.js?v=20261126a';
 // Контролька департаменту (xlsx) — кнопка «🎯 Контролька»: позначка «На контролі» (migration_2026-11-09_case_control.sql)
@@ -673,6 +674,9 @@ async function boot() {
   setupRoomScope();
   initVoice({ sb: state.sb, me: state.me, name: myName(), dept: roomTarget(), role: state.profile.role || '', depts: DEPARTMENTS, toast });
   initRoomChat({ sb: state.sb, me: state.me, name: myName(), dept: roomTarget(), toast });
+  // Наради із записом (narady.js, 21.12.2026): протоколи, доручення, транскрипти відділу
+  initMeetings({ sb: state.sb, dept: () => state.dept, toast, openCase: (id) => openCase(id),
+    caseTitle: (id) => { const c = state.cases.find((x) => x.id === id); return c ? (c.subject || c.in_no || 'картка') : ''; } });
   // Зайшли в гості в кімнату іншого відділу («🚪 В гості» чи «Двері відділів» на головній) —
   // чат під панеллю теж того відділу; повернулися — знову свій (17.11.2026)
   window.addEventListener('pmg:voice-room', (e) => { if (e.detail?.dept) setRoomChatDept(e.detail.dept); });
@@ -815,6 +819,25 @@ function bootDemo() {
   applyUrlParams();
   initVoice({ demo: true, name: myName(), dept: DEPARTMENTS[1], depts: DEPARTMENTS, toast });
   initRoomChat({ demo: true, name: myName() });
+  {
+    // Демо-нарада: вигадані люди й зміст (справжні протоколи — лише в базі)
+    const t0 = Date.now() - 2 * 864e5, demoCase = state.cases[0];
+    initMeetings({ demo: true, toast, openCase: (id) => openCase(id),
+      caseTitle: (id) => { const c = state.cases.find((x) => x.id === id); return c ? (c.subject || 'картка') : ''; },
+      rows: [
+        { id: 'demo-m1', title: 'Планування тижня (демо)', room_label: 'Кімната відділу', started_by_name: 'Олена Приклад', status: 'protocol',
+          started_at: new Date(t0).toISOString(), ended_at: new Date(t0 + 35 * 6e4).toISOString(),
+          participants: [{ name: 'Олена Приклад' }, { name: 'Ірина Зразок' }, { name: 'Петро Тестовий' }],
+          tracks: [{ path: 'x/1.webm' }, { path: 'x/2.webm' }, { kind: 'captions', lines: [
+            { offset_ms: 4000, name: 'Олена Приклад', text: 'Добрий день, колеги. Почнемо з листів на цей тиждень.' },
+            { offset_ms: 62000, name: 'Ірина Зразок', text: 'Відповідь закладу готова, сьогодні передам на погодження.' }] }],
+          protocol: '# Протокол наради (демо)\n\n**Присутні:** Олена Приклад, Ірина Зразок, Петро Тестовий\n\n## Вирішили\n1. Відповідь закладу — на погодження до кінця дня.\n2. Довідку для керівництва підготувати до п\'ятниці.\n\n## Доручення\n- **Ірина Зразок** — передати відповідь на погодження, строк сьогодні.',
+          case_ids: demoCase ? [demoCase.id] : [] },
+        { id: 'demo-m2', title: 'Коротка нарада (демо)', room_label: 'Кімната відділу', started_by_name: 'Петро Тестовий', status: 'uploaded',
+          started_at: new Date(Date.now() - 40 * 6e4).toISOString(), ended_at: new Date(Date.now() - 25 * 6e4).toISOString(),
+          participants: [{ name: 'Петро Тестовий' }, { name: 'Олена Приклад' }], tracks: [{ path: 'x/1.webm' }] }
+      ] });
+  }
   initAskodUpload({ demo: true, name: myName(), dept: () => state.dept, toast, cases: () => state.cases, people: () => state.people, reload: async () => render() });
   initControlUpload({ demo: true, name: myName(), dept: () => state.dept, toast, cases: () => state.cases, people: () => state.people,
     demoEvent: (id, body) => (state.demoEvents[id] ||= []).push({ id: crypto.randomUUID(), case_id: id, created_at: new Date().toISOString(), author_name: myName(), kind: 'system', body }),
@@ -853,6 +876,7 @@ function setupDeptPicker() {
     setTitle(state.dept);
     setVoiceDept(roomTarget());
     setRoomChatDept(roomTarget());
+    setMeetingsDept();
     await loadPeople();
     await loadCases();
   });

@@ -1889,3 +1889,36 @@ button.sp-rev-mini.is-todo:hover, button.sp-rev-mini.is-todo:focus-visible { out
 .spv-cc-line.is-me b { color: var(--accent, #1a73e8); }
 .spv-cc-line.is-live span { color: var(--muted); font-style: italic; }
 .spv-cc-empty { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+
+/* Наради із записом (narady.js, 21.12.2026): згорнутий блок під чатом відділу */
+.spm { margin: -6px 0 14px; border: 1px solid var(--spv-line); border-radius: 14px; background: var(--spv-bg); color: var(--ink); overflow: hidden; }
+.spm-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 14px; cursor: pointer; list-style: none; }
+.spm-head::-webkit-details-marker { display: none; }
+.spm-head::before { content: '▸'; color: var(--muted); transition: transform .15s; }
+.spm > details[open] > .spm-head::before { transform: rotate(90deg); }
+.spm-head:hover { background: color-mix(in srgb, var(--spv-line) 35%, transparent); }
+.spm-h { font-weight: 700; white-space: nowrap; }
+.spm-n { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--spv-off-ink); color: #fff; font-size: 12px; font-weight: 800; text-align: center; }
+.spm-new { font-size: 12px; font-weight: 700; color: var(--spv-live); }
+.spm-hint { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spm-body { padding: 0 12px 10px; }
+.spm-list { list-style: none; margin: 0; padding: 0; }
+.spm-item { border-top: 1px solid var(--spv-line); }
+.spm-item > details > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 0; cursor: pointer; font-size: 14px; }
+.spm-when { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.spm-title { flex: 1 1 200px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.spm-status { font-size: 12.5px; white-space: nowrap; color: var(--muted); }
+.spm-status.is-protocol { color: var(--spv-live); font-weight: 700; }
+.spm-status.is-failed { color: #c0392b; }
+.spm-meta { margin: 0 0 6px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.spm-part { margin: 6px 0; border: 1px solid var(--spv-line); border-radius: 10px; background: var(--surface, #fff); }
+.spm-part > summary { padding: 6px 10px; cursor: pointer; font-size: 13.5px; font-weight: 700; }
+.spm-md { padding: 2px 12px 10px; max-height: 420px; overflow-y: auto; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.spm-md h4, .spm-md h5, .spm-md h6 { margin: 10px 0 4px; font-size: 14.5px; }
+.spm-md p { margin: 4px 0; }
+.spm-md ul, .spm-md ol { margin: 4px 0; padding-left: 22px; }
+.spm-md hr { border: 0; border-top: 1px solid var(--spv-line); margin: 8px 0; }
+.spm-cases { margin: 6px 0; font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.spm-case { padding: 3px 9px; border: 1px solid var(--spv-line); border-radius: 999px; background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spm-case:hover { border-color: var(--accent, #1a73e8); }
+.spm-wait { margin: 6px 0 8px; font-size: 13px; color: var(--muted); }
