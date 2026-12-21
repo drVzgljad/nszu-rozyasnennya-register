@@ -8,6 +8,10 @@
  * закріплює значок сам (voice-window.js). Значок живе, поки відкрите голосове вікно, — те можна
  * згорнути. Де Chrome дозволяє автоматичний PiP для дзвінків (mediaSession 'enterpictureinpicture'),
  * значок вискакує й сам. Де Document PiP немає (Firefox, телефони) — бейдж на сторінках порталу.
+ *
+ * 21.12.2026: значок, закритий людиною (хрестик вікна), автоматичний PiP більше не повертає — він
+ * вискакував на кожному переході між вкладками, і «вікно не закривалося». Знову відкриє його лише
+ * явна дія: open({ user: true }) (кнопка «📌» чи вхід у кімнату).
  */
 import { PILL_CSS, pillHTML } from './pill.js?v=20261125e';
 
@@ -22,9 +26,13 @@ export function createPip({ getState, act, onToggle = () => {} }) {
   let pw = null;
   let opening = null;
   let lastHtml = '';
+  let closing = false;      // закриваємо самі (вихід з кімнати), а не людина
+  let dismissed = false;    // людина закрила значок — автоматично не повертаємо
 
-  async function open() {
+  async function open({ user = true } = {}) {
     if (!supported) return false;
+    if (!user && dismissed) return false;
+    if (user) dismissed = false;
     if (pw) return true;
     if (opening) return opening;
     opening = (async () => {
@@ -40,7 +48,11 @@ export function createPip({ getState, act, onToggle = () => {} }) {
         const b = e.target.closest('button[data-pm]');
         if (b) act(b.dataset.pm);
       });
-      pw.addEventListener('pagehide', () => { pw = null; lastHtml = ''; onToggle(false); });
+      pw.addEventListener('pagehide', () => {
+        if (!closing) dismissed = true;
+        closing = false;
+        pw = null; lastHtml = ''; onToggle(false);
+      });
       lastHtml = '';
       update();
       onToggle(true);
@@ -59,14 +71,15 @@ export function createPip({ getState, act, onToggle = () => {} }) {
 
   /** Автоматичний значок, коли людина йде з голосового вікна (Chrome для дзвінків; деінде мовчки не спрацює). */
   try {
-    navigator.mediaSession?.setActionHandler?.('enterpictureinpicture', () => { if (getState().inRoom) open(); });
+    navigator.mediaSession?.setActionHandler?.('enterpictureinpicture', () => { if (getState().inRoom) open({ user: false }); });
   } catch (_) { /* браузер не знає такої дії */ }
 
   return {
     supported,
     open,
     update,
-    close: () => { try { pw?.close(); } catch (_) { /* уже закрите */ } },
-    get isOpen() { return !!pw; }
+    close: () => { if (!pw) return; closing = true; try { pw.close(); } catch (_) { closing = false; /* уже закрите */ } },
+    get isOpen() { return !!pw; },
+    get dismissed() { return dismissed; }
   };
 }

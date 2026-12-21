@@ -57,7 +57,7 @@ import { createMeeting } from '../zviazok/meeting.js?v=20261221b';
 import { createStage } from '../zviazok/stage.js?v=20261125b';
 import { createScreenWin } from '../voice/screen-win.js?v=20261125b';
 import { openVoiceWindow, voiceWin, onVoiceWin, sendVoiceCmd, focusVoiceWindow, voiceWinRef, BUS, HEARTBEAT } from '../voice/link.js?v=20261125d';
-import { createPip } from '../voice/pip.js?v=20261125e';
+import { createPip } from '../voice/pip.js?v=20261221a';
 
 const MANY = 10;               // з такої кількості попереджаємо: пряма схема важчає
 const LS_OFF = 'spravy-voice-off';
