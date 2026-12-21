@@ -1922,3 +1922,5 @@ button.sp-rev-mini.is-todo:hover, button.sp-rev-mini.is-todo:focus-visible { out
 .spm-case { padding: 3px 9px; border: 1px solid var(--spv-line); border-radius: 999px; background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spm-case:hover { border-color: var(--accent, #1a73e8); }
 .spm-wait { margin: 6px 0 8px; font-size: 13px; color: var(--muted); }
+.spm-del { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--spv-line); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.spm-del:hover { border-color: #c0392b; color: #c0392b; }

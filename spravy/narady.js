@@ -10,7 +10,10 @@
  *     без міграції розділу немає, решта працює);
  *   - субтитри (елемент tracks { kind: 'captions' } — пише zviazok/meeting.js).
  * Розшифровку робить завдання Windows PMG_Narady_Sync (будні, кожні 30 хв), тож «чекає розшифровки» — недовго.
- * Доступ — RLS рядка: відділ ініціатора й сам ініціатор. Модуль лише читає.
+ * Доступ — RLS рядка: відділ ініціатора й сам ініціатор.
+ * «🗑 Видалити» (21.12.2026): спершу звукові доріжки з кошика meetings, потім рядок
+ * (migration_2026-12-21b_meetings_delete.sql; без неї база нічого не видаляє — сторінка так і скаже).
+ * Файли, що вже лежать у вхідних (OneDrive), не чіпаємо.
  */
 
 const LIMIT = 30;
@@ -98,7 +101,8 @@ function itemHTML(r) {
         <span class="spm-status is-${esc(r.status)}" title="${esc(label)}">${ico} ${esc(label)}</span>
       </summary>
       <p class="spm-meta">Записував(-ла): ${esc(r.started_by_name || '—')}${people.length ? ` · учасники: ${esc(people.join(', '))}` : ''}${
-        audioCount(r) ? ` · доріжок: ${audioCount(r)}` : ''}${r.room_label && r.title ? ` · ${esc(r.room_label)}` : ''}</p>
+        audioCount(r) ? ` · доріжок: ${audioCount(r)}` : ''}${r.room_label && r.title ? ` · ${esc(r.room_label)}` : ''}
+        <button type="button" class="spm-del" data-del="${esc(r.id)}" title="Видалити нараду: запис, транскрипт, протокол і субтитри на порталі. Картки доручень лишаються">🗑 Видалити</button></p>
       ${parts.join('')}
     </details>
   </li>`;
@@ -150,12 +154,40 @@ async function load() {
   }
 }
 
+/** Видалити нараду: доріжки з кошика, потім рядок. Незворотно — спершу питаємо. */
+async function remove(id) {
+  const r = st.rows.find((x) => x.id === id);
+  if (!r) return;
+  const what = `${r.title || r.room_label || 'Нарада'} (${ddmm(r.started_at)}, ${hhmm(r.started_at)})`;
+  if (!confirm(`Видалити нараду «${what}»?\n\nЗ порталу зникнуть запис, транскрипт, субтитри й протокол. Відновити не можна.\nКартки доручень у «Справах» лишаються.`)) return;
+  if (st.demo) {
+    st.rows = st.rows.filter((x) => x.id !== id);
+    render();
+    return st.toast('🗑 Нараду видалено (демо: у базі нічого не змінено)');
+  }
+  const paths = (r.tracks || []).filter((t) => t && t.path).map((t) => t.path);
+  if (paths.length) {
+    // Доріжок уже може не бути (скрипт прибирає їх після розшифровки) — це не помилка
+    try { await st.sb.storage.from('meetings').remove(paths); } catch (_) { /* немає — і добре */ }
+  }
+  const { data, error } = await st.sb.from('dept_meetings').delete().eq('id', id).select('id');
+  if (error) return st.toast('Нараду не видалено: ' + error.message, true);
+  if (!data?.length) {
+    return st.toast('Нараду не видалено: база ще не дозволяє видаляти наради (потрібна міграція migration_2026-12-21b_meetings_delete.sql) або у вас немає прав на цю нараду.', true);
+  }
+  st.rows = st.rows.filter((x) => x.id !== id);
+  render();
+  st.toast('🗑 Нараду видалено з порталу');
+}
+
 /** opts: { sb, dept: () => відділ, openCase(id), caseTitle(id) → назва або '', toast } або { demo: true, rows }. */
 export function initMeetings(opts) {
   st.root = document.getElementById('spMeet');
   if (!st.root) return;
   Object.assign(st, opts);
   st.root.addEventListener('click', (e) => {
+    const del = e.target.closest('button[data-del]');
+    if (del) { e.preventDefault(); remove(del.dataset.del); return; }
     const b = e.target.closest('button[data-case]');
     if (!b) return;
     e.preventDefault();
