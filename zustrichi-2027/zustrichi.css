@@ -97,6 +97,7 @@
 .zm-badge { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; background: var(--zm-ok-soft); color: var(--zm-ok); }
 .zm-badge.draft { background: var(--zm-draft-soft); color: var(--zm-draft); }
 .zm-badge.route { background: var(--zm-route-soft); color: var(--zm-route); }
+.zm-badge.archive { background: var(--zm-route-soft); color: var(--zm-route); }
 .zm-item.outdated { border-left-style: dashed; }
 .zm-item.outdated .zm-a { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--zm-route); }
 .zm-item.flash { box-shadow: 0 0 0 3px var(--accent); transition: box-shadow .3s; }

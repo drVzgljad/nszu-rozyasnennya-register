@@ -119,21 +119,21 @@
       const s = STATUS[i.status];
       const upd = i.upd ? meetingOf(i.upd) : null;
       const note = upd
-        ? `<p class="zm-upd">Цю відповідь НСЗУ згодом уточнила на зустрічі № ${upd.n} (${fmtDate(upd.date)}).
-            <button type="button" class="action" data-go="${esc(i.upd)}">Чинна відповідь</button></p>`
+        ? `<p class="zm-upd">Не використовуйте цей текст: НСЗУ уточнила відповідь на зустрічі № ${upd.n} (${fmtDate(upd.date)}).
+            <button type="button" class="action" data-go="${esc(i.upd)}">Перейти до чинної відповіді</button></p>`
         : (i.upd_of ? `<p class="zm-upd-of">Уточнює попередні відповіді: ${i.upd_of.map((key) => {
             const m = meetingOf(key);
             return `<button type="button" class="link" data-go="${esc(key)}">зустріч № ${m.n}, ${fmtDate(m.date).slice(0, 5)}</button>`;
           }).join(', ')}.</p>` : '');
       return `<article class="zm-item ${s.cls}${i.upd ? ' outdated' : ''}" id="zm-${i._m.n}-${i.id}">
-        <div class="zm-meta"><span class="zm-badge ${s.cls}">${s.label}</span>
+        <div class="zm-meta">${upd ? '<span class="zm-badge archive">Архівна відповідь</span>' : ''}<span class="zm-badge ${s.cls}">${s.label}</span>
           <span>${st.meet.size === 1 ? '' : `№ ${i._m.n} · ${fmtDate(i._m.date).slice(0, 5)} · `}${esc(i.time)} · ${i.src === 'чат' ? 'чат' : 'голосом'}</span>
           <span>${hl(i.zoz, terms)}</span>
           <span>${esc(i.topic)}${i.pkg ? ' · пакет ' + esc(i.pkg) : ''}</span></div>
         <p class="zm-q">${hl(i.q, terms)}</p>
         ${i.a ? `<p class="zm-a">${hl(i.a, terms)}</p>` : '<p class="zm-a empty">Відповіді немає</p>'}
         ${note}
-        ${i.a ? `<div class="zm-actions"><button type="button" class="action" data-k="${k}">Скопіювати відповідь</button></div>` : ''}
+        ${i.a && !upd ? `<div class="zm-actions"><button type="button" class="action" data-k="${k}">Скопіювати відповідь</button></div>` : ''}
       </article>`;
     }).join('');
     $('zmList').querySelectorAll('button[data-go]').forEach((b) => b.addEventListener('click', () => goTo(b.dataset.go)));
@@ -146,6 +146,10 @@
   // Ключ «зустріч-id питання» (той самий, що в superseded.json і на відкритому сайті зустрічей)
   function meetingOf(key) {
     return data.meetings.find((m) => String(m.n) === key.split('-')[0]) || { n: key.split('-')[0], date: '' };
+  }
+
+  function itemOf(key) {
+    return (meetingOf(key).items || []).find((i) => String(i.id) === key.slice(key.indexOf('-') + 1));
   }
 
   function goTo(key) {
@@ -194,7 +198,8 @@
     const blocks = [
       { style: 'title', text: 'Питання закладів охорони здоров\'я на зустрічах щодо контрактування 2027' },
       { style: 'note', text: `${filterSummary()} Питань: ${list.length}. Сформовано ${fmtDate(new Date().toISOString().slice(0, 10))}. `
-        + 'Відповіді зняті з автоматичного транскрипту й чату зустрічей; «Проєкт відповіді» - напрацювання відділу, а не позиція НСЗУ.' },
+        + 'Відповіді зняті з автоматичного транскрипту й чату зустрічей; «Проєкт відповіді» - напрацювання відділу, а не позиція НСЗУ.'
+        + (list.some((i) => i.upd) ? ` Згодом уточнено відповідей: ${list.filter((i) => i.upd).length}; у них спершу подано чинну відповідь, попередню позначено «Архівна відповідь».` : '') },
     ];
     const item = (i, num) => {
       const meta = [`Зустріч № ${i._m.n}, ${fmtDate(i._m.date)}${i.time ? `, ${i.time}` : ''}`, i.src === 'чат' ? 'чат' : 'голосом', STATUS[i.status].label];
@@ -202,8 +207,19 @@
       if (i.pkg) meta.push('пакет ' + i.pkg);
       blocks.push({ style: 'h2', text: `${num}. ${i.q}` });
       blocks.push({ style: 'note', text: meta.join(' · ') });
-      blocks.push({ style: 'p', indent: true, text: i.a || 'Відповіді немає.' });
-      if (i.upd) blocks.push({ style: 'note', text: `Відповідь згодом уточнено на зустрічі № ${meetingOf(i.upd).n}.` });
+      if (!i.upd) {
+        blocks.push({ style: 'p', indent: true, text: i.a || 'Відповіді немає.' });
+        return;
+      }
+      // Уточнена відповідь: спершу чинна, стара - нижче з позначкою (історію не прибираємо)
+      const m = meetingOf(i.upd), now = itemOf(i.upd);
+      blocks.push({ style: 'p', indent: true, runs: [
+        { text: `Чинна відповідь (зустріч № ${m.n}, ${fmtDate(m.date)}). `, bold: true },
+        { text: now && now.a ? now.a : 'Дивіться реєстр цієї зустрічі.' }] });
+      if (now) blocks.push({ style: 'note', text: `Відповідь дано на питання: «${now.q}»` });
+      blocks.push({ style: 'note', runs: [
+        { text: `Архівна відповідь (зустріч № ${i._m.n}, ${fmtDate(i._m.date)}), не використовувати. `, bold: true },
+        { text: i.a || 'Відповіді немає.' }] });
     };
     const topics = [...new Set(sorted.map((i) => i.topic))];
     if (byTopic && topics.length > 1) {
