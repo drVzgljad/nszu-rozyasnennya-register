@@ -240,12 +240,16 @@ async function loadDatabaseData() {
 
   // 1a. Мої справи — плитки «Активні / Гарячі / Прострочені» рахують їх, а не
   // архівні доручення СКО-Д (з 03.11.2026, як головна сторінка)
-  const { data: cases, error: casesErr } = await sb
-    .from('dept_cases')
-    .select('id, in_no, subject, correspondent, reply_kind, stage, deadline, out_no, project_no, case_kind, assigned_by, event_at, merged_into')
-    .eq('executor_id', currentUser.id)
-    .neq('stage', 'done')
-    .order('deadline', { ascending: true, nullsFirst: false });
+  // Кілька виконавців (migration_2026-12-22_case_co_executors.sql); без міграції — лише головний
+  const mineCases = (co) => {
+    const q = sb.from('dept_cases')
+      .select('id, in_no, subject, correspondent, reply_kind, stage, deadline, out_no, project_no, case_kind, assigned_by, event_at, merged_into');
+    return (co ? q.or(`executor_id.eq.${currentUser.id},co_executor_ids.cs.{${currentUser.id}}`) : q.eq('executor_id', currentUser.id))
+      .neq('stage', 'done')
+      .order('deadline', { ascending: true, nullsFirst: false });
+  };
+  let { data: cases, error: casesErr } = await mineCases(true);
+  if (casesErr) ({ data: cases, error: casesErr } = await mineCases(false));
   if (casesErr) console.error("Error loading cases:", casesErr);
   myCases = cases || [];
 
@@ -784,8 +788,10 @@ function populateSyncCases() {
   if (!select) return;
   const keep = select.value || 'new';
   const open = deptCases.filter((c) => c.stage !== 'done' && (c.case_kind || 'askod') !== 'askod');
-  const mine = open.filter((c) => c.executor_id === currentUser?.id);
-  const others = open.filter((c) => c.executor_id !== currentUser?.id);
+  const myIds = new Set(myCases.map((c) => c.id));   // і ті, де я не головний, а ще один виконавець
+  const isMyCase = (c) => c.executor_id === currentUser?.id || myIds.has(c.id);
+  const mine = open.filter(isMyCase);
+  const others = open.filter((c) => !isMyCase(c));
   const optHTML = (c) => {
     const k = CASE_KIND_INFO[c.case_kind] || CASE_KIND_INFO.task;
     const subj = (c.subject || '').length > 70 ? c.subject.slice(0, 70) + '…' : (c.subject || '');

@@ -10,9 +10,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>НавігаторПМГ26 | Офіс відділу</title>
   <link rel="stylesheet" href="../styles.css?v=20260808b">
-  <link rel="stylesheet" href="spravy.css?v=20261221d">
+  <link rel="stylesheet" href="spravy.css?v=20261222a">
   <link rel="stylesheet" href="../auth-v2.css?v=20261202a">
-  <script type="module" src="../auth-v2.js?v=20261220a"></script>
+  <script type="module" src="../auth-v2.js?v=20261222a"></script>
 </head>
 <!-- Розділ закритий: справи відділу. Оверлей «Доступ обмежено» вставляє сам
      auth-v2.js. Самі справи — у Supabase під RLS (свій відділ + керівництво),
@@ -266,6 +266,7 @@
             <option value="pi">ПІ</option><option value="info">До відома</option><option value="other">Інше</option>
           </select></label>
         <label class="sp-f"><span>Виконавець</span><select name="executor_name" id="spNewExecutor"></select></label>
+        <div class="sp-wide" id="spNewCo" data-for="askod task project"></div>
         <label class="sp-f sp-wide" data-for="askod project"><span>Головний виконавець (департамент / управління / відділ)</span>
           <input name="lead_unit" list="spNewLeadUnits"></label>
         <datalist id="spNewLeadUnits">
@@ -327,6 +328,6 @@
 
   <a class="back-to-top" href="#top" aria-label="Повернутися на початок сторінки">↑ Верх</a>
   <script src="../pmg-askod-journal.js?v=20261126a" defer></script>
-  <script type="module" src="spravy.js?v=20261221f"></script>
+  <script type="module" src="spravy.js?v=20261222a"></script>
 </body>
 </html>

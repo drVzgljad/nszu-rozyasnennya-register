@@ -1228,7 +1228,7 @@ async function saveCase(id, patch) {
   if (state.openId === id) { renderDrawerHead(c); await loadEvents(id); }
   if (toSz) await autoLinkSzSent(c);
   // 🧩 Приєднані справи тригер бази щойно підтягнув за головною — забрати їхній новий стан
-  if (membersOf(id).length && ['stage', 'executor_name', 'executor_id', 'out_no', 'out_date'].some((k) => k in patch)) loadCases();
+  if (membersOf(id).length && ['stage', 'executor_name', 'executor_id', 'co_executor_names', 'out_no', 'out_date'].some((k) => k in patch)) loadCases();
   return true;
 }
 
@@ -1248,6 +1248,8 @@ function demoLog(c, prev) {
   if (c.lead_unit !== prev.lead_unit || c.our_role !== prev.our_role) ev('system', `Головний виконавець: ${c.lead_unit || '—'}${c.our_role ? ` (${ROLE_LABEL[c.our_role].toLowerCase()})` : ''}`);
   if (c.version !== prev.version && c.version) ev('version', `Чернетка v${c.version}`);
   if (c.executor_name !== prev.executor_name) ev('executor', `Виконавець: ${c.executor_name || '—'}`);
+  coNames(c).filter((n) => !coNames(prev).includes(n)).forEach((n) => ev('executor', `Ще виконавець: ${n}`));
+  coNames(prev).filter((n) => !allExecutors(c).includes(n)).forEach((n) => ev('executor', `Знято виконавця: ${n}`));
   if (c.review_passed !== prev.review_passed) ev('review', c.review_passed ? 'Рецензію пройдено' : 'Рецензію знято');
   if (!!c.on_control !== !!prev.on_control) ev('system', c.on_control ? `🎯 Поставлено на контроль${c.control_note ? ' — ' + c.control_note : ''}` : '🎯 Знято з контролю');
 }
@@ -1324,8 +1326,35 @@ async function loadEvents(caseId) {
 
 /* ───────────────────────── дошка ───────────────────────── */
 
-/** Моя справа: за id виконавця, а для справ без id — за ПІБ. */
+/**
+ * Кілька виконавців на один лист (migration_2026-12-22_case_co_executors.sql). Головний — executor_name / executor_id,
+ * ще виконавці — паралельні масиви co_executor_names / co_executor_ids. Поки міграції немає, полів у рядку немає
+ * й поле «Ще виконавці» не показуємо. Захід — без них: у планувальник тригер ставить лише одного.
+ */
+const coNames = (c) => (c.co_executor_names || []).filter((n) => n && n !== c.executor_name);
+const allExecutors = (c) => [c.executor_name, ...coNames(c)].filter(Boolean);
+const hasCo = () => DEMO || state.cases.some((c) => Array.isArray(c.co_executor_names));
+const coPatch = (names, c) => ({   // c — звідки взяти id того, кого вже немає серед людей відділу
+  co_executor_names: names,
+  co_executor_ids: DEMO ? [] : names.map((n) => state.people.find((p) => p.full_name === n)?.id
+    || c?.co_executor_ids?.[(c.co_executor_names || []).indexOf(n)] || null)
+});
+function coHTML(main, names, disabled) {
+  const free = state.people.map((p) => p.full_name).filter((n) => n && n !== main && !names.includes(n));
+  return `<div class="sp-f sp-wide sp-co"><span>Ще виконавці</span><div class="sp-co-row">
+    ${names.map((n) => `<span class="sp-co-chip">${esc(n)}${disabled ? '' : `<button type="button" data-co-del="${esc(n)}" title="Прибрати" aria-label="Прибрати виконавця: ${esc(n)}">✕</button>`}</span>`).join('')}
+    ${disabled ? (names.length ? '' : '<span class="sp-muted">як у головної справи</span>')
+      : `<select data-co-add aria-label="Додати ще виконавця"><option value="">+ додати виконавця…</option>${free.map((n) => `<option>${esc(n)}</option>`).join('')}</select>`}
+  </div></div>`;
+}
+const coField = (c) => (hasCo() ? coHTML(c.executor_name, coNames(c), !!mainOf(c)) : '');
+/** Прізвище головного й «+N» для рядка списку; повний перелік — у підказці. */
+const executorsShort = (c) => { const a = allExecutors(c); return a.length > 1 ? `${a[0]} +${a.length - 1}` : (a[0] || '—'); };
+
+/** Моя справа: за id виконавця (головного чи ще одного), а для справ без id — за ПІБ. */
 function isMine(c) {
+  if (state.me && (c.co_executor_ids || []).includes(state.me.id)) return true;
+  if (coNames(c).includes(myName())) return true;
   if (c.executor_id && state.me) return c.executor_id === state.me.id;
   return !!c.executor_name && c.executor_name === myName();
 }
@@ -1349,7 +1378,7 @@ function passesFilter(c) {
 
 function visibleCases() {
   const q = state.q.trim().toLowerCase();
-  const hay = (c) => [c.in_no, c.subject, c.correspondent, c.executor_name, c.resolution, c.out_no, c.project_no, c.nuances, c.lead_unit,
+  const hay = (c) => [c.in_no, c.subject, c.correspondent, ...allExecutors(c), c.resolution, c.out_no, c.project_no, c.nuances, c.lead_unit,
     c.assigned_by, c.event_place, CASE_KINDS[kindOf(c)]?.label, c.control_note, c.control_state, c.control_lead];
   return state.cases.filter((c) => {
     if (mainOf(c)) return false;   // 🧩 приєднану показує головна картка
@@ -1641,7 +1670,7 @@ function rowHTML(c, withExecutor = true) {
     <span class="sp-row-dl">${dl ? `<span class="sp-dl ${dl.cls}">${esc(dl.text)}</span>` : '<span class="sp-muted">без строку</span>'}${(() => { const pr = prolongInfo(c); return pr ? ` <span class="sp-prol sp-prol-mini" title="${esc(pr.tip)}">↻ було ${fmtDate(pr.orig).slice(0, 5)}</span>` : ''; })()}</span>
     <span class="sp-row-no">${c.on_control ? `<span class="sp-ctl-mini" title="${esc(controlTip(c))}">🎯</span> ` : ''}${CASE_KINDS[kindOf(c)].icon} ${esc(c.in_no || (kindOf(c) === 'event' && c.event_at ? fmtEventAt(c.event_at) : CASE_KINDS[kindOf(c)].short))}${membersOf(c.id).length ? ` <span class="sp-merge-mini" title="${esc('Об\'єднано: ' + membersOf(c.id).map((x) => x.in_no).join(', '))}">🧩 +${membersOf(c.id).length}</span>` : ''}</span>
     <span class="sp-row-subj">${esc(c.subject)}${c.correspondent ? ` <i>· ${esc(c.correspondent)}</i>` : c.assigned_by ? ` <i>· від: ${esc(c.assigned_by)}</i>` : ''}</span>
-    ${withExecutor ? `<span class="sp-row-ex">${esc(c.executor_name || '—')}</span>` : ''}
+    ${withExecutor ? `<span class="sp-row-ex" title="${esc(allExecutors(c).join(', '))}">${esc(executorsShort(c))}</span>` : ''}
     <span class="sp-row-stage"><b class="sp-stage-dot"></b>${stageLabel(c, c.stage)}${c.version ? ` · v${c.version}` : ''}${rem ? ` <span class="sp-rem-mini">⚑ ${rem}</span>` : ''}${bell ? ' 🔔' : ''}${signedHTML(c, true) ? ' ' + signedHTML(c, true) : ''}${routeMiniHTML(c, true) ? ' ' + routeMiniHTML(c, true) : ''}${reply2HTML(c, true) ? ' ' + reply2HTML(c, true) : ''}${reviewHTML(c, true) ? ' ' + reviewHTML(c, true) : ''}${isNoteCase(c) ? ` <span class="sp-note sp-note-mini" title="${esc(NOTE_TIP(c))}">${c.our_role === 'answer' ? '↩ СЗ-відповідь' : '📌 врахувати'}</span>` : ''}${sentMiniHTML(c, 'out')}${sentMiniHTML(c, 'in')}</span>
   </li>`;
 }
@@ -1666,9 +1695,11 @@ function listRows(list) {
 function peopleHTML(list) {
   const groups = new Map();
   list.filter((c) => !isClosed(c)).forEach((c) => {
-    const k = c.executor_name || '';
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(c);
+    const all = allExecutors(c);   // справа з кількома виконавцями — у кожного з них
+    (all.length ? all : ['']).forEach((k) => {
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(c);
+    });
   });
   if (!groups.size) return '<div class="sp-notice">Відкритих справ немає.</div>';
   const keys = [...groups.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b, 'uk')));
@@ -1783,7 +1814,7 @@ function cardHTML(c) {
     ${sentStripHTML(c, 'out')}${sentStripHTML(c, 'in')}
     <div class="sp-card-foot">
       <div class="sp-badges">${badges}</div>
-      ${c.executor_name ? `<span class="sp-ava" title="${esc(c.executor_name)}">${esc(initials(c.executor_name))}</span>` : '<span class="sp-ava is-none" title="Виконавця не призначено">?</span>'}
+      ${allExecutors(c).length ? `<span class="sp-avas" title="${esc(allExecutors(c).join(', '))}">${allExecutors(c).slice(0, 3).map((n) => `<span class="sp-ava">${esc(initials(n))}</span>`).join('')}${allExecutors(c).length > 3 ? `<span class="sp-ava is-none">+${allExecutors(c).length - 3}</span>` : ''}</span>` : '<span class="sp-ava is-none" title="Виконавця не призначено">?</span>'}
     </div>
     ${c.out_no ? `<div class="sp-out">вих. № ${esc(c.out_no)}${c.out_date ? ' від ' + fmtDate(c.out_date) : ''}</div>`
       : c.project_no ? `<div class="sp-out" title="№ проєкту відповіді в АСКОД — клік копіює">проєкт № ${copyHTML(c.project_no, '№ проєкту')}</div>` : ''}
@@ -1832,7 +1863,7 @@ function fieldsHTML(c) {
     ${kindSel}${deadlineF('Строк')}${parentSel}
     <label class="sp-f sp-wide"><span>Що зробити</span><textarea data-f="subject" rows="2">${esc(c.subject)}</textarea></label>
     <label class="sp-f sp-wide"><span>Від кого</span><input data-f="assigned_by" value="${esc(c.assigned_by)}" placeholder="Хто доручив: керівник, колега, Teams"></label>
-    ${exSel('Виконавець')}
+    ${exSel('Виконавець')}${coField(c)}
     ${link('Результат — файл, документ, посилання')}
     <label class="sp-f sp-wide"><span>Нюанси — на що зважати</span><textarea data-f="nuances" rows="3">${esc(c.nuances)}</textarea></label>
   </div>`;
@@ -1849,7 +1880,7 @@ function fieldsHTML(c) {
   if (k === 'project') return `<div class="sp-grid">
     ${kindSel}${deadlineF('Ключова дата')}
     <label class="sp-f sp-wide"><span>Назва напряму</span><textarea data-f="subject" rows="2">${esc(c.subject)}</textarea></label>
-    ${exSel('Відповідальний')}
+    ${exSel('Відповідальний')}${coField(c)}
     <label class="sp-f"><span>Головний виконавець</span>
       <input data-f="lead_unit" list="spLeadUnits" value="${esc(c.lead_unit)}" placeholder="Аналітичне управління, наш департамент…"></label>
     ${link('Робочий документ, тека, посилання')}
@@ -1873,7 +1904,7 @@ function fieldsHTML(c) {
     <label class="sp-f sp-wide"><span>Кореспондент</span><input data-f="correspondent" value="${esc(c.correspondent)}"></label>
     <label class="sp-f"><span>Тип відповіді</span><select data-f="reply_kind">${Object.entries(KIND_LABEL).map(([k, v]) => opt(k, c.reply_kind, v)).join('')}</select></label>
     <label class="sp-f sp-wide"><span>Резолюція (хто скл., співвиконавці)</span><input data-f="resolution" value="${esc(c.resolution)}" placeholder="Прізвище скл., Прізвище, Прізвище"></label>
-    <label class="sp-f"><span>Виконавець у відділі</span><select data-f="executor_name">${opt('', c.executor_name, '— не призначено —')}${people.map((p) => opt(p, c.executor_name)).join('')}</select></label>
+    <label class="sp-f"><span>Виконавець у відділі</span><select data-f="executor_name">${opt('', c.executor_name, '— не призначено —')}${people.map((p) => opt(p, c.executor_name)).join('')}</select></label>${coField(c)}
     <label class="sp-f"><span>Версія чернетки</span><input type="number" min="1" data-f="version" value="${esc(c.version)}" placeholder="1"></label>
     <label class="sp-f"><span>№ проєкту відповіді (АСКОД)</span><input data-f="project_no" value="${esc(c.project_no)}" placeholder="Н(СЛ)-12345"></label>
     <label class="sp-f sp-check"><input type="checkbox" data-f="review_passed"${c.review_passed ? ' checked' : ''}><span>Рецензію пройдено</span></label>
@@ -2080,7 +2111,7 @@ function renderRoute(c) {
     ${waits.length ? `<p class="sp-rt-wait">⏳ Чекаємо: ${waits.map((l) => esc(`${LINK_SHORT[l.doc_kind] || 'документ'}${l.doc_no ? ' № ' + l.doc_no : ''}${l.who && l.who !== '—' ? ' — ' + l.who : ''}`)).join(' · ')}</p>` : ''}
     ${sz ? `<p class="sp-rt-note">${c.our_role === 'co' ? 'Ми співвиконавці: готуємо лише службову головному виконавцю — після підпису «СЗ надано».' : 'Службова — кінцева: після підпису справа закривається, відповіді не чекаємо.'}</p>` : ''}
     <ol class="sp-rt">
-      ${node('exec', 'готує', c.executor_name || 'Виконавець', r.exec, 'data-rt="exec"')}
+      ${node('exec', allExecutors(c).length > 1 ? 'готують' : 'готує', allExecutors(c).join(', ') || 'Виконавець', r.exec, 'data-rt="exec"')}
       <li class="sp-rt-arrow" aria-hidden="true">→</li>
       ${steps}${r.steps.length ? '<li class="sp-rt-arrow" aria-hidden="true">→</li>' : ''}
       ${signNode}${toNode}
@@ -2261,7 +2292,7 @@ function demoMerge(child, main, note) {
   demoSysEvent(child.id, `🧩 Приєднано до справи ${mergeLabel(main)} — відповідь одна${st}${ex}${note ? ' — ' + note : ''}`,
     { merge: 'in', main: main.id, prev_stage: child.stage });
   demoSysEvent(main.id, `🧩 Приєднано ${mergeLabel(child)}${child.deadline ? ', строк ' + fmtDate(child.deadline) : ''}`, { merge: 'add', child: child.id });
-  Object.assign(child, { merged_into: main.id, stage: main.stage, executor_id: main.executor_id, executor_name: main.executor_name },
+  Object.assign(child, { merged_into: main.id, stage: main.stage, executor_id: main.executor_id, executor_name: main.executor_name, ...coPatch(coNames(main)) },
     main.out_no ? { out_no: main.out_no, out_date: main.out_date } : {});
   kids.forEach((k) => demoMerge(k, main, `разом зі справою вх. № ${child.in_no || '—'}`));
 }
@@ -2278,6 +2309,7 @@ function demoUnmerge(child, why) {
 /** Демо: головна змінилась — те саме в приєднаних (тригер dept_cases_merge_after) */
 function demoFollowMain(c) {
   state.cases.filter((x) => x.merged_into === c.id).forEach((m) => {
+    Object.assign(m, coPatch(coNames(c)));
     if (m.stage === c.stage && m.executor_name === c.executor_name && (!c.out_no || m.out_no === c.out_no)) return;
     const prev = { ...m };
     Object.assign(m, { stage: c.stage, executor_id: c.executor_id, executor_name: c.executor_name,
@@ -3141,6 +3173,13 @@ function paintNewKind() {
   $('spNewTitle').textContent = kind === 'askod' ? 'Нова справа' : `Нова справа: ${CASE_KINDS[kind].label.toLowerCase()}`;
 }
 
+/** «Ще виконавці» в діалозі нової справи: до збереження — у state.newCo. */
+function paintNewCo() {
+  const main = $('spNewExecutor').value;
+  state.newCo = (state.newCo || []).filter((n) => n !== main);
+  $('spNewCo').innerHTML = hasCo() ? coHTML(main, state.newCo) : '';
+}
+
 async function createCase(form) {
   const fd = new FormData(form);
   const kind = fd.get('case_kind') || 'askod';
@@ -3167,6 +3206,10 @@ async function createCase(form) {
     source: 'manual',
     created_by_name: myName()
   };
+  if (kind !== 'event' && state.newCo.length && hasCo()) {
+    if (!row.executor_name) { row.executor_name = state.newCo[0]; if (row.stage === 'new') row.stage = 'work'; }   // головного не вказали — перший із доданих
+    Object.assign(row, coPatch(state.newCo.filter((n) => n !== row.executor_name)));
+  }
   if (!row.subject) return toast('Вкажіть суть справи', true);
   if (kind === 'event' && !eventAt) return toast('Вкажіть дату й час заходу', true);
   lsSet('spravy-new-kind', kind);
@@ -3220,6 +3263,8 @@ function wireStatic() {
   $('spAdd').addEventListener('click', () => {
     const sel = $('spNewExecutor');
     sel.innerHTML = '<option value="">— пізніше —</option>' + state.people.map((p) => `<option>${esc(p.full_name)}</option>`).join('');
+    state.newCo = [];
+    paintNewCo();
     $('spNewAssigners').innerHTML = state.leaders.map((n) => `<option value="${esc(n)}">`).join('');
     // Вид за замовчуванням — той, що обрано у фільтрі (дивлюся заходи → заводжу захід)
     const kind = state.kind !== 'all' ? state.kind : (lsGet('spravy-new-kind') || 'askod');
@@ -3227,6 +3272,17 @@ function wireStatic() {
     if (radio) radio.checked = true;
     paintNewKind();
     $('spNew').showModal();
+  });
+  $('spNewForm').addEventListener('change', (e) => {
+    if (e.target.matches('[data-co-add]') && e.target.value) state.newCo.push(e.target.value);
+    else if (e.target.id !== 'spNewExecutor') return;
+    paintNewCo();
+  });
+  $('spNewCo').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-co-del]');
+    if (!b) return;
+    state.newCo = state.newCo.filter((n) => n !== b.dataset.coDel);
+    paintNewCo();
   });
   $('spNewForm').addEventListener('submit', (e) => { e.preventDefault(); createCase(e.target); });
   $('spNewCancel').addEventListener('click', () => $('spNew').close());
@@ -3499,7 +3555,17 @@ function wireStatic() {
       if (cur?.in_no && kindOf(cur) === 'askod') { el.value = cur.in_no; toast('Вх. № справи АСКОД не можна стерти — лише виправити', true); return; }
     }
     const patch = { [f]: v };
-    if (f === 'executor_name' && !DEMO) patch.executor_id = state.people.find((p) => p.full_name === v)?.id || null;
+    if (f === 'executor_name') {
+      if (!DEMO) patch.executor_id = state.people.find((p) => p.full_name === v)?.id || null;
+      const cur = state.cases.find((x) => x.id === state.openId);
+      if (cur && hasCo()) {   // новий головний уже був серед «ще виконавців» — двічі не лишаємо
+        const co = cur.co_executor_names || [];
+        if (co.includes(v)) Object.assign(patch, coPatch(co.filter((n) => n !== v), cur));
+        el.blur();
+        saveCase(state.openId, patch).then(() => openCase(state.openId, true));
+        return;
+      }
+    }
     // Захід: час — в ISO; дата заходу стає й строком (сортування, «горить», нагадування)
     if (f === 'event_at') {
       patch.event_at = v ? new Date(v).toISOString() : null;
@@ -3547,6 +3613,22 @@ function wireStatic() {
       patch.change_note = `СЗ-відповідь, проєкт № ${v}`;
     }
     saveCase(caseId, patch).then((ok) => { if (ok && askSkod) autoSkod(caseId); });
+  });
+  // Ще виконавці: додати зі списку / прибрати ✕ — зберігається одразу, як і решта полів картки
+  const saveCo = (edit) => {
+    const id = state.openId;
+    const c = state.cases.find((x) => x.id === id);
+    if (!c) return;
+    document.activeElement?.blur();
+    saveCase(id, coPatch(edit(coNames(c)), c)).then(() => { if (state.openId === id) openCase(id, true); });
+  };
+  $('spFields').addEventListener('change', (e) => {
+    const name = e.target.matches('[data-co-add]') && e.target.value;
+    if (name) saveCo((list) => [...list, name]);
+  });
+  $('spFields').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-co-del]');
+    if (b) saveCo((list) => list.filter((n) => n !== b.dataset.coDel));
   });
   // Напрям: віхи й перехід до пов'язаної справи
   $('spFields').addEventListener('change', (e) => {

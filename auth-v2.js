@@ -1382,12 +1382,16 @@ async function renderDashboard(dashboardEl, prefix) {
   const STAGE_NAME = { new: 'Нове', work: 'Готуємо', review: 'Погодження', signing: 'На підписі', sz_sent: 'СЗ надано' };
   let userTasks = [];
   try {
-    const { data } = await sb
-      .from('dept_cases')
-      .select('id, in_no, subject, deadline, stage, correspondent, nuances, department, resolution, merged_into')
-      .eq('executor_id', user.id)
-      .neq('stage', 'done')
-      .order('deadline', { ascending: true, nullsFirst: false });
+    // Кілька виконавців (migration_2026-12-22_case_co_executors.sql); без міграції — лише головний
+    const mineCases = (co) => {
+      const q = sb.from('dept_cases')
+        .select('id, in_no, subject, deadline, stage, correspondent, nuances, department, resolution, merged_into');
+      return (co ? q.or(`executor_id.eq.${user.id},co_executor_ids.cs.{${user.id}}`) : q.eq('executor_id', user.id))
+        .neq('stage', 'done')
+        .order('deadline', { ascending: true, nullsFirst: false });
+    };
+    let { data, error } = await mineCases(true);
+    if (error) ({ data } = await mineCases(false));
     // Текст справ вносять люди й скрипт — у розмітку смуги лише екранований
     const h = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     // 🧩 Об'єднані справи (spravy/, migration_2026-11-19_case_merge.sql): група — одна справа з усіма вх. № і
@@ -2304,7 +2308,7 @@ function setupTasksRealtime() {
   tasksSubscription = sb.channel('realtime_tasks_alerts')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dept_cases' }, payload => {
       const c = payload.new;
-      if (c && c.executor_id === user.id && c.created_by !== user.id) {
+      if (c && (c.executor_id === user.id || (c.co_executor_ids || []).includes(user.id)) && c.created_by !== user.id) {
         triggerCaseAlertNotification(c.id, c.in_no, c.subject);
         refreshDashboard();
       }
@@ -2317,7 +2321,7 @@ function setupTasksRealtime() {
         const { data } = await sb.from('profiles').select('full_name').eq('id', user.id).single();
         me = data?.full_name || '';
       }
-      if (!me || ev.body !== 'Виконавець: ' + me) return;
+      if (!me || !['Виконавець: ' + me, 'Ще виконавець: ' + me].includes(ev.body)) return;
       const { data: c } = await sb.from('dept_cases').select('id, in_no, subject').eq('id', ev.case_id).single();
       if (c) triggerCaseAlertNotification(c.id, c.in_no, c.subject);
       refreshDashboard();

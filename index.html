@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="home-live.css?v=20261124a">
   <link rel="stylesheet" href="home-doors.css?v=20261124a">
   <link rel="stylesheet" href="zustrichi-2027/live-glow.css?v=20261208a">
-  <script type="module" src="auth-v2.js?v=20261220a"></script>
+  <script type="module" src="auth-v2.js?v=20261222a"></script>
   <script type="module" src="zustrichi-2027/live-badge.js?v=20261208b"></script>
   <style>
     /* Знак проєкту в шапці. Правила тримаємо тут, а не в спільному portal.css:
@@ -677,7 +677,7 @@
           </span>
         </a>
         <div class="top-row-1-right">
-          <!-- auth-v2.js?v=20261220a inject point -->
+          <!-- auth-v2.js?v=20261222a inject point -->
           <nav class="section-switch top-auth" aria-label="Авторизація"></nav>
         </div>
       </div>
@@ -1353,10 +1353,13 @@
 
       const [{ data: tasks }, { data: logs }, { data: plannerEvents }] = await Promise.all([
         // Мої справи (Справи відділу) — з 02.11.2026 замість доручень СКО-Д
-        sb.from('dept_cases')
-          .select('id, stage, deadline, merged_into')
-          .eq('executor_id', session.user.id)
-          .neq('stage', 'done'),
+        // Кілька виконавців (migration_2026-12-22_case_co_executors.sql); без міграції — лише головний
+        (async () => {
+          const uid = session.user.id;
+          const q = () => sb.from('dept_cases').select('id, stage, deadline, merged_into').neq('stage', 'done');
+          const r = await q().or(`executor_id.eq.${uid},co_executor_ids.cs.{${uid}}`);
+          return r.error ? q().eq('executor_id', uid) : r;
+        })(),
         sb.from('skod_logs')
           .select('duration_minutes')
           .eq('user_id', session.user.id)

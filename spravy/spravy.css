@@ -450,6 +450,17 @@
   color: #fff;
 }
 .sp-ava.is-none { background: var(--sp-chip-bg); color: var(--muted); }
+/* кілька виконавців: кружечки внапуск на картці, чипи у вікні справи */
+.sp-avas { display: flex; flex: none; }
+.sp-avas .sp-ava { box-shadow: 0 0 0 2px var(--surface); }
+.sp-avas .sp-ava + .sp-ava { margin-left: -7px; }
+.sp-co-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sp-co-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 6px 5px 11px; border-radius: 999px;
+  background: var(--sp-chip-bg); color: var(--sp-chip-ink); font-size: 14px; overflow-wrap: anywhere; }
+.sp-co-chip button { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit;
+  font-size: 12px; line-height: 1; cursor: pointer; }
+.sp-co-chip button:hover { background: var(--surface); color: var(--sp-over-ink); }
+.sp-co .sp-co-row select { width: auto; max-width: 100%; }
 .sp-out { font-size: 12px; color: var(--sp-ok-ink); font-weight: 700; }
 
 /* перемикач етапів — лише на вузькому екрані */
