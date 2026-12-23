@@ -2858,14 +2858,28 @@ function skodDescription(c) {
  * вносять через кабінет: 1 год, середня складність, «01 — Лист», справа номенклатури за guessCategory.
  * Якщо запис із цим № проєкту вже є (внесли через кабінет або кнопкою 🕒) — нічого не дублюємо.
  * Поправити час чи складність — в особистому кабінеті.
+ *
+ * Заміна № (23.12.2026: 13 листів за грудень зараховано двічі — «Н(СЛ)-…» замінили на реєстраційний №):
+ * той самий документ — оновлюємо № у наявному записі, другого не створюємо (sameSkodDoc).
  */
-async function autoSkod(id) {
+async function autoSkod(id, prevNo = null) {
   const c = state.cases.find((x) => x.id === id);
   if (!c?.project_no) return;
   if (!DEMO) {
     const { data: had } = await state.sb.from('skod_logs').select('id')
       .eq('user_id', state.me.id).eq('project_no', c.project_no).limit(1);
     if (had?.length) return;
+    if (sameSkodDoc(prevNo, c.project_no)) {
+      const { data: moved, error: moveErr } = await state.sb.from('skod_logs').update({ project_no: c.project_no })
+        .eq('user_id', state.me.id).eq('project_no', prevNo).select('id');
+      if (moveErr) return toast('№ проєкту в записі СКО-Д не оновлено: ' + moveErr.message, true);
+      if (moved?.length) return toast('Запис у СКО-Д уже є — оновлено № проєкту, вдруге не зараховано');
+      // Свого запису з попереднім № немає, але справу вже зараховано (колезі або зі ще давнішим №)
+      const { data: counted, error: evErr } = await state.sb.from('dept_case_events').select('id')
+        .eq('case_id', id).eq('kind', 'system').like('body', 'Зараховано в СКО-Д%').limit(1);
+      if (evErr) return toast('СКО-Д не перевірено: ' + evErr.message + ' — за потреби натисніть 🕒', true);
+      if (counted?.length) return;
+    }
   }
   const minutes = 60, sev = 'medium';
   const category = guessCategory(c);
@@ -2951,6 +2965,8 @@ function linkRouteHTML(l) {
 }
 
 /** № проєкту в АСКОД (Н(СЛ)-28237): документ ще на погодженні, а не відправлений. Латинські двійники теж. */
+/** Чи новий № — той самий документ: усе, крім «зареєстрований → новий проєкт Н(СЛ)» (це вже наступний лист у справі). */
+const sameSkodDoc = (prev, next) => !!prev && (isProjectNo(prev) || !isProjectNo(next));
 const isProjectNo = (v) => /^\s*[НH]\s*\(\s*[СC]\s*Л\s*\)/i.test(String(v || ''));
 const corrOf = (c) => (c.correspondent && !/^службов/i.test(c.correspondent.trim()) ? c.correspondent : '');
 
@@ -3606,13 +3622,14 @@ function wireStatic() {
     const before = state.cases.find((x) => x.id === state.openId);
     const askSkod = f === 'project_no' && v && v !== (before?.project_no || null);
     const caseId = state.openId;
+    const prevNo = before?.project_no || null; // до saveCase: він змінює справу в пам'яті
     // Вхідна службова з № проєкту нашої СЗ-відповіді — справу виконано: одразу «Закрито» (вимога користувача
     // 10.11.2026: «службова повинна бути закрита, номер проекту відповіді вже є»)
     if (askSkod && before && isSzIn(before) && before.stage !== 'done') {
       patch.stage = 'done';
       patch.change_note = `СЗ-відповідь, проєкт № ${v}`;
     }
-    saveCase(caseId, patch).then((ok) => { if (ok && askSkod) autoSkod(caseId); });
+    saveCase(caseId, patch).then((ok) => { if (ok && askSkod) autoSkod(caseId, prevNo); });
   });
   // Ще виконавці: додати зі списку / прибрати ✕ — зберігається одразу, як і решта полів картки
   const saveCo = (edit) => {
