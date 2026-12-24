@@ -115,6 +115,18 @@
     return nk031Promise;
   }
 
+  // НК 024 цілком (4,5 МБ) — лише коли введеного коду немає серед кандидатів у вимогах.
+  let NK024 = null, nk024Promise = null;
+  function loadNk024() {
+    if (!nk024Promise) {
+      nk024Promise = fetch("data/nk024/nk024_index.json")
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then((rows) => (NK024 = new Map(rows.map((x) => [x[0], { code: x[0], name: x[1], en: x[2] }]))))
+        .catch(() => { nk024Promise = null; NK024 = new Map(); });
+    }
+    return nk024Promise;
+  }
+
   let NEXT = null;
   function onReady() {
     renderStats();
@@ -284,6 +296,11 @@
         const src = ask.kind, label = src === "nk024" ? "НК 024" : "НК 031";
         // НК 031 — ієрархічний: код категорії охоплює всі вкладені позиції
         base = byRef((r) => r.src === src && (src === "nk031" ? r.code.startsWith(ask.code) : r.code === ask.code));
+        if (src === "nk024" && !base.length && !NK024) {
+          how("Шукаю код у НК 024…");
+          loadNk024().then(refilter);
+          return;
+        }
         note = (base.length
           ? `Код ${label} ${esc(ask.code)}: вимоги пакетів, для яких він серед кандидатів. Зіставлення обчислене за назвами.`
           : `Жодна вимога пакетів не веде до коду ${label} ${esc(ask.code)}.`) +
@@ -291,7 +308,7 @@
         if (src === "nk031") {
           note += line697(ask.code);
           if (!base.length && NK031.size) { card = nk031Card(ask.code); note = ""; }
-        }
+        } else if (!base.length && NK024.size) { card = nk024Card(ask.code); note = ""; }
       }
     } else if (ask.kind === "list697") {
       base = INDEX.filter((e) => e.esoz);
@@ -352,6 +369,21 @@
       <p>Код є в НК 031, але у вимогах пакетів до обладнання його немає.${line697(code)}</p>
       <p><a href="nk031.html?code=${encodeURIComponent(code)}">Відкрити ${esc(code)} у НК 031 →</a></p>
       ${list}</div>`;
+  }
+
+  /** Те саме для НК 024: коди там без ієрархії, тож лише назва (українська й GMDN). */
+  function nk024Card(code) {
+    const it = NK024.get(code);
+    if (!it) {
+      return `<div class="eq-nk"><p class="eq-nk-name">Коду ${esc(code)} в НК 024:2023 немає</p>
+        <p>Перевірте запис або <a href="nk024.html">пошукайте в НК 024 за назвою →</a></p></div>`;
+    }
+    return `<div class="eq-nk">
+      <p class="eq-nk-sub">НК 024:2023 (GMDN)</p>
+      <p class="eq-nk-name"><b>${esc(code)}</b> ${esc(it.name)}</p>
+      ${it.en ? `<p class="eq-nk-sub" lang="en">${esc(it.en)}</p>` : ""}
+      <p>Код є в НК 024, але серед відповідників до вимог пакетів його немає.</p>
+      <p><a href="nk024.html?code=${encodeURIComponent(code)}">Відкрити ${esc(code)} у НК 024 →</a></p></div>`;
   }
 
   function showResults(list, card) {
