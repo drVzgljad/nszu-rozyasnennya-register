@@ -102,6 +102,19 @@
     return cardsPromise;
   }
 
+  // НК 031 цілком (900 КБ) — лише коли в поле ввели код НК 031: щоб назвати код і тоді,
+  // коли жодна вимога пакетів до нього не веде (P9099, слово користувача 24.12.2026).
+  let NK031 = null, nk031Promise = null;
+  function loadNk031() {
+    if (!nk031Promise) {
+      nk031Promise = fetch("data/nk031/nk031_index.json")
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then((rows) => (NK031 = new Map(rows.map((x) => [x[0], { code: x[0], name: x[1], leaf: !!x[4] }]))))
+        .catch(() => { nk031Promise = null; NK031 = new Map(); });   // без назв сторінка працює, як раніше
+    }
+    return nk031Promise;
+  }
+
   let NEXT = null;
   function onReady() {
     renderStats();
@@ -239,7 +252,7 @@
   function refilter() {
     const raw = el.search.value.trim();
     const ask = raw ? interpret(raw) : { kind: "none" };
-    let base = INDEX, note = "";
+    let base = INDEX, note = "", card = "";
     let pkg = el.selPkg.value;
 
     if (ask.kind === "pkg") {
@@ -256,6 +269,11 @@
         loadCards().then(refilter).catch(() => how("Не вдалося завантажити картки виробів — пошук за кодом зараз недоступний."));
         return;
       }
+      if (ask.kind === "nk031" && !NK031) {
+        how("Шукаю код у НК 031…");
+        loadNk031().then(refilter);
+        return;
+      }
       if (ask.kind === "tabel") {
         base = byRef((r) => r.src === "tabel" + ask.doc);
         note = (base.length
@@ -270,7 +288,10 @@
           ? `Код ${label} ${esc(ask.code)}: вимоги пакетів, для яких він серед кандидатів. Зіставлення обчислене за назвами.`
           : `Жодна вимога пакетів не веде до коду ${label} ${esc(ask.code)}.`) +
           ` <a href="${src}.html?code=${encodeURIComponent(ask.code)}">відкрити код у ${label} →</a>`;
-        if (src === "nk031") note += line697(ask.code);
+        if (src === "nk031") {
+          note += line697(ask.code);
+          if (!base.length && NK031.size) { card = nk031Card(ask.code); note = ""; }
+        }
       }
     } else if (ask.kind === "list697") {
       base = INDEX.filter((e) => e.esoz);
@@ -307,10 +328,39 @@
       if (el.onlyEsoz.checked && !e.esoz) return false;
       return true;
     });
-    showResults(list);
+    showResults(list, card);
   }
 
-  function showResults(list) {
+  /** Код є в НК 031, але у вимогах пакетів його немає: показати сам код, а не «Нічого не знайдено». */
+  function nk031Card(code) {
+    const it = NK031.get(code);
+    const inside = [...NK031.values()].filter((x) => x.code !== code && x.code.startsWith(code));
+    const path = [...NK031.values()].filter((x) => x.code !== code && code.startsWith(x.code))
+      .sort((a, b) => a.code.length - b.code.length);
+    const list = inside.length ? `<p class="eq-nk-sub">${it ? "Усередині" : "Починаються з " + esc(code)}: ${
+        nf(inside.length)} ${plural(inside.length, "позиція", "позиції", "позицій")}</p>
+      <ul>${inside.slice(0, 12).map((x) => `<li><button type="button" class="eq-nk-code" data-eqq="${escAttr(x.code)}">${
+        esc(x.code)}</button> ${esc(x.name)}</li>`).join("")}</ul>${
+        inside.length > 12 ? '<p class="eq-nk-sub">Показано перші 12.</p>' : ""}` : "";
+    if (!it) {
+      return `<div class="eq-nk"><p class="eq-nk-name">Коду ${esc(code)} в НК 031:2024 немає</p>${list ||
+        `<p>Перевірте запис або <a href="nk031.html">пошукайте в НК 031 за назвою →</a></p>`}</div>`;
+    }
+    return `<div class="eq-nk">
+      <p class="eq-nk-sub">НК 031:2024${path.length ? " · " + path.map((x) => esc(x.code)).join(" › ") : ""}</p>
+      <p class="eq-nk-name"><b>${esc(code)}</b> ${esc(it.name)}</p>
+      <p>Код є в НК 031, але у вимогах пакетів до обладнання його немає.${line697(code)}</p>
+      <p><a href="nk031.html?code=${encodeURIComponent(code)}">Відкрити ${esc(code)} у НК 031 →</a></p>
+      ${list}</div>`;
+  }
+
+  function showResults(list, card) {
+    if (card) {
+      el.count.textContent = "У вимогах пакетів — 0";
+      el.results.hidden = false;
+      el.results.innerHTML = card;
+      return;
+    }
     el.count.textContent = list.length
       ? `${nf(list.length)} ${plural(list.length, "вимога", "вимоги", "вимог")}`
       : "Нічого не знайдено";

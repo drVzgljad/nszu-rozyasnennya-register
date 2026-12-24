@@ -186,3 +186,19 @@ body.pmg-focus .classifiers-hero .hero-copy > p,
 body.pmg-focus #eqStats,
 body.pmg-focus .eq-examples { display: none; }
 body.pmg-focus .nk-layout { max-width: none; margin-top: 10px; }
+
+/* ── Код є в НК 031, а у вимогах пакетів його немає ────────── */
+.eq-nk {
+  padding: 11px 13px; border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 11px; background: var(--surface); color: var(--ink);
+  font-size: .86rem; line-height: 1.5; overflow-wrap: anywhere;
+}
+.eq-nk p { margin: 0 0 7px; }
+.eq-nk .eq-nk-name { font-size: 1rem; }
+.eq-nk .eq-nk-sub { font-size: .76rem; color: var(--muted); }
+.eq-nk ul { margin: 0; padding-left: 18px; font-size: .82rem; }
+.eq-nk a { color: var(--accent-dark); }
+.eq-nk-code {
+  font: 700 .8rem ui-monospace, monospace; cursor: pointer; border: 0;
+  background: var(--soft); color: var(--accent-dark); border-radius: 6px; padding: 2px 7px;
+}
