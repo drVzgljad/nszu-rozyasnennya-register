@@ -39,3 +39,24 @@
 .o377-more { margin-top: 10px; }
 
 :root.dark-theme .o377-row { background: var(--soft); }
+
+/* ── Паспорт коду (code-passport.js) ───────────────────────── */
+.cp-en { margin: -4px 0 10px; font-size: .98rem; font-style: italic; color: var(--muted); }
+.cp-warn {
+  margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: .88rem; line-height: 1.5;
+  background: var(--warning-bg); border: 1px solid var(--warning-border); color: var(--warning-text);
+}
+.cp p { line-height: 1.55; }
+.cp-what { margin: 0 0 8px; font-size: 1rem; color: var(--ink); }
+.cp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.cp-tags span { font-size: .76rem; font-weight: 600; color: var(--accent-dark); background: var(--accent-soft); border-radius: 20px; padding: 3px 10px; }
+.cp-line { margin: 6px 0 4px; font-size: .9rem; color: var(--ink); }
+.cp-no { margin: 0; padding-left: 18px; font-size: .9rem; line-height: 1.8; color: var(--ink); }
+.cp-code {
+  font-family: ui-monospace, monospace; font-weight: 700; font-size: .84rem; cursor: pointer;
+  color: var(--accent-dark); background: var(--soft); border: 1px solid var(--line); border-radius: 7px; padding: 2px 7px;
+}
+.cp-code:hover, .cp-code:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.cp-more { margin-top: 10px; font-size: .84rem; color: var(--muted); }
+.cp-more summary { cursor: pointer; color: var(--accent-dark); padding: 4px 0; }
+.cp-more p { margin: 6px 0; }

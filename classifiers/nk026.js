@@ -491,6 +491,9 @@
   // ══════════════════════════════════════════════════════════
   // Паспорт коду
   // ══════════════════════════════════════════════════════════
+  const CP = window.PMG_CODE_PASSPORT;   // паспорт коду: що це за втручання (code-passport.js)
+  if (CP) CP.load().then((d) => { if (d && openedCode) openCode(openedCode); });
+
   function openCode(code) {
     const e = byCode.get(code);
     if (!e) return;
@@ -544,11 +547,13 @@
         <!-- Кошик кодів (code-basket.js) — див. коментар у classifiers.js -->
         <button class="cbask-add" type="button" data-basket-add
                 data-code="${escAttr(e.c)}" data-kind="iv"
-                data-name="${escAttr(e.n)}">＋ у кошик</button>
-        <button class="copy-btn" type="button" data-copy="${escAttr(e.c + " — " + e.n)}" title="Скопіювати код і назву">⧉ Копіювати</button>
+                data-name="${escAttr(CP ? CP.title(e.c, e.n) : e.n)}">＋ у кошик</button>
+        <button class="copy-btn" type="button" data-copy="${escAttr(CP ? CP.copyText(e.c, e.n) : e.c + " — " + e.n)}" title="Скопіювати код і назву">⧉ Копіювати</button>
       </div>
-      <h2 class="reader-name">${esc(e.n)}</h2>
+      <h2 class="reader-name">${esc(CP ? CP.title(e.c, e.n) : e.n)}</h2>
+      ${CP ? CP.head(e.c, e.n) : ""}
       <div class="reader-crumbs">${crumbs.join('<span class="sep">›</span>')}</div>
+      ${CP ? CP.body(e.c, (c) => (byCode.get(c) || {}).n) : ""}
       ${renderCoding(e)}
       ${renderPmg(e)}
       ${renderServices(e)}
