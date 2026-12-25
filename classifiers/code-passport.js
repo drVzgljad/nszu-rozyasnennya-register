@@ -3,7 +3,7 @@
    Модуль лише малює: PMG_CODE_PASSPORT.load() → get(code) → title / head / body. Коду без картки не вигадує нічого. */
 (function () {
   'use strict';
-  const V = '20261225x';
+  const V = '20261225y';
   const base = (document.currentScript && document.currentScript.src) || '';
   let data = null, loading = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -40,8 +40,8 @@
     const no = (p.no || []).map(([t, c]) => `<li>${esc(t)} → <button class="cp-code" type="button" data-goto="${esc(c)}"
       title="${esc(title(c, nameOf ? nameOf(c) : ''))}">${esc(c)}</button></li>`).join('');
     const src = [...new Set([p.rule].concat((p.no || []).map((x) => x[2])).filter(Boolean))].join('; ');
-    const steps = (p.steps || []).length ? `<p class="cp-line"><b>Які дії охоплює код</b>
-      <span class="cp-hint">типова послідовність, не обов'язковий перелік; виділено дію, що визначає саме цей код</span></p>
+    const steps = (p.steps || []).length ? `<p class="cp-line"><b>Як це зазвичай роблять</b>
+      <span class="cp-hint">опис порталу, в ACHI та НК 026 його немає; виділено дію, що відповідає назві коду</span></p>
       <ol class="cp-steps">${p.steps.map((t) => (t[0] === '*' ? `<li class="key">${esc(t.slice(1))}</li>` : `<li>${esc(t)}</li>`)).join('')}</ol>${p.anest ? `<p class="cp-hint">${esc(data.anest)}${p.anest === 1 ? ' ' + esc(data.anest9) : ''}</p>` : ''}` : '';
     return `<div class="reader-block cp">
       <h3>Що це <span class="src">пояснення порталу за ACHI, не текст класифікатора і не вимога НСЗУ</span></h3>
