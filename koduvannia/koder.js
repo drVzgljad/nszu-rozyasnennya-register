@@ -812,7 +812,10 @@
   const decode = (x) => (x < 0 ? { i: -x - 1, cond: true } : { i: x, cond: false });
   /* У dx.json ОДК записано ПОРЯДКОВИМ номером у core.odk (21 = «ОДК 21A», 22 = «ОДК 21B»),
      а в групах — порядковим номером у core.mdc. Власний номер ОДК беремо лише з об'єкта. */
-  const dxOdk = (code) => (DX[code] ? DX[code][0].map((i) => CORE.odk[i]).filter(Boolean) : []);
+  // рубрика без власного рядка в Таблиці («K25») бере ОДК своїх підкодів
+  const rubOdk = (code) => (/^[A-Z]\d\d$/.test(code)
+    ? [...new Set([].concat(...Object.keys(DX).filter((c) => c.startsWith(code + '.')).map((c) => DX[c][0])))] : []);
+  const dxOdk = (code) => (DX[code] ? DX[code][0] : rubOdk(code)).map((i) => CORE.odk[i]).filter(Boolean);
   const groupOdk = (g) => (g.mdc || []).map((mi) => CORE.odk.find((o) => o.mdc === CORE.mdc[mi])).filter(Boolean);
   const inGrid = (g) => g && (g.a === 'appendix-1' || g.a === 'appendix-2');
 
@@ -930,7 +933,7 @@
     if (!rec) tags.push(tag('у групуванні не бере участі'));
     limits(code, true).forEach((t) => tags.push(tag(t)));
     return `<div class="kr-row"><span class="kr-c">${esc(code)}</span>
-      <span class="kr-t">${esc(e ? e.n : 'назви в класифікаторі немає')} ${tags.join(' ')}</span></div>`;
+      <span class="kr-t">${esc(e ? ivName(code) : 'назви в класифікаторі немає')} ${tags.join(' ')}</span></div>`;
   }
 
   function odkBlock(odks) {
@@ -1741,6 +1744,44 @@
     return side('Ліки · «Доступні ліки»', src, html + hist, true);
   }
 
+  // у виданні НК 026:2021 назва цього коду зсунута; у листі НСЗУ № 10473/8-15-26 і ЕСОЗ вона інша
+  const NAME_SHIFT = { '90296-00': 'Ендоскопічний контроль за пептичною виразкою або кровотечею' };
+  const ivName = (c) => (NAME_SHIFT[c] ? `${NAME_SHIFT[c]} (назва за листом НСЗУ № 10473/8-15-26; у НК 026:2021 — «${(N26.get(c) || {}).n || ''}»)` : (N26.get(c) || {}).n || '');
+
+  /* Діагнози до процедури, знайденої за назвою. Джерело - поле ОДК у додатку до листа НСЗУ 10473/8-15-26 (пакет 9)
+     і склад ОДК у Таблиці співставлення; Кодер нічого не добирає сам. Рубрики найбільшого класу МКХ-10 - першими. */
+  function dxForProcedure(codes) {
+    if (!need('amb') || !LAZY.amb.data) return '';
+    const A = LAZY.amb.data;
+    const recs = [].concat(...codes.map((c) => A.byCode.get(c) || []));
+    const nums = [...new Set([].concat(...recs.map((r) => r.odk || [])))].filter((o) => A.odk[o] && ODKN.has(o));
+    if (!nums.length || nums.length > 3) return '';
+    // у знайдених кодів різні вимоги - спільного переліку немає, відповідь дає картка самого коду
+    if (new Set(recs.filter((r) => (r.odk || []).length).map((r) => [...r.odk].sort().join())).size > 1) return '';
+    const from = [...new Set(recs.filter((r) => (r.odk || []).length).map((r) => r.code))];
+    // діагноз веде одразу до випадку з першим знайденим втручанням: група, пакети, сума
+    const iv0 = from[0];
+    const row = (c) => `<button type="button" class="kr-hit" data-q="${esc(c + ' ' + iv0)}">
+      <span class="kr-c">${esc(c)}</span><span class="kr-t">${esc((N25.get(c) || {}).n || '')}</span></button>`;
+    return `<section class="kr-found"><h2>Діагнози, з якими обліковують · пакет 9</h2>
+      <p class="kr-fine">Для ${from.slice(0, 4).map((c) => chip(c, c, (N26.get(c) || {}).n)).join(' ')}${from.length > 4 ? ' та ще ' + (from.length - 4) : ''}
+        додаток 1 до листа НСЗУ № 10473/8-15-26 окремих діагнозів не називає, лише вимогу до ОДК: ${nums.join(', ')}.
+        Нижче рубрики, коди яких є в ${nums.length === 1 ? 'цій ОДК' : 'цих ОДК'}; діагноз обирають за станом пацієнта.
+        Натисніть діагноз, і Кодер складе випадок із ${esc(iv0)}: можливі групи ДСГ, пакети й сума в стаціонарі.</p>` +
+      nums.map((n) => {
+        const o = ODKN.get(n);
+        const all = Object.keys(DX).filter((c) => DX[c][0].includes(o._i));
+        const size = {};
+        all.forEach((c) => { size[c[0]] = (size[c[0]] || 0) + 1; });
+        const rub = [...new Set(all.map((c) => c.slice(0, 3)))].filter((c) => N25.has(c))
+          .sort((a, b) => size[b[0]] - size[a[0]] || (a < b ? -1 : 1));
+        return `<details class="kr-pdx" open><summary>${esc(o.id)} · ${esc(o.name)} <span class="kr-src">${nf(all.length)} кодів</span></summary>` +
+          rub.slice(0, 10).map(row).join('') +
+          (rub.length > 10 ? `<details class="kr-pdx"><summary>Ще рубрик: ${nf(rub.length - 10)}</summary>${rub.slice(10).map(row).join('')}</details>` : '') +
+          `<p class="kr-fine">${chip(o.id, o.id, o.name)} — усі коди цієї ОДК</p></details>`;
+      }).join('') + '</section>';
+  }
+
   function renderWords(p) {
     const blocks = [];
     let notes = [];
@@ -1753,7 +1794,7 @@
     const isSure = (note) => !/показано без /.test(note || '');
     const one = (title, list, map, toQ, getName) => {
       const r = PMG_FIND.search(list, p.text);
-      if (!r.items.length) return;
+      if (!r.items.length) return [];
       const guess = /^схоже написання/.test(r.note || '');
       if (!guess) direct++;
       if (!guess && isSure(r.note)) sure++;
@@ -1767,6 +1808,7 @@
           <span class="kr-c">${esc(x.e.c)}</span><span class="kr-t">${esc(getName(x.e))}</span></button>`).join('') +
         (r.items.length > CAP ? `<p class="kr-fine">Показано ${CAP} з ${nf(r.items.length)}. Уточніть запит або відкрийте довідник.</p>` : '') +
         '</section>');
+      return guess ? [] : r.items.slice(0, CAP).map((x) => x.e.c);
     };
     // стани з критеріїв паліативних послуг: «апалічний синдром» → R40.3, якого немає в НК 025:2021
     const pal = PAL_STATES.length && !isText(p.text) ? PMG_FIND.search(PAL_STATES, p.text, { noDrop: true }) : { items: [] };
@@ -1777,8 +1819,10 @@
           <span class="kr-c">${esc(x.e.dx.join(', '))}</span><span class="kr-t">${esc(x.e.n)}
             <span class="kr-fine">· ${esc(x.e.svc.map(([pk, c]) => c + ' (пакет ' + pk + ')').join(', '))}</span></span></button>`).join('') + '</section>');
     }
-    one('Діагнози · НК 025', NK025, N25, (e) => e.c, (e) => e.n);
-    one('Втручання · НК 026', NK026.filter((e) => RE_ACHI.test(e.c)), N26, (e) => e.c, (e) => e.n);
+    const dxFound = one('Діагнози · НК 025', NK025, N25, (e) => e.c, (e) => e.n);
+    const ivFound = one('Втручання · НК 026', NK026.filter((e) => RE_ACHI.test(e.c)), N26, (e) => e.c, (e) => e.n);
+    // назва процедури («гастроскопія») у назвах діагнозів не трапляється: показуємо, з якими діагнозами її обліковують
+    if (!dxFound.length && ivFound.length && !isText(p.text)) blocks.push(dxForProcedure(ivFound));
     one('Групи · ДСГ', CORE.groups.filter((g) => inGrid(g) && !g.sfx), GROUP, (g) => 'ДСГ ' + g.c, (g) => g.t);
     one('Послуги й посади · ЕСОЗ', ESOZ, ESOZM, (e) => (e.k === 'position' ? 'посада ' + e.c : e.c), (e) => e.n);
     // ліки за «Доступними ліками»: торговельна назва → МНН через словник; рядок — МНН і група
@@ -1865,7 +1909,17 @@
     if (!T) return null;
     const keys = [tkey(raw)].concat(PMG_SEARCH.variants(raw).map((v) => tkey(v.text)));
     for (const k of keys) if (T.byQ.has(k)) return T.byQ.get(k);
-    return null;
+    // кілька слів: інший порядок («зупинка кровотечі гастроскопія») чи опечатка («гастроскуопія …»); усі слова мають збігтися
+    const bag = (x) => tkey(x).split(' ').filter((w) => w.length > 1).map(PMG_FIND.stem).sort().join(' ');
+    const n = bag(raw).split(' ').length;
+    if (n < 2 || n > 6) return null;
+    if (!T.byBag) {
+      T.byBag = new Map([...T.byQ].map(([q, t]) => [bag(q), t]));
+      T.voc = PMG_FIND.vocabulary([...T.byQ.keys()]);
+    }
+    if (T.byBag.has(bag(raw))) return T.byBag.get(bag(raw));
+    const fixed = bag(PMG_FIND.rewrite(raw, T.voc, { scopes: [] }).query);
+    return fixed.split(' ').length === n ? T.byBag.get(fixed) || null : null;
   }
 
   const dxName = (c) => (N25.get(c) || {}).n || '';
@@ -1910,10 +1964,12 @@
     // хірургічні групи: втручання теми в межах ОДК її діагнозів
     const odks = uniq([].concat(...t.dx.map(dxOdk)));
     const surg = [];
-    for (const r of t.iv || []) {
+    // позначений експертом як основний - перший, «не ендоскопія» й відкриті операції - наприкінці
+    const ivRank = (r) => (/^основний код/i.test(r.why || '') ? 0 : /^(не ендоскоп|відкрита операція)/i.test(r.why || '') ? 2 : 1);
+    for (const r of (t.iv || []).slice().sort((a, b) => ivRank(a) - ivRank(b))) {
       for (const c of r.codes) {
         const gs = roots(ivGroupsIn(c, odks));
-        surg.push(`<div class="kr-row">${chip(c, c)}<span class="kr-t">${esc((N26.get(c) || {}).n || '')}
+        surg.push(`<div class="kr-row">${chip(c, c)}<span class="kr-t">${esc(ivName(c))}
           ${gs.length ? gs.map((g) => `<span class="kr-fine">→ ${chip(g.c, 'ДСГ ' + g.c, g.t)} вага ${esc(kf((g.k || [])[0]))} · ${esc(sumOf(g))}</span>`).join(' ')
             : tag(IV[c] ? 'у межах ОДК теми групи не дає' : 'у групуванні не бере участі')}
           ${r.why ? `<span class="kr-fine">· ${esc(r.why)}</span>` : ''}</span></div>`);
