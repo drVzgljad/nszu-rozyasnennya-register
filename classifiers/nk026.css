@@ -60,3 +60,8 @@
 .cp-more { margin-top: 10px; font-size: .84rem; color: var(--muted); }
 .cp-more summary { cursor: pointer; color: var(--accent-dark); padding: 4px 0; }
 .cp-more p { margin: 6px 0; }
+.cp-hint { display: block; font-size: .8rem; color: var(--muted); }
+.cp-steps { margin: 0 0 10px; padding-left: 22px; font-size: .92rem; line-height: 1.55; color: var(--ink); }
+.cp-steps li { margin: 4px 0; }
+.cp-steps li.key { font-weight: 700; }
+.cp-more a { color: var(--accent-dark); }

@@ -3,7 +3,7 @@
    Модуль лише малює: PMG_CODE_PASSPORT.load() → get(code) → title / head / body. Коду без картки не вигадує нічого. */
 (function () {
   'use strict';
-  const V = '20261225a';
+  const V = '20261225c';
   const base = (document.currentScript && document.currentScript.src) || '';
   let data = null, loading = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -40,10 +40,14 @@
     const no = (p.no || []).map(([t, c]) => `<li>${esc(t)} → <button class="cp-code" type="button" data-goto="${esc(c)}"
       title="${esc(title(c, nameOf ? nameOf(c) : ''))}">${esc(c)}</button></li>`).join('');
     const src = [...new Set([p.rule].concat((p.no || []).map((x) => x[2])).filter(Boolean))].join('; ');
+    const steps = (p.steps || []).length ? `<p class="cp-line"><b>Які дії охоплює код</b>
+      <span class="cp-hint">типова послідовність, не обов'язковий перелік; виділено дію, що визначає саме цей код</span></p>
+      <ol class="cp-steps">${p.steps.map((t) => (t[0] === '*' ? `<li class="key">${esc(t.slice(1))}</li>` : `<li>${esc(t)}</li>`)).join('')}</ol>${p.anest ? `<p class="cp-hint">${esc(data.anest)}</p>` : ''}` : '';
     return `<div class="reader-block cp">
       <h3>Що це <span class="src">пояснення порталу за ACHI, не текст класифікатора і не вимога НСЗУ</span></h3>
       <p class="cp-what">${esc(p.what)}</p>
       <div class="cp-tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+      ${steps}
       ${list('Інші назви', p.syn)}${list('Сюди входить', p.inc)}
       ${no ? `<p class="cp-line"><b>Не плутати:</b></p><ul class="cp-no">${no}</ul>` : ''}
       <details class="cp-more"><summary>Рубрика ACHI, джерела й застереження</summary>
@@ -51,6 +55,7 @@
         ${p.status ? `<p>${esc(p.status)}</p>` : ''}${p.note ? `<p>${esc(p.note)}</p>` : ''}
         <p>Межі коду: ${esc(src)}. НК 026:2021 зроблено з 10-го видання ACHI, тому правила пізніших видань довідкові.
           Назви й рубрики: ${esc(data.source)}. Межі кодів також: ${esc(data.rules_source)}.</p>
+        ${p.steps ? `<p>Опис дій складено за: ${p.src.map((i) => data.steps_source[i]).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('; ')}.</p>` : ''}
       </details>
     </div>`;
   }
