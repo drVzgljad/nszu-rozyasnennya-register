@@ -331,7 +331,7 @@
       .then((d) => { if (d) set(d); })
       .catch(() => {});
     synPromise = Promise.all([
-      load('data/search_synonyms.json?v=20261225a', setSynonyms),
+      load('data/search_synonyms.json?v=20261225b', setSynonyms),
       load('data/search_roots.json?v=20261130a', setRoots),
     ]);
     return synPromise;
