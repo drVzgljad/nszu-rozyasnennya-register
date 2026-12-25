@@ -213,6 +213,34 @@
     return out;
   }
 
+  // Слова, що уточнюють сам орган і можуть стояти між ним і дією. Іменник на цьому місці означає, що дія
+  // спрямована на щось інше: «видалення каменя нирки» — це не видалення нирки.
+  // Винятки — слова про сам орган: «біль по ходу нерва», «запалення слизової оболонки шлунка» (але
+  // «видалення слизової оболонки шлунка» — не гастректомія).
+  const BETWEEN = new Set(['весь', 'увесь', 'вся', 'всю', 'всі', 'обидва', 'обидві', 'обох', 'двох', 'двоє', 'ліва', 'права',
+    'повністю', 'цілком', 'під', 'над', 'через', 'із', 'без', 'ходу']);
+  const ADJ_LONG = /(?:ого|ої|ому|ий|их|іх|їх|ими|іми|им|[^аеиіоуюяєїзлмнцгх]ій|[нх]ій)$/;
+  const ADVERB = /(?:чно|льно|вно|ково|тково)$/;
+
+  /** Чи може слово стояти між дією та органом, не змінюючи змісту (не іменник). */
+  function qualifies(tok, accusative) {
+    const w = tok.t;
+    if (tok.short || BETWEEN.has(w) || ADJ_LONG.test(w) || ADVERB.test(w)) return true;
+    return accusative && /[ую]$/.test(w);      // «видалити праву нирку»: узгоджено з органом
+  }
+
+  /** Чи стоїть між дією a і органом o ([початок, довжина]) іменник. */
+  function nounBetween(tokens, a, o, organ, action) {
+    const [from, to] = a[0] < o[0] ? [a[0] + a[1], o[0]] : [o[0] + o[1], a[0]];
+    const last = tokens[o[0] + o[1] - 1].t;
+    const accusative = /[ая]$/.test(organ.name) && /[ую]$/.test(last);   // жіночий рід, знахідний відмінок
+    for (let i = from; i < to; i++) {
+      if (action.name === 'запалення' && tokens[i].t.startsWith('оболон')) continue;
+      if (!qualifies(tokens[i], accusative)) return true;
+    }
+    return false;
+  }
+
   /** Варіанти запиту зі словника коренів: [{text, bare, via}] */
   function composed(tokens, getVoc) {
     const stems = tokens.map((t) => t.s);
@@ -226,7 +254,7 @@
       let organ = null, o = null;
       for (const cand of ROOTS.organs) {
         const m = findKey(stems, cand.keys, taken);
-        if (m && (!o || m[1] > o[1])) { organ = cand; o = m; }
+        if (m && (!o || m[1] > o[1]) && !nounBetween(tokens, a, m, cand, action)) { organ = cand; o = m; }
       }
       if (organ) {
         const rest = tokens.filter((_, i) => !taken.has(i) && (i < o[0] || i >= o[0] + o[1])).map((t) => t.t);
