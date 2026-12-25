@@ -288,7 +288,9 @@
     if (!wantCodes && !ask) return '';
     const m = needModel();
     if (MODEL.failed) return '<p class="kr-fine">Підбір за змістом зараз недоступний: модель не завантажилась. Оновіть сторінку.</p>';
-    if (!m) return '<p class="kr-fine" role="status">Завантажую підбір за змістом (один раз)…</p>';
+    // текст постанови й правил теж мусить бути на місці, інакше на мить з'явилась би неповна відповідь
+    const texts = need(...(signedIn() ? ['npa', 'n377'] : ['npa']));
+    if (!m || !texts) return '<p class="kr-fine" role="status">Завантажую підбір за змістом (15 МБ, лише першого разу; до пів хвилини)…</p>';
     const top = (l) => (l.length ? l[0].score : 0);
     const rows = (kind, map, re) => m.describe(text, kind, 12).filter((x) => map.has(x.code) && (!re || re.test(x.code))).slice(0, 8);
     const law = npaList(m, text), rule = n377List(m, text);
