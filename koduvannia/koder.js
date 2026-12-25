@@ -28,7 +28,7 @@
 (function () {
   'use strict';
 
-  const V = 'v=20261216f';
+  const V = 'v=20261225a';
   const GROUPER = './grouper.js?v=20261218b';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -325,8 +325,9 @@
   // near - коди й групи; law - пункти постанови й правила (окремо: їх показуємо й поруч із певним збігом слів)
   /* Група й базова сума поруч зі знайденим кодом: з переліку одразу видно, куди він веде в стаціонарі.
      Для втручання - лише групи в ОДК знайдених діагнозів (odks); без діагнозу - усі його групи. */
-  function hitGroups(code, odks, quiet) {
-    if (GROUP.has(code)) return ` <span class="kr-fine">· ${esc(sumOf(GROUP.get(code)))}</span>`;
+  function hitGroups(code, odks, quiet, q) {
+    // 345 кодів збігаються: I10 - і гіпертензія в НК 025, і група ДСГ; що саме в рядку, каже запит кнопки
+    if (/^ДСГ /.test(q || '') && GROUP.has(code)) return ` <span class="kr-fine">· ${esc(sumOf(GROUP.get(code)))}</span>`;
     const isIv = RE_ACHI.test(code);
     if (isIv ? !IV[code] : !DX[code]) return '';
     // діагноз сам по собі не веде до груп, що потребують втручання (H06 у переліку I85.0)
@@ -335,7 +336,7 @@
     const gs = roots(ther.length ? ther : all).filter((g) => sumOf(g))
       .sort((a, b) => (b.k[0] || 0) - (a.k[0] || 0));
     if (!gs.length) return isIv && !quiet && odks && odks.length ? ' <span class="kr-fine">· при цих діагнозах групи не міняє</span>' : '';
-    return ` <span class="kr-fine">· стаціонар: ${gs.slice(0, 3).map((g) => `${esc(g.root)} ${esc(sumOf(g))}`).join(' або ')}${gs.length > 3 ? ` і ще ${gs.length - 3}` : ''}</span>`;
+    return ` <span class="kr-fine">· стаціонар: ${gs.slice(0, 3).map((g) => `${esc(g.root)} ${esc(sumOf(g))}${isIv ? '' : ambShort(g, code)}`).join(' або ')}${gs.length > 3 ? ` і ще ${gs.length - 3}` : ''}</span>`;
   }
 
   function modelBlocks(text, wantCodes) {
@@ -361,7 +362,7 @@
     const odks = top(dx) >= MODEL_SURE ? dxOdk(dx[0].code) : [];
     const block = (title, list, map, q = '') => (list.length ? `<section class="kr-found kr-model"><h2>${esc(title)} <span class="kr-src">підбір за змістом</span></h2>` +
       list.map((x) => `<button type="button" class="kr-hit" data-q="${esc(q + x.code)}">
-        <span class="kr-c">${esc(x.code)}</span><span class="kr-t">${esc(map.get(x.code).n || map.get(x.code).t)}${hitGroups(x.code, odks, true)}</span></button>`).join('') + '</section>' : '');
+        <span class="kr-c">${esc(x.code)}</span><span class="kr-t">${esc(map.get(x.code).n || map.get(x.code).t)}${hitGroups(x.code, odks, true, q)}</span></button>`).join('') + '</section>' : '');
     const fold = (t, h) => (h ? `<details class="kr-model-weak"><summary>${esc(t)}</summary>${h}</details>` : '');
     // першим - довідник із сильнішим збігом; слабкий згортаємо, щоб не збивав («болить спина» - це діагноз, а не втручання)
     const codes = [['Діагнози · НК 025', dx, N25], ['Втручання · НК 026', iv, N26]].sort((a, b) => top(b[1]) - top(a[1]))
@@ -392,6 +393,7 @@
     const X = new Map();
     for (const x of d.documents || []) X.set(x.id, { name: flat(x.title), short: x.short_title || 'документ' });
     for (const r of d.records || []) if (/^(LR|[IІ]R)\./.test(r.code) && !X.has(r.code)) X.set(r.code, { name: flat(r.name), rule: true });
+    X.amb = new Map((d.records || []).filter((r) => r.source_id === 'appendix-3').map((r) => [r.code, r]));
     return X;
   }
 
@@ -903,9 +905,9 @@
     return out;
   }
 
-  function calc(g) {
+  function calc(g, extra) {
     try {
-      return PMG_TARIFF.calcCase(g, CORE, Object.assign({ share: true, balance: true }, COND));
+      return PMG_TARIFF.calcCase(g, CORE, Object.assign({ share: true, balance: true }, COND, extra));
     } catch (e) { return null; }
   }
 
@@ -987,17 +989,60 @@
     return html || '<p class="kr-none">Послуги Таблиці співставлення для цих груп не знайдено.</p>';
   }
 
-  function tariffRows(groups) {
+  /* Додаток 3 до наказу № 377: чи підпадає випадок під коефіцієнт 0,6 (п. 38 пп. 13) у групі g. Лише тим, хто ввійшов.
+     Діагноз - основний; виняток «лише для 4 пакету», вік і коди Y36 / Y96 - з таблиці Додатка. Втручання - окремо
+     (sure: false): Додаток не каже, як рахувати випадок, де поруч є втручання поза переліком. */
+  function ambAssoc(g, c) {
+    if (!c || !signedIn() || !need('n377') || !LAZY.n377.data) return null;
+    const amb = LAZY.n377.data.amb, pk = (g.p || []).map(String), meta = c.meta || {};
+    const kid = meta.days != null ? true : meta.age != null ? meta.age < 18 : null;
+    const military = (c.dx || []).some((x) => /^Y(36|96)/.test(x));
+    const d = c.dx && c.dx.length ? amb.get(c.dx[0]) : null;
+    if (d && pk.some((p) => (d.pkg4_only ? [String(d.pkg4_only)] : d.packages).includes(p))) {
+      if (kid ? d.children : d.adults && !military) {
+        return { sure: true, code: d.code, except: [d.children || kid === false ? '' : 'дітей', kid ? '' : 'дорослих із кодами Y36 чи Y96'].filter(Boolean) };
+      }
+    }
+    const iv = (c.iv || []).find((x) => amb.has(x));
+    if (iv && !kid && !military && pk.some((p) => p === '3' || p === '47')) {
+      return { sure: false, code: iv, except: [kid === false ? '' : 'дітей', 'пацієнтів із кодами Y36 чи Y96'].filter(Boolean) };
+    }
+    return null;
+  }
+
+  // те саме одним рядком - у переліках пошуку й темах
+  function ambShort(g, dx) {
+    const a = COND.amb_assoc ? null : ambAssoc(g, { dx: [dx] }), low = a && a.sure ? calc(g, { amb_assoc: true }) : null;
+    return low ? ` (з × 0,6 - ${nf(low.total, 2)} грн)` : '';
+  }
+
+  function ambRow(g, a, plain) {
+    const low = calc(g, { amb_assoc: true });
+    if (!low) return '';
+    const sum = (x) => nf(x.perDay.length ? x.grand : x.total, 2) + ' грн';
+    const src = more('../algorithms/index.html?code=' + encodeURIComponent(a.code), 'наказ № 377, Додаток 3');
+    const but = a.except.length ? ` Не стосується: ${a.except.join(', ')}.` : '';
+    return a.sure
+      ? `<b class="kr-sum">${sum(low)}</b> <span class="kr-formula">${esc(PMG_TARIFF.formulaText(low))}</span>
+          <span class="kr-condwarn">${esc(a.code)} - амбулаторно-асоційований стан: до ваги групи застосовано × 0,6
+            (п. 38 пп. 13).${but} Без коефіцієнта: ${sum(plain)}.</span>${src}`
+      : `<b class="kr-sum">${sum(plain)}</b> <span class="kr-formula">${esc(PMG_TARIFF.formulaText(plain))}</span>
+          <span class="kr-condwarn">${esc(a.code)} є в переліку амбулаторно-асоційованих втручань. З коефіцієнтом 0,6
+            (п. 38 пп. 13): <b>${sum(low)}</b>.${but} Чи застосовано коефіцієнт, видно у звіті про оплату.</span>${src}`;
+  }
+
+  function tariffRows(groups, c) {
     const active = Object.keys(COND).length;
     return groups.map((g) => {
       const res = calc(g);
       if (!res) return '';
+      const amb = COND.amb_assoc ? null : ambAssoc(g, c);
       const per = res.perDay.map((p) => `<span class="kr-formula">+ ${esc(p.f.label)}: ${p.days} ${days(p.days)} × ${kf(p.f.value)} × ${nf(res.rate)}
         = ${nf(p.sum, 2)} грн — поверх випадку, без частки застосування</span>`).join('');
       const warn = res.unknown.map((u) => `<span class="kr-condwarn">Не враховано «${esc(u.f.label)}»: ${esc(u.why)}.</span>`).join('');
       return `<div class="kr-row"><span class="kr-c">${esc(g.c)}</span>
-        <span class="kr-t"><b class="kr-sum">${nf(res.perDay.length ? res.grand : res.total, 2)} грн</b>
-          <span class="kr-formula">${esc(PMG_TARIFF.formulaText(res))}</span>${per}${warn}</span></div>`;
+        <span class="kr-t">${amb ? ambRow(g, amb, res) : `<b class="kr-sum">${nf(res.perDay.length ? res.grand : res.total, 2)} грн</b>
+          <span class="kr-formula">${esc(PMG_TARIFF.formulaText(res))}</span>`}${per}${warn}</span></div>`;
     }).join('') + condPanel(groups[0]) + (active
       ? `<p class="kr-fine">Сума з позначеними умовами. Чи має заклад право на коефіцієнт, визначають умови
           пункту 38 і договір — Кодер цього не перевіряє.</p>`
@@ -1234,7 +1279,7 @@
         : '<p class="kr-none">Цей діагноз не веде до жодної групи з вагою в постанові.</p>',
         { src: 'постанова № 1808, додатки 1 і 2' });
       html += level('service', serviceRows(groups, BY_ICD[dx]), { src: 'Таблиця співставлення, таблиця 1' });
-      html += level('tariff', groups.length ? tariffRows(groups)
+      html += level('tariff', groups.length ? tariffRows(groups, p)
         : '<p class="kr-none">Немає групи — немає суми.</p>', { src: 'постанова № 1808, пункти 34 і 38' });
       /* Стан, який постанова прямо називає в критеріях паліативної послуги (R40.3 — апалічний синдром, Z99.1 — ШВЛ…).
          Без втручань людина питає саме про це, а сума ДСГ пакета 4 першою читається як відповідь (14.12.2026):
@@ -1267,7 +1312,7 @@
         level('drg', groups.length ? drgRows(groups) : '<p class="kr-none">Втручання не веде до груп з вагою в постанові.</p>',
           { src: 'постанова № 1808, додатки 1 і 2' }) +
         level('service', serviceRows(groups, BY_ACHI[ivs[0]]), { src: 'Таблиця співставлення, таблиця 1' }) +
-        level('tariff', groups.length ? tariffRows(groups) : '<p class="kr-none">Немає групи — немає суми.</p>',
+        level('tariff', groups.length ? tariffRows(groups, p) : '<p class="kr-none">Немає групи — немає суми.</p>',
           { src: 'постанова № 1808, пункти 34 і 38' });
       const inpatient = groups.length
         ? `можливі групи — ${groups.slice(0, 4).map((g) => g.root).join(', ')}${groups.length > 4 ? '…' : ''}; яка саме і скільки — залежить від діагнозу`
@@ -1288,7 +1333,7 @@
     html += level('drg', groups.length ? drgRows(groups) : '<p class="kr-none">Втручання не веде до груп з вагою в постанові.</p>',
       { src: 'постанова № 1808, додатки 1 і 2' });
     html += level('service', serviceRows(groups, BY_ACHI[ivs[0]]), { src: 'Таблиця співставлення, таблиця 1' });
-    html += level('tariff', groups.length ? tariffRows(groups) : '<p class="kr-none">Немає групи — немає суми.</p>',
+    html += level('tariff', groups.length ? tariffRows(groups, p) : '<p class="kr-none">Немає групи — немає суми.</p>',
       { src: 'постанова № 1808, пункти 34 і 38' });
     return html + ivIn9(ivs);
   }
@@ -1823,7 +1868,7 @@
       if (guess) guesses.push({ note: r.note, html: into });
       into.push(`<section class="kr-found"><h2>${esc(title)} <span class="kr-src">${nf(r.items.length)}</span></h2>` +
         r.items.slice(0, CAP).map((x) => `<button type="button" class="kr-hit" data-q="${esc(toQ(x.e))}">
-          <span class="kr-c">${esc(x.e.c)}</span><span class="kr-t">${esc(getName(x.e))}${hitGroups(x.e.c, odks, r.items.length > 3)}</span></button>`).join('') +
+          <span class="kr-c">${esc(x.e.c)}</span><span class="kr-t">${esc(getName(x.e))}${hitGroups(x.e.c, odks, r.items.length > 3, toQ(x.e))}</span></button>`).join('') +
         (r.items.length > CAP ? `<p class="kr-fine">Показано ${CAP} з ${nf(r.items.length)}. Уточніть запит або відкрийте довідник.</p>` : '') +
         '</section>');
       return guess ? [] : r.items.slice(0, CAP).map((x) => x.e.c);
@@ -1987,9 +2032,14 @@
       }
     }
     const ther = [...byRoot.values()].sort((a, b) => b.codes.length - a.codes.length || (b.g.k[0] || 0) - (a.g.k[0] || 0));
+    // коди теми з Додатка 3 до наказу № 377: сума групи для них - з × 0,6
+    const ambTopic = (g, codes) => {
+      const low = (codes || []).filter((c) => ambShort(g, c));
+      return low.length ? ` <span class="kr-fine">· × 0,6 (наказ № 377, Додаток 3)${low.length === codes.length ? '' : ` для ${esc(low.slice(0, 8).join(', '))}${low.length > 8 ? ` і ще ${nf(low.length - 8)}` : ''}`}: <b>${nf(calc(g, { amb_assoc: true }).total, 2)} грн</b></span>` : '';
+    };
     const grRow = (g, codes) => `<div class="kr-row">${chip(g.c, 'ДСГ ' + g.c)}<span class="kr-t">${esc(g.t)}
         ${tag('вага ' + kf((g.k || [])[0]))} <b class="kr-sum">${esc(sumOf(g))}</b>
-        ${codes ? `<span class="kr-fine">· коди: ${esc(codes.slice(0, 8).join(', '))}${codes.length > 8 ? ` і ще ${nf(codes.length - 8)}` : ''}</span>` : ''}</span></div>`;
+        ${codes ? `<span class="kr-fine">· коди: ${esc(codes.slice(0, 8).join(', '))}${codes.length > 8 ? ` і ще ${nf(codes.length - 8)}` : ''}</span>` : ''}${ambTopic(g, codes)}</span></div>`;
 
     // хірургічні групи: втручання теми в межах ОДК її діагнозів
     const odks = uniq([].concat(...t.dx.map(dxOdk)));
@@ -2103,6 +2153,14 @@
           `до вагового коефіцієнта ДСГ (п. 38 пп. 13 Порядку № 1808)` +
           (aiv.note ? `; ${esc(aiv.note.replace(/^Усі амбулаторно-асоційовані інтервенції /, '').replace(/[.\s]+$/, ''))}` : '') +
           `. ${more('../algorithms/index.html?code=' + encodeURIComponent(c), 'наказ 377')}`);
+        else if (a && signedIn()) {
+          const st = a.find((x) => x.source_id === 'appendix-3'), prof = a.some((x) => x.source_id === 'appendix-4');
+          const who = st && [st.children ? 'діти' : '', st.adults ? 'дорослі, крім кодів Y36 та Y96' : ''].filter(Boolean).join('; ');
+          out.push(`${esc(c)} · наказ № 377: ` + [
+            st ? `<b>амбулаторно-асоційований стан</b> (${who}; ${st.pkg4_only ? 'лише пакет ' + esc(st.pkg4_only) : 'пакети ' + esc(st.packages.join(', '))}), у стаціонарі вага ДСГ × 0,6` : '',
+            prof ? 'за сервісом «Консультування та лікування» пакета 9 обліковують лише в епізоді «Профілактика»' : '',
+          ].filter(Boolean).join('; ') + `. ${more('../algorithms/index.html?code=' + encodeURIComponent(c), 'наказ 377')}`);
+        }
         else if (a) out.push(`${esc(c)} · наказ № 377: ${esc([...new Set(a.map((x) => x.source_title))].join('; '))} ${more('../algorithms/index.html?code=' + encodeURIComponent(c), 'наказ 377')}`);
         const kind = RE_ACHI.test(c) ? 'achi' : 'icd';
         const docs = (n.roz[kind] || {})[c];
