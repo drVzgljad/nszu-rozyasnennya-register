@@ -104,7 +104,11 @@
       return;
     }
     for (const e of NK025) { e._t = PMG_SEARCH.text(e.n); N25.set(e.c, e); }
-    for (const e of NK026) { e._t = PMG_SEARCH.text(e.n); N26.set(e.c, e); }
+    // зсунуту назву замінюємо одразу: тоді правильну бачать і пошук, і переліки, і картки
+    for (const e of NK026) {
+      if (NAME_SHIFT[e.c]) { e.printed = e.n; e.n = NAME_SHIFT[e.c].n; }
+      e._t = PMG_SEARCH.text(e.n); N26.set(e.c, e);
+    }
     for (const e of ESOZ) { e._t = PMG_SEARCH.text(e.n); ESOZM.set(e.c, e); }
     // Повний перелік кодів посад - «Коди посад НСЗУ 2026» (довідник кодування персоналу для договірної кампанії) у
     // кадровому графі. У документах НСЗУ названо лише частину посад, і Кодер відповідав «такого коду немає» на P254,
@@ -349,7 +353,10 @@
     const texts = need(...(signedIn() ? ['npa', 'n377'] : ['npa']));
     if (!m || !texts) return '<p class="kr-fine" role="status">Завантажую підбір за змістом (15 МБ, лише першого разу; до пів хвилини)…</p>';
     const top = (l) => (l.length ? l[0].score : 0);
-    const rows = (kind, map, re) => m.describe(text, kind, 12).filter((x) => map.has(x.code) && (!re || re.test(x.code))).slice(0, 8);
+    // модель навчено на друкованих назвах НК 026: код зі зсунутою назвою беремо, лише коли запит має слово з правильної
+    const stems = PMG_LITE.words(text).filter((w) => w.length > 4).map((w) => w.slice(0, 5));
+    const misled = (c) => (NAME_SHIFT[c] || {}).stale && !stems.some((w) => N26.get(c)._t.includes(w));
+    const rows = (kind, map, re) => m.describe(text, kind, 12).filter((x) => map.has(x.code) && (!re || re.test(x.code)) && !misled(x.code)).slice(0, 8);
     const law = npaList(m, text), rule = n377List(m, text);
     const lawSure = Math.max(top(law), top(rule)) >= LAW_SURE;
     const lawHtml = [[law, npaBlock], [rule, n377Block]].sort((a, b) => top(b[0]) - top(a[0]))
@@ -357,6 +364,10 @@
     const lawNote = '<p class="kr-fine"><b>Де це написано.</b> Пункти дібрано за змістом запитання; відповідь - у тексті пункту, відкрийте його.</p>';
     if (!wantCodes) return lawSure ? lawNote + lawHtml + feedback(text, [law, rule]) : '';
     const dx = rows('dx', N25), iv = rows('iv', N26, RE_ACHI);
+    for (const [c, z] of Object.entries(NAME_SHIFT)) {
+      if (!z.say || !iv.length || !stems.some((w) => z.say.includes(w)) || !stems.some((w) => z.of.includes(w))) continue;
+      iv.splice(0, iv.length, { code: c, score: Math.max(top(iv), MODEL_SURE) }, ...iv.filter((x) => x.code !== c).slice(0, 7));
+    }
     const gr = m.describe(text, 'drg', 6).filter((x) => GROUP.has(x.code) && !GROUP.get(x.code).sfx).slice(0, 5);
     const sure = Math.max(top(dx), top(iv)) >= MODEL_SURE;
     const odks = top(dx) >= MODEL_SURE ? dxOdk(dx[0].code) : [];
@@ -2031,9 +2042,19 @@
     return side('Ліки · «Доступні ліки»', src, html + hist, true);
   }
 
-  // у виданні НК 026:2021 назва цього коду зсунута; у листі НСЗУ № 10473/8-15-26 і ЕСОЗ вона інша
-  const NAME_SHIFT = { '90296-00': 'Ендоскопічний контроль за пептичною виразкою або кровотечею' };
-  const ivName = (c) => (NAME_SHIFT[c] ? `${NAME_SHIFT[c]} (назва за листом НСЗУ № 10473/8-15-26; у НК 026:2021 — «${(N26.get(c) || {}).n || ''}»)` : (N26.get(c) || {}).n || '');
+  // у виданні НК 026:2021 назви цих кодів зсунуті: n - правильна назва, by - звідки вона, stale - модель ще вчена на старій,
+  // say - як цю дію називають у запиті: разом зі словом of (про що вона) ставить код першим у підборі за змістом
+  const NAME_SHIFT = {
+    '90296-00': { n: 'Ендоскопічний контроль за пептичною виразкою або кровотечею', by: 'листом НСЗУ № 10473/8-15-26' },
+    '35400-00': { n: 'Вертебропластика, 1 тіло хребця', by: 'ACHI, 10-те видання', stale: true },
+    '35400-01': { n: 'Вертебропластика, ≥ 2 тіл хребця', by: 'ACHI, 10-те видання', stale: true },
+    '35412-00': { n: 'Ендоваскулярна оклюзія мозкової аневризми або артеріовенозної мальформації', by: 'ACHI, 10-те видання', stale: true,
+      say: ['ембол', 'койлі', 'спіра'], of: ['аневр', 'мальф'] },
+  };
+  const ivName = (c) => {
+    const e = N26.get(c) || {};
+    return e.printed ? `${e.n} (назва за ${NAME_SHIFT[c].by}; у НК 026:2021 — «${e.printed}»)` : e.n || '';
+  };
 
   /* Діагнози до процедури, знайденої за назвою. Джерело - поле ОДК у додатку до листа НСЗУ 10473/8-15-26 (пакет 9)
      і склад ОДК у Таблиці співставлення; Кодер нічого не добирає сам. Рубрики найбільшого класу МКХ-10 - першими. */
