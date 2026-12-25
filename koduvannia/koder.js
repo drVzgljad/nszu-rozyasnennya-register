@@ -281,6 +281,47 @@
     }).join('') + '</section>';
   }
 
+  /* «Не те»: експерт сам надсилає запит, на якому модель помилилась (таблиця koder_feedback, RLS: пише expert і вище).
+     Без натискання «Надіслати» нічого не йде; довгі числа не приймаємо - там бувають РНОКПП і телефони. */
+  const FB = { shown: [] };
+  const RE_LONGNUM = /\d(?:[\s-]?\d){7,}/;
+  function feedback(text, lists) {
+    if (!signedIn()) return '';
+    FB.shown = [...new Set(lists.flat().slice(0, 40).map((x) => x.code))];
+    return `<details class="kr-fb"><summary>Не те? Підкажіть правильну відповідь</summary>
+      <div class="kr-fb-form">
+        <label>Запит, який буде надіслано<textarea id="krFbQ" rows="2" maxlength="400">${esc(text)}</textarea></label>
+        <label>Правильний код, група чи пункт (якщо знаєте)<input id="krFbA" type="text" maxlength="200" placeholder="наприклад, S52.5 або п. 53"></label>
+        <p class="kr-fine">Приберіть прізвища, дати народження, номери карток та інші дані про людину. Запит і відповідь
+          збережуться в базі порталу разом із вашим обліковим записом; на них модель навчатимуть далі.</p>
+        <button type="button" class="kr-fb-send" data-fb-send>Надіслати</button> <span id="krFbS" role="status"></span>
+      </div></details>`;
+  }
+
+  async function sendFeedback(btn) {
+    const say = (t) => { $('krFbS').textContent = t; };
+    const query = flat($('krFbQ').value), answer = flat($('krFbA').value);
+    if (query.length < 3) return say('Запит порожній.');
+    if (RE_LONGNUM.test(query) || RE_LONGNUM.test(answer)) return say('Є довге число, схоже на номер документа чи телефон. Приберіть його.');
+    btn.disabled = true;
+    say('Надсилаю…');
+    try {
+      const P = window.PMG_PKG_RULES, t = P.token();
+      if (!t) throw new Error('сесія завершилась, увійдіть у портал ще раз');
+      const r = await fetch(`${P.url}/rest/v1/koder_feedback`, { method: 'POST',
+        headers: { apikey: P.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ query, answer: answer || null, shown: FB.shown, model: MODEL_V.slice(2) }) });
+      if (r.status === 404) throw new Error('таблицю для відгуків ще не створено');
+      if (r.status === 401) throw new Error('сесія застаріла, увійдіть у портал ще раз');
+      if (r.status === 403) throw new Error('надсилати можуть лише експерти порталу');
+      if (!r.ok) throw new Error(`помилка бази ${r.status}`);
+      say('Дякую, збережено.');
+    } catch (e) {
+      btn.disabled = false;
+      say('Не надіслано: ' + ((e && e.message) || e) + '.');
+    }
+  }
+
   // near - коди й групи; law - пункти постанови й правила (окремо: їх показуємо й поруч із певним збігом слів)
   function modelBlocks(text, wantCodes) {
     if (!window.PMG_LITE || PMG_LITE.words(text).length > MODEL_WORDS || !/[а-яіїєґ]{3}/i.test(text)) return '';
@@ -298,7 +339,7 @@
     const lawHtml = [[law, npaBlock], [rule, n377Block]].sort((a, b) => top(b[0]) - top(a[0]))
       .map(([l, f]) => f(l.filter((x, i) => !i || x.score >= LAW_SURE).slice(0, 3))).join('');
     const lawNote = '<p class="kr-fine"><b>Де це написано.</b> Пункти дібрано за змістом запитання; відповідь - у тексті пункту, відкрийте його.</p>';
-    if (!wantCodes) return lawSure ? lawNote + lawHtml : '';
+    if (!wantCodes) return lawSure ? lawNote + lawHtml + feedback(text, [law, rule]) : '';
     const dx = rows('dx', N25), iv = rows('iv', N26, RE_ACHI);
     const gr = m.describe(text, 'drg', 6).filter((x) => GROUP.has(x.code) && !GROUP.get(x.code).sfx).slice(0, 5);
     const sure = Math.max(top(dx), top(iv)) >= MODEL_SURE;
@@ -310,14 +351,15 @@
     const codes = [['Діагнози · НК 025', dx, N25], ['Втручання · НК 026', iv, N26]].sort((a, b) => top(b[1]) - top(a[1]))
       .map(([t, l, map]) => (sure && top(l) < MODEL_SURE ? fold(t + ': схоже лише віддалено', block(t, l, map)) : block(t, l, map))).join('') +
       (top(gr) >= LAW_SURE ? fold('Групи ДСГ, близькі за змістом', block('Групи · ДСГ', gr, GROUP, 'ДСГ ')) : '');
-    if (ask && lawSure) return lawNote + lawHtml + (sure ? fold('Коди, близькі за змістом', codes) : '');
+    const fb = feedback(text, [dx, iv, gr, law, rule]);
+    if (ask && lawSure) return lawNote + lawHtml + (sure ? fold('Коди, близькі за змістом', codes) : '') + fb;
     if (sure) {
       return `<p class="kr-fine"><b>Точного збігу слів немає. Це коди, найближчі за змістом.</b> Модель може помилитися, тож звірте назву
           перед тим, як брати код. Рахує ваш браузер, текст нікуди не надсилається.</p>${codes}` +
-        (lawSure ? fold('Пункти постанови й правила, близькі за змістом', lawHtml) : '');
+        (lawSure ? fold('Пункти постанови й правила, близькі за змістом', lawHtml) : '') + fb;
     }
     return `<p class="kr-fine"><b>Схожого, найімовірніше, немає.</b> Спробуйте описати інакше.</p>` +
-      fold('Показати найближче, що є в довідниках', codes + lawHtml);
+      fold('Показати найближче, що є в довідниках', codes + lawHtml) + fb;
   }
 
   /* Пункти постанови: id пункту → номер, глава, текст одним рядком (для звірки цитати моделі). */
@@ -2162,6 +2204,8 @@
         run();
         return;
       }
+      const send = e.target.closest('[data-fb-send]');
+      if (send) { sendFeedback(send); return; }
       const pd = e.target.closest('[data-pkgdict]');
       if (pd) {
         // перелік значень умови алгоритму належності (діагнози, втручання, посади) — за кнопкою, бо їх тисячі

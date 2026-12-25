@@ -233,6 +233,6 @@
     return [...new Set(R.map((r) => r.pkg))].sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
   }
 
-  root.PMG_PKG_RULES = { user, token, get, rules, dict, loadSmall, conds, byCode, byPkg, packages, fieldUa, valueUa,
+  root.PMG_PKG_RULES = { url: SB_URL, key: SB_KEY, user, token, get, rules, dict, loadSmall, conds, byCode, byPkg, packages, fieldUa, valueUa,
     FIELD_UA, DICT_FIELDS, SMALL };
 })(typeof window !== 'undefined' ? window : globalThis);

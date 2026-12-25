@@ -230,3 +230,10 @@ a.kr-hit:hover .kr-t { text-decoration: underline; }
 .kr-model-weak { margin-top: 12px; }
 .kr-model-weak > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--kr-accent-dark); padding: 6px 0; }
 .kr-model-weak .kr-found { margin-top: 8px; }
+/* «Не те»: відгук про підбір за змістом */
+.kr-fb { margin: 12px 0; font-size: 14px; }
+.kr-fb > summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+.kr-fb-form { display: grid; gap: 10px; max-width: 640px; }
+.kr-fb-form label { display: grid; gap: 4px; }
+.kr-fb-form textarea, .kr-fb-form input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.kr-fb-send { justify-self: start; min-height: 40px; padding: 8px 16px; font: inherit; cursor: pointer; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; }
