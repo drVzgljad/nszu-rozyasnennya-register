@@ -3,7 +3,7 @@
    Модуль лише малює: PMG_CODE_PASSPORT.load() → get(code) → title / head / body. Коду без картки не вигадує нічого. */
 (function () {
   'use strict';
-  const V = '20261226e';
+  const V = '20261226f';
   const base = (document.currentScript && document.currentScript.src) || '';
   let data = null, loading = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
