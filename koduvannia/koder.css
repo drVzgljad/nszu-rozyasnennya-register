@@ -222,3 +222,11 @@ body.pmg-focus .kr-ask { margin-top: 10px; }
 .kr-about .gr-table th, .kr-about .gr-table td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
 .kr-about .gr-num { text-align: right; white-space: nowrap; }
 .kr-about .gr-mut { color: var(--muted); }
+
+/* підбір за змістом (локальна модель) і згорнутий частковий збіг */
+.kr-model { margin-top: 10px; }
+a.kr-hit { text-decoration: none; color: inherit; }
+a.kr-hit:hover .kr-t { text-decoration: underline; }
+.kr-model-weak { margin-top: 12px; }
+.kr-model-weak > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--kr-accent-dark); padding: 6px 0; }
+.kr-model-weak .kr-found { margin-top: 8px; }

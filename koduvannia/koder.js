@@ -210,11 +210,130 @@
     reimb: { url: () => PMG_YEAR.url('reimbursement'), prep: indexReimb },
     // переліки реімбурсації попередніх років (tools/reimb_acts.py, полиця редакцій zakon.rada)
     reimbHist: { url: '../postanova/data/reimbursement_history.json' },
+    // для підбору за змістом: пункти постанови чинного року й правила наказу № 377 (другі - лише тим, хто ввійшов)
+    npa: { url: () => PMG_YEAR.url('resolution'), prep: indexNpa },
+    n377: { url: '../algorithms/data/algorithms_377.json', prep: index377 },
     // теми кодування («грип» → усі коди стану): data/coding_topics.json → build_topics.py
     topics: { url: 'data/topics.json', prep: indexTopics },
     // ролі кодів у системі «хрестик і зірочка» (classifiers/build_pilot_koduvannia.py) — для застережень випадку
     dual: { url: '../classifiers/data/pilot_koduvannia.json', prep: (d) => d.byCode || {} },
   };
+
+  /* Локальна модель (pmg-lite.js): опис своїми словами → коди НК 025 / НК 026. Кличемо її, лише коли точний пошук
+     в усіх довідниках нічого певного не дав; вантажиться тоді ж і один раз (~15 МБ). Рахує браузер. */
+  const MODEL_V = 'v=20261225b';
+  const MODEL_WORDS = 40;           // довший текст - це вже лист, а не опис випадку
+  const MODEL_SURE = 0.45;          // нижче - «схожого, найімовірніше, немає»
+  const LAW_SURE = 0.4;             // те саме для пунктів постанови, правил № 377 і груп ДСГ (замір: noise_npa.py)
+  const MODEL = { m: null, wait: null, failed: false };
+  function needModel() {
+    if (MODEL.m || MODEL.failed) return MODEL.m;
+    if (!MODEL.wait) {
+      MODEL.wait = PMG_LITE.load('../data/model/clin', MODEL_V).then((m) => { MODEL.m = m; }, () => { MODEL.failed = true; })
+        .then(() => { MODEL.wait = null; run(); });
+    }
+    return null;
+  }
+
+  /* Питання про оплату й правила («скільки платять за пологи», «паперове направлення»): модель шукає пункт Порядку
+     (постанова чинного року), а тим, хто ввійшов, - ще й правило наказу № 377. Цитату бере з чинного файла постанови,
+     а не з моделі: якщо текст змінився після навчання, лишається тільки посилання на пункт. */
+  const RE_ASK = /тариф|ставк|коефіцієнт|оплат|оплач|плат[ия]|кошту|кошт|договор|договір|вартіст|вартост|капітац|реімбурс|направленн|постанов|поряд[оа]?к|наказ|правил|нсзу|пакет|деклараці|строк|глобальн|узуфрукт|збалансован|скільки|коли|хто |чи |чому|за що|які |який |мінімум|додат/i;
+  const signedIn = () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token(\.\d+)?$/.test(k)); } catch (e) { return false; } };
+  const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+  const cutTo = (t, n) => (t.length > n ? t.slice(0, t.lastIndexOf(' ', n)) + '…' : t);
+
+  // цитата з середини пункту без його початку незрозуміла: спершу початок пункту, потім знайдене місце; службові {примітки} не показуємо
+  const clean = (t) => flat(t.replace(/\{[^}]*\}?/g, ' ').replace(/^[^{}]*\}/, ' '));
+  function lead(it, quote) {
+    const q = clean(quote), head = clean(it.text).replace(/^\d+(-\d+)?\.\s*/, '');
+    return head.startsWith(q.slice(0, 40)) ? cutTo(q, 330) : cutTo(head, 120).replace(/…?$/, ' … ') + cutTo(q, 260);
+  }
+
+  function npaList(m, text) {
+    if (!need('npa') || !LAZY.npa.data) return [];
+    const X = LAZY.npa.data;
+    return m.describe(text, 'npa', 4).filter((x) => X.has(x.code));
+  }
+
+  function n377List(m, text) {
+    if (!signedIn() || !need('n377') || !LAZY.n377.data) return [];
+    return m.describe(text, 'n377', 4).filter((x) => LAZY.n377.data.has(x.code));
+  }
+
+  function npaBlock(list) {
+    if (!list.length) return '';
+    const X = LAZY.npa.data;
+    return `<section class="kr-found kr-model"><h2>${esc(X.title)} <span class="kr-src">підбір за змістом</span></h2>` + list.map((x) => {
+      const it = X.get(x.code), quote = flat(x.text), ok = quote && it.text.includes(quote);
+      return `<a class="kr-hit" href="${esc(`../postanova/index.html?node=${encodeURIComponent(it.node)}&paragraph=${encodeURIComponent(x.code)}`)}">
+        <span class="kr-c">п. ${esc(it.number)}</span><span class="kr-t">${esc(ok ? lead(it, quote) : cutTo(it.text, 330))}
+          <span class="kr-fine">· ${esc(cutTo(it.where, 80))}</span></span></a>`;
+    }).join('') + '</section>';
+  }
+
+  function n377Block(list) {
+    if (!list.length) return '';
+    return `<section class="kr-found kr-model"><h2>Наказ НСЗУ № 377 <span class="kr-src">підбір за змістом</span></h2>` + list.map((x) => {
+      const r = LAZY.n377.data.get(x.code);
+      return `<a class="kr-hit" href="${esc('../algorithms/index.html?' + (r.rule ? 'code=' : 'source=') + encodeURIComponent(x.code))}">
+        <span class="kr-c">${esc(r.rule ? x.code : r.short)}</span><span class="kr-t">${esc(cutTo(r.name, 330))}</span></a>`;
+    }).join('') + '</section>';
+  }
+
+  // near - коди й групи; law - пункти постанови й правила (окремо: їх показуємо й поруч із певним збігом слів)
+  function modelBlocks(text, wantCodes) {
+    if (!window.PMG_LITE || PMG_LITE.words(text).length > MODEL_WORDS || !/[а-яіїєґ]{3}/i.test(text)) return '';
+    const ask = RE_ASK.test(text) && PMG_LITE.words(text).length > 1;
+    if (!wantCodes && !ask) return '';
+    const m = needModel();
+    if (MODEL.failed) return '<p class="kr-fine">Підбір за змістом зараз недоступний: модель не завантажилась. Оновіть сторінку.</p>';
+    if (!m) return '<p class="kr-fine" role="status">Завантажую підбір за змістом (один раз)…</p>';
+    const top = (l) => (l.length ? l[0].score : 0);
+    const rows = (kind, map, re) => m.describe(text, kind, 12).filter((x) => map.has(x.code) && (!re || re.test(x.code))).slice(0, 8);
+    const law = npaList(m, text), rule = n377List(m, text);
+    const lawSure = Math.max(top(law), top(rule)) >= LAW_SURE;
+    const lawHtml = [[law, npaBlock], [rule, n377Block]].sort((a, b) => top(b[0]) - top(a[0]))
+      .map(([l, f]) => f(l.filter((x, i) => !i || x.score >= LAW_SURE).slice(0, 3))).join('');
+    const lawNote = '<p class="kr-fine"><b>Де це написано.</b> Пункти дібрано за змістом запитання; відповідь - у тексті пункту, відкрийте його.</p>';
+    if (!wantCodes) return lawSure ? lawNote + lawHtml : '';
+    const dx = rows('dx', N25), iv = rows('iv', N26, RE_ACHI);
+    const gr = m.describe(text, 'drg', 6).filter((x) => GROUP.has(x.code) && !GROUP.get(x.code).sfx).slice(0, 5);
+    const sure = Math.max(top(dx), top(iv)) >= MODEL_SURE;
+    const block = (title, list, map, q = '') => (list.length ? `<section class="kr-found kr-model"><h2>${esc(title)} <span class="kr-src">підбір за змістом</span></h2>` +
+      list.map((x) => `<button type="button" class="kr-hit" data-q="${esc(q + x.code)}">
+        <span class="kr-c">${esc(x.code)}</span><span class="kr-t">${esc(map.get(x.code).n || map.get(x.code).t)}</span></button>`).join('') + '</section>' : '');
+    const fold = (t, h) => (h ? `<details class="kr-model-weak"><summary>${esc(t)}</summary>${h}</details>` : '');
+    // першим - довідник із сильнішим збігом; слабкий згортаємо, щоб не збивав («болить спина» - це діагноз, а не втручання)
+    const codes = [['Діагнози · НК 025', dx, N25], ['Втручання · НК 026', iv, N26]].sort((a, b) => top(b[1]) - top(a[1]))
+      .map(([t, l, map]) => (sure && top(l) < MODEL_SURE ? fold(t + ': схоже лише віддалено', block(t, l, map)) : block(t, l, map))).join('') +
+      (top(gr) >= LAW_SURE ? fold('Групи ДСГ, близькі за змістом', block('Групи · ДСГ', gr, GROUP, 'ДСГ ')) : '');
+    if (ask && lawSure) return lawNote + lawHtml + (sure ? fold('Коди, близькі за змістом', codes) : '');
+    if (sure) {
+      return `<p class="kr-fine"><b>Точного збігу слів немає. Це коди, найближчі за змістом.</b> Модель може помилитися, тож звірте назву
+          перед тим, як брати код. Рахує ваш браузер, текст нікуди не надсилається.</p>${codes}` +
+        (lawSure ? fold('Пункти постанови й правила, близькі за змістом', lawHtml) : '');
+    }
+    return `<p class="kr-fine"><b>Схожого, найімовірніше, немає.</b> Спробуйте описати інакше.</p>` +
+      fold('Показати найближче, що є в довідниках', codes + lawHtml);
+  }
+
+  /* Пункти постанови: id пункту → номер, глава, текст одним рядком (для звірки цитати моделі). */
+  function indexNpa(d) {
+    const X = new Map();
+    X.title = 'Постанова № ' + (((d.document || {}).number) || (String((d.document || {}).title || '').match(/№\s*(\d+)/) || [])[1] || '1808');
+    for (const g of [...(d.parts || []), ...(d.chapters || [])]) {
+      for (const it of g.items || []) X.set(it.id, { node: g.id, number: it.number, where: g.title, text: flat(it.text) });
+    }
+    return X;
+  }
+
+  function index377(d) {
+    const X = new Map();
+    for (const x of d.documents || []) X.set(x.id, { name: flat(x.title), short: x.short_title || 'документ' });
+    for (const r of d.records || []) if (/^(LR|[IІ]R)\./.test(r.code) && !X.has(r.code)) X.set(r.code, { name: flat(r.name), rule: true });
+    return X;
+  }
 
   function indexReimb(d) {
     d.list = (d.items || []).map((e, i) => Object.assign(e, { c: String(i),
@@ -1585,11 +1704,15 @@
     // «колоноскопія»). Якщо саме слово знайшлося хоч в одному довіднику, такі здогадки не показуємо.
     const guesses = [];
     let direct = 0, absentLiky = false;
+    // певний збіг: знайшлися всі слова запиту (або їхні відповідники зі словника), без відкидання слів
+    let sure = 0;
+    const isSure = (note) => !/показано без /.test(note || '');
     const one = (title, list, map, toQ, getName) => {
       const r = PMG_FIND.search(list, p.text);
       if (!r.items.length) return;
       const guess = /^схоже написання/.test(r.note || '');
       if (!guess) direct++;
+      if (!guess && isSure(r.note)) sure++;
       const into = guess ? [] : blocks;
       if (r.note && !guess) notes.push(r.note);
       r.items.sort((a, b) => b.score - a.score || (a.e.c < b.e.c ? -1 : 1));
@@ -1604,7 +1727,7 @@
     // стани з критеріїв паліативних послуг: «апалічний синдром» → R40.3, якого немає в НК 025:2021
     const pal = PAL_STATES.length && !isText(p.text) ? PMG_FIND.search(PAL_STATES, p.text, { noDrop: true }) : { items: [] };
     if (pal.items.length) {
-      direct++;
+      direct++; sure++;
       blocks.push(`<section class="kr-found"><h2>Стан у критеріях паліативних послуг · ${esc(CORE.palliative.act)}</h2>` +
         pal.items.map((x) => `<button type="button" class="kr-hit" data-q="${esc(x.e.dx[0])}">
           <span class="kr-c">${esc(x.e.dx.join(', '))}</span><span class="kr-t">${esc(x.e.n)}
@@ -1623,7 +1746,7 @@
         const r = PMG_FIND.search(R.list, p.text, { scope: 'liky', noDrop: true });
         if (r.items.length) {
           if (r.note) notes.push(r.note);
-          direct++;
+          direct++; sure++;
           r.items.sort((a, b) => b.score - a.score);
           const seen = new Set();
           const uniq = r.items.filter((x) => (seen.has(x.e.inn + '|' + x.e.group) ? false : seen.add(x.e.inn + '|' + x.e.group)));
@@ -1646,11 +1769,17 @@
     const before = blocks.length;
     if (L) one('Лабораторні · LOINC у документах НСЗУ', L.list, null, (e) => e.c, (e) => e.n);
     if (!direct && !absentLiky) for (const x of guesses) { blocks.push(...x.html); notes.push(x.note); }
+    // чекаємо, доки відповість решта довідників: назва ліків чи аналізу моделі не потребує
+    const others = need('loinc') && (isText(p.text) || need('reimb'));
+    const near = !sure && !absentLiky && others ? modelBlocks(p.text, true) : '';
+    // певний збіг слів є, але питають про оплату чи правило: пункт постанови - першим
+    const law = sure || absentLiky ? modelBlocks(p.text, false) : '';
     // довгий текст в адресу іншої сторінки не переносимо: у листах бувають персональні дані
     const allLoinc = isText(p.text) ? more('../classifiers/loinc.html', 'довідник LOINC')
       : more('../classifiers/loinc.html?q=' + encodeURIComponent(p.text),
         `шукати «${p.text}» в усьому LOINC${L ? ' — ' + nf(L.total) + ' кодів' : ''}`);
     if (blocks.length > before) blocks[blocks.length - 1] = blocks[blocks.length - 1].replace('</section>', allLoinc + '</section>');
+    if (near && !blocks.length) return near + (isText(p.text) || RE_ASK.test(p.text) ? '' : allLoinc);
     if (!blocks.length && isText(p.text)) {
       return `<p class="kr-none">Кодів у цьому тексті Кодер не знайшов, і за його словами в довідниках нічого немає.
         Щоб знайти код за словами, залиште в полі два-три слова.</p>`;
@@ -1660,7 +1789,13 @@
         кодів ЕСОЗ і лабораторних кодів із документів НСЗУ.</p>${allLoinc}`;
     }
     notes = [...new Set(notes)];
-    return (notes.length ? `<p class="kr-fine">${esc(notes.join(' · '))}</p>` : '') + blocks.join('') +
+    // знайдено лише частину слів («болить спина» → усе зі словом «спина»): підбір за змістом - перший, це - згорнуто
+    if (near && direct) {
+      return near + `<details class="kr-model-weak"><summary>Збіг лише частини слів</summary>
+        <p class="kr-fine">${esc(notes.join(' · '))}</p>${blocks.join('')}</details>` + (blocks.length > before ? '' : `<p class="kr-fine">${allLoinc}</p>`);
+    }
+    if (near) blocks.push(near);
+    return law + (notes.length ? `<p class="kr-fine">${esc(notes.join(' · '))}</p>` : '') + blocks.join('') +
       (blocks.length > before ? '' : `<p class="kr-fine">Шукаєте лабораторний показник? ${allLoinc}</p>`);
   }
 
@@ -1797,7 +1932,10 @@
       <p>Уведіть код — побачите весь його шлях: до якої ОДК належить, у які групи веде, якою послугою
         Таблиці співставлення закривається і скільки це в гривнях.</p>
       <p>Починати можна з будь-якого рівня: з діагнозу, втручання, групи, ОДК чи пакета. Не знаєте коду —
-        пишіть словами.</p>
+        пишіть словами, хоч і побутовими: «водянка живота», «дитина проковтнула батарейку». Якщо таких слів у назвах
+        немає, Кодер підбере коди, найближчі за змістом.</p>
+      <p>Питання про оплату чи правило — теж своїми словами: «скільки платять за пологи», «чи оплатять за паперовим
+        направленням». Кодер покаже пункт Порядку, де про це написано.</p>
       <p>Код послуги чи посади ЕСОЗ і лабораторний код LOINC теж можна: Кодер покаже, як послугу обліковують
         у пакеті 9, якими кодами спостережень записують результат і де про це писала НСЗУ.</p>
       <p>Клас пакета 9 — «клас ендоскопія урологічна», «клас амбулаторна хірургія»: коефіцієнт класу, що специфікація
