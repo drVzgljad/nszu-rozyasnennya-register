@@ -222,10 +222,15 @@
   const ADJ_LONG = /(?:ого|ої|ому|ий|их|іх|їх|ими|іми|им|[^аеиіоуюяєїзлмнцгх]ій|[нх]ій)$/;
   const ADVERB = /(?:чно|льно|вно|ково|тково)$/;
 
+  // «частина», «частка» — теж про сам орган, але видалення тоді часткове: «видалення частини нирки» — це
+  // часткова нефректомія, а не повна (partial нижче)
+  const PART = /^(?:частин(?:а|и|у|і|ою)|част(?:ка|ки|ку|ці|кою))$/;
+  const LOBE = /^част(?:ка|ки|ку|ці|кою)$/;
+
   /** Чи може слово стояти між дією та органом, не змінюючи змісту (не іменник). */
   function qualifies(tok, accusative) {
     const w = tok.t;
-    if (tok.short || BETWEEN.has(w) || ADJ_LONG.test(w) || ADVERB.test(w)) return true;
+    if (tok.short || BETWEEN.has(w) || PART.test(w) || ADJ_LONG.test(w) || ADVERB.test(w)) return true;
     return accusative && /[ую]$/.test(w);      // «видалити праву нирку»: узгоджено з органом
   }
 
@@ -239,6 +244,14 @@
       if (!qualifies(tokens[i], accusative)) return true;
     }
     return false;
+  }
+
+  /** Назви часткового видалення органа: «часткова нефректомія», «лобектомія печінки», «субтотальна резекція шлунка». */
+  function partial(terms, organWords, lobe) {
+    const out = lobe ? [`лобектомія ${organWords}`] : [];
+    for (const w of terms) out.push(`часткова ${w}`, `субтотальна ${w}`);
+    out.push(`часткова резекція ${organWords}`, `субтотальна резекція ${organWords}`, `часткове висічення ${organWords}`);
+    return out;
   }
 
   /** Варіанти запиту зі словника коренів: [{text, bare, via}] */
@@ -258,7 +271,18 @@
       }
       if (organ) {
         const rest = tokens.filter((_, i) => !taken.has(i) && (i < o[0] || i >= o[0] + o[1])).map((t) => t.t);
-        for (const w of compose(organ, action, getVoc()).slice(0, 6)) {
+        const terms = compose(organ, action, getVoc()).slice(0, 6);
+        const lo = Math.min(a[0], o[0]), hi = Math.max(a[0], o[0]);
+        const part = action.name === 'видалення' && tokens.slice(lo, hi).find((t) => PART.test(t.t));
+        if (part) {
+          const own = tokens.slice(o[0], o[0] + o[1]).map((t) => t.t).join(' ');
+          const more = rest.filter((w) => !PART.test(w));
+          for (const w of partial(terms, own, LOBE.test(part.t))) {
+            out.push({ text: more.concat([w]).join(' '), bare: w, via: `видалення частини + ${organ.name} → ${w}` });
+          }
+          break;
+        }
+        for (const w of terms) {
           out.push({ text: rest.concat([w]).join(' '), bare: w, via: `${action.name} + ${organ.name} → ${w}` });
         }
       }
