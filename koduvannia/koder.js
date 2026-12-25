@@ -28,7 +28,7 @@
 (function () {
   'use strict';
 
-  const V = 'v=20261225a';
+  const V = 'v=20261225b';
   const GROUPER = './grouper.js?v=20261218b';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -393,6 +393,10 @@
     const X = new Map();
     for (const x of d.documents || []) X.set(x.id, { name: flat(x.title), short: x.short_title || 'документ' });
     for (const r of d.records || []) if (/^(LR|[IІ]R)\./.test(r.code) && !X.has(r.code)) X.set(r.code, { name: flat(r.name), rule: true });
+    for (const r of d.records || []) if (r.old && X.get(r.code)) X.set(r.code, { name: flat(d.records.filter((x) => x.code === r.code && !x.old)[0].name), rule: true });
+    // правила Додатків 1 і 2: за кодом, про який правило, і загальні - за класом чи групою
+    X.rules = (d.records || []).filter((r) => r.source_id === 'appendix-1' || r.source_id === 'appendix-2');
+    X.groups = d.rule_groups || {};
     X.amb = new Map((d.records || []).filter((r) => r.source_id === 'appendix-3').map((r) => [r.code, r]));
     return X;
   }
@@ -495,6 +499,8 @@
     if ((m = text.match(/^пакет\s*№?\s*(\d{1,2})$/i))) return { kind: 'package', num: m[1] };
     if ((m = text.match(/^тема\s*[:·]?\s*(.{2,60})$/i))) return { kind: 'words', text: m[1].trim() };
     if ((m = text.match(/^(?:ліки|мнн|реімбурсація|доступні ліки)\s*[:·]?\s*(.{2,60})$/i))) return { kind: 'drug', name: m[1].trim() };
+    // номер правила наказу № 377: «IR.1.01», «ІR 1.1» (і кирилицею), «LR.03», «правило LR.2.12»
+    if ((m = text.match(/^(?:правило\s*)?(lr|[iі][rр])[.\s]*(\d{1,2}(?:\.\d{1,2}){0,2})\.?$/i))) return { kind: 'rule377', no: (/^l/i.test(m[1]) ? 'LR.' : 'IR.') + m[2] };
     // клас пакета 9: «клас ендоскопія урологічна» → коефіцієнт і вимоги специфікації до класу
     if ((m = text.match(/^клас\s*[:·]?\s*(.{3,160})$/i))) return { kind: 'class9', name: m[1].trim() };
     if ((m = text.match(/^(?:посада|есоз|esoz)\s*[:·]?\s*(\S+)$/i))) {
@@ -1291,7 +1297,7 @@
           : 'груп із вагою в постанові цей діагноз не дає';
         return head + pal + `<details class="kr-fold kr-inpatient"><summary>Стаціонарний випадок за ДСГ: ${esc(inpatient)}</summary>${html}</details>`;
       }
-      return head + html + pal + ivIn9(ivs);
+      return head + html + pal + ivs.slice(0, 3).map(rules377).join('') + ivIn9(ivs);
     }
 
     // лише втручання
@@ -1317,7 +1323,7 @@
       const inpatient = groups.length
         ? `можливі групи — ${groups.slice(0, 4).map((g) => g.root).join(', ')}${groups.length > 4 ? '…' : ''}; яка саме і скільки — залежить від діагнозу`
         : 'груп із вагою в постанові це втручання не дає';
-      return head + in9.map((c) => esozIn9(c, ivs.length > 1, true)).join('') +
+      return head + ivs.slice(0, 3).map(rules377).join('') + in9.map((c) => esozIn9(c, ivs.length > 1, true)).join('') +
         `<details class="kr-fold kr-inpatient"><summary>У стаціонарі: ${esc(inpatient)}</summary>
           <p class="kr-fine">Нижче — шлях коду в стаціонарному випадку. Діагноз не вказано, тому група й сума умовні:
             допишіть код діагнозу через пробіл, щоб порахувати випадок.</p>${chain}</details>`;
@@ -1335,7 +1341,7 @@
     html += level('service', serviceRows(groups, BY_ACHI[ivs[0]]), { src: 'Таблиця співставлення, таблиця 1' });
     html += level('tariff', groups.length ? tariffRows(groups, p) : '<p class="kr-none">Немає групи — немає суми.</p>',
       { src: 'постанова № 1808, пункти 34 і 38' });
-    return html + ivIn9(ivs);
+    return html + ivs.slice(0, 3).map(rules377).join('') + ivIn9(ivs);
   }
 
   /* Паліативні послуги, в критеріях яких постанова називає цей код (core.json → palliative, збирач
@@ -1630,6 +1636,149 @@
     return html;
   }
 
+  /* Правила сервісів лабораторної та інструментальної діагностики (наказ НСЗУ № 377, Додатки 1 і 2) - лише тим, хто ввійшов.
+     Коротко: умови, частота, з чим не поєднується; повний текст - згорнуто. Усе береться з полів, які збирач
+     (algorithms/rules_377.py) вирізав із клітинок таблиці; тут нічого не тлумачиться. */
+  const own377 = (r, code) => (r.own || []).some((o) => o === code || (/^\d{5}$/.test(o) && code.startsWith(o + '-')));
+  const has377 = (list, code) => (list || []).some((o) => o === code || (/^\d{5}$/.test(o) && code.startsWith(o + '-')));
+  const chips377 = (list) => (list.length > 10 ? `${chips377(list.slice(0, 8))} <details class="kr-fold"><summary>ще ${nf(list.length - 8)}</summary>${chips377(list.slice(8))}</details>`
+    : list.map((c) => (/^\d{5}$/.test(c) ? `<b>${esc(c)}</b> (усі коди пункту)`
+    : RE_ACHI.test(c) && !N26.has(c) ? `<b>${esc(c)}</b>` : chip(c, c, (N26.get(c) || ESOZM.get(c) || {}).n))).join(' '));
+  const where377 = (r) => '../algorithms/' + r.href;
+
+  // у Додатку 2 назви класів набрано великими літерами
+  const cls377 = (t) => (t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t);
+
+  function text377(r) {
+    return esc(r.text || r.name).replace(/\n/g, '<br>');
+  }
+
+  function full377(r, title) {
+    return `<details class="kr-fold"><summary>${esc(title || 'Повний текст правила ' + r.code)}</summary>
+      <p class="kr-fulltext">${text377(r)}</p>
+      <p class="kr-fine">Запроваджено, змінено: ${esc(r.date || 'у Додатку дату не вказано')} · <a href="${esc(where377(r))}" target="_blank" rel="noopener">Додаток ${
+        r.source_id === 'appendix-1' ? 1 : 2}, стор. ${nf(r.page)}</a></p></details>`;
+  }
+
+  // чого стосується правило Додатка 1: текст без рядків про частоту й коефіцієнти, довгий перелік кодів - словом
+  function lead377(r) {
+    const freq = (r.brief || {}).freq || [];
+    const t = (r.text || '').split('\nПри визначенні вартості')[0].split('\n')
+      .filter((x) => !freq.includes(x.replace(/^[▪-]\s*/, '').replace(/[\s;.]+$/, ''))).join(' ');
+    return cutTo(t.replace(/(?:(?:код[аи]?\s+)?[A-Z]?\d[\d-]{2,}\*?[\s,;()]*){6,}/g, '(перелік кодів у повному тексті) '), 300);
+  }
+
+  function facts377(r, code) {
+    const b = r.brief || {}, out = [];
+    const add = (k, v) => out.push(`<li><b>${k}:</b> ${v}</li>`);
+    const no = /^Дослідження, які не підлягають оплаті/.test(r.text || '');
+    if (no) add('Не оплачують', 'дослідження в переліку тих, які не підлягають оплаті');
+    else if (r.short) add('Правило', esc(r.short));
+    // сполучник, що лишився від переліку «(а) … та (б) …», прибираємо
+    else if (b.cond) add('За умови', esc(b.cond.replace(/[,;]?\s+та(?=;|$)/g, '')));
+    else add('Правило', esc(lead377(r)));
+    (b.freq || []).forEach((f) => add('Як часто', esc(f)));
+    if (b.freqIn) add('Як часто', 'залежить від показання, строки названо в повному тексті');
+    if (b.no) add(`Не оплатять, якщо за попередні ${esc(b.noText || '24 години')} вже виконали`.replace('24 годин ', '24 години '), chips377(b.no));
+    if (b.noLit) add('Не поєднується', esc(b.noLit));
+    const w = b.noWith && (b.noWith[code] || b.noWith['*']);
+    if (w) add('Не можна одночасно з', chips377(w));
+    if (b.noWithLit) add('Не можна одночасно', esc(b.noWithLit));
+    if (b.incl) add('Уже включає', chips377(b.incl));
+    if (b.one && b.steps) add('Кілька показників разом', 'частину рахують як одне дослідження, решту - зі зменшенням; які саме - у повному тексті');
+    else if (b.one) add('Кілька досліджень із правила', 'за умов правила оплачують як одне');
+    else if (b.steps) add('Кілька показників разом', 'кожен наступний дешевший (коефіцієнти в повному тексті)' + (b.max ? `, оплачують не більше ${nf(b.max)}` : ''));
+    else if (b.max) add('Кілька досліджень разом', `оплачують не більше ${nf(b.max)}`);
+    if (b.anest) add('Анестезія', 'дослідження може її потребувати');
+    return `<ul class="kr-facts">${out.join('')}</ul>`;
+  }
+
+  const rule377 = (r, code) => `<div class="kr-rule kr-r377"><p>${chip(r.code, r.code, 'відкрити правило')}</p>${facts377(r, code)}${full377(r)}</div>`;
+
+  // класи й групи, загальні правила яких поширюються на код: «IR4», «IR4.1», «LR2»
+  function scopes377(X, code, own) {
+    const s = new Set();
+    for (const [k, g] of Object.entries(X.groups)) if (has377(g.codes, code)) { s.add(k); s.add(k.split('.')[0]); }
+    for (const r of own) if (/^LR\.\d+\.\d+$/.test(r.code)) s.add('LR' + r.code.split('.')[1]);
+    const A = LAZY.amb.data;
+    if (A) {
+      for (const r of (A.byCode.get(code) || []).concat(A.byObs.get(code) || [])) {
+        if (r.sv !== 'lab' || !r.class) continue;
+        for (const [k, g] of Object.entries(X.groups)) if (/^LR/.test(k) && g.cls.startsWith(r.class)) s.add(k);
+      }
+    }
+    const all = [...s];
+    if (all.some((k) => /^IR/.test(k))) s.add('IR');
+    if (all.some((k) => /^IR[1-4]/.test(k))) s.add('IMG');
+    if (all.some((k) => /^LR/.test(k))) s.add('LR');
+    return s;
+  }
+
+  function rules377(code) {
+    if (!signedIn()) return '';
+    if (!need('n377', 'amb')) return '';                 // довантажиться - відповідь перемалюється
+    const X = LAZY.n377.data;
+    if (!X) return '';
+    const live = X.rules.filter((r) => !r.old);
+    const own = live.filter((r) => own377(r, code));
+    const sc = scopes377(X, code, own);
+    const gen = live.filter((r) => r.scope && sc.has(r.scope));
+    const day = gen.filter((r) => r.short && !has377(r.exc, code)), rest = gen.filter((r) => !day.includes(r) && !has377(r.exc, code));
+    const exc = gen.filter((r) => has377(r.exc, code));
+    // правила про інші дослідження, де цей код названо: як він впливає на їхню оплату
+    const others = live.filter((r) => !own.includes(r) && !r.scope).map((r) => {
+      const b = r.brief || {}, who = chips377((r.own || []).slice(0, 4)) + ((r.own || []).length > 4 ? '…' : '');
+      const at = Object.entries(b.noWith || {}).filter(([, v]) => has377(v, code)).map(([k]) => k);
+      const t = has377(b.no, code) ? `${who} не оплатять упродовж ${esc(b.noText || '24 годин')} після цього коду`
+        : at.length ? `${at.includes('*') ? who : chips377(at)} не оплатять одночасно з цим кодом`
+          : has377(b.incl, code) ? `входить у дослідження ${who}: чи рахують окремо - у тексті правила` : '';
+      return t && { r, t };
+    }).filter(Boolean);
+    if (!own.length && !gen.length && !others.length) return '';
+    const titles = own.filter((r) => /^[LI]R\./.test(r.code));
+    const cls = [...sc].filter((k) => /^(IR|LR)\d$/.test(k)).map((k) => X.groups[k] && cls377(X.groups[k].cls)).filter(Boolean);
+    return side(`Правила оплати дослідження ${code}`, 'наказ НСЗУ № 377, Додатки 1 і 2 · видно лише тим, хто ввійшов',
+      (own.length ? (own.length > 1 && own.some((r) => (r.brief || {}).cond) ? `<p class="kr-fine">Правил для цього коду: ${nf(titles.length)}. Кожне описує свій випадок, коли дослідження оплачують.</p>` : '') +
+          fold(own.map((r) => rule377(r, code)), 12, 'правил')
+        : '<p class="kr-fine">Окремого правила про цей код Додатки не мають; діють загальні правила класу.</p>') +
+      (others.length ? `<p class="kr-fine"><b>Правила інших досліджень, де названо цей код:</b></p>` + fold(others.map((o) =>
+        `<div class="kr-row">${chip(o.r.code, o.r.code)}<span class="kr-t">${o.t}</span></div>`), 6, 'правил') : '') +
+      (day.length ? `<p class="kr-fine"><b>Загальні правила:</b></p>` + day.map((r) =>
+        `<div class="kr-row">${chip(r.code, r.code)}<span class="kr-t">${esc(r.short)}</span></div>`).join('') : '') +
+      exc.map((r) => `<div class="kr-row">${chip(r.code, r.code)}<span class="kr-t">${tag('виняток')} на цей код правило не поширюється: ${
+        esc(r.short || cutTo(flat(r.text), 160))}</span></div>`).join('') +
+      (rest.length ? `<details class="kr-fold"><summary>Вимоги до всього класу${cls.length ? ' «' + esc(cutTo([...new Set(cls)].join('», «'), 90)) + '»' : ''}: направлення, обладнання, хто виконує</summary>${
+        rest.map((r) => `<div class="kr-rule kr-r377"><p>${chip(r.code, r.code)}</p><p class="kr-fulltext">${text377(r)}</p></div>`).join('')}</details>` : ''));
+  }
+
+  // «IR.1.01» → правило (номер буває спільний у загального правила й правила класу - показуємо обидва)
+  function renderRule377(p) {
+    if (!signedIn()) return `<p class="kr-none">Правила наказу НСЗУ № 377 Кодер показує лише тим, хто ввійшов у портал.</p>`;
+    if (!need('n377')) return '<p class="kr-fine">Завантажую правила наказу № 377…</p>';
+    const X = LAZY.n377.data;
+    if (!X) return '<p class="kr-none">Правила наказу № 377 не завантажились. Оновіть сторінку.</p>';
+    const norm = (c) => c.slice(0, 2) + c.slice(2).split('.').map((x) => (x ? String(Number(x)) : '')).join('.');
+    const exact = X.rules.filter((r) => r.code === p.no);
+    const list = (exact.length ? exact : X.rules.filter((r) => norm(r.code) === norm(p.no))).sort((a, b) => Boolean(a.old) - Boolean(b.old));
+    if (!list.length) {
+      const near = [...new Set(X.rules.filter((r) => norm(r.code).startsWith(norm(p.no) + '.')).map((r) => r.code))];
+      return `<p class="kr-none">Правила ${esc(p.no)} у Додатках 1 і 2 до наказу № 377 немає.</p>` +
+        (near.length ? `<p class="kr-fine">Правила, номер яких так починається:</p><div class="kr-chips">${near.map((c) => chip(c, c)).join(' ')}</div>` : '');
+    }
+    return (list.length > 1 ? `<p class="kr-fine">Номер ${esc(list[0].code)} у Додатках мають кілька записів: ${nf(list.length)}.</p>` : '') + list.map((r) => {
+      const g = X.groups[r.scope] || null;
+      const n = (r.own || []).length;
+      return side(`Правило ${r.code}`, `наказ НСЗУ № 377, Додаток ${r.source_id === 'appendix-1' ? 1 : 2}, стор. ${r.page}`,
+        (r.old ? `<p>${tag('попередня редакція', 'kr-warn')} Нижче в Додатку є змінений текст цього правила.</p>` : '') +
+        (n ? `<p class="kr-fine">Коди, про які правило${n > 12 ? ` (${nf(n)})` : ''}:</p><div class="kr-chips">${chips377(r.own.slice(0, 12))}${
+          n > 12 ? `<details class="kr-fold"><summary>ще ${nf(n - 12)}</summary>${chips377(r.own.slice(12))}</details>` : ''}</div>`
+          : `<p class="kr-fine">${esc(g ? `Загальне правило: клас «${cls377(g.cls)}»${g.grp ? ', група «' + g.grp + '»' : ''}.` : 'Загальне правило для сервісу.')}</p>`) +
+        `<p class="kr-fulltext">${text377(r)}</p>
+        <p class="kr-fine">Запроваджено, змінено: ${esc(r.date || 'у Додатку дату не вказано')}</p>
+        ${more(where377(r), 'сторінка Додатка (PDF)')}`, true);
+    }).join('');
+  }
+
   function renderEsoz(p) {
     const e = ESOZM.get(p.code);
     const settled = need('cards', 'amb');
@@ -1652,6 +1801,7 @@
       ${note}${names}${settled ? '' : '<p class="kr-fine">Завантажую картку…</p>'}
       ${more('../classifiers/esoz.html?code=' + encodeURIComponent(e.c), 'картка в довіднику ЕСОЗ')}`, true);
     if (!settled) return html;
+    if (!isPos) html += rules377(p.code);
     if (isPos) {
       const recs = A ? A.byPos.get(p.code) || [] : [];
       const seen = new Map();
@@ -1707,7 +1857,7 @@
         <p class="kr-fine">Кодер тримає назви лише тих кодів LOINC, що є в документах НСЗУ${L ? `: ${nf(L.list.length)} із ${nf(L.total)}` : ''}.
           Решту шукайте в повному довіднику.</p>`;
     }
-    let html = side('Лабораторний код · LOINC', ver, head + full, true);
+    let html = side('Лабораторний код · LOINC', ver, head + full, true) + rules377(code);
 
     const used = A ? A.byObs.get(code) || [] : [];
     const own = A ? A.byCode.get(code) || [] : [];
@@ -2285,6 +2435,7 @@
     else if (p.kind === 'loinc') html = renderLoinc(p);
     else if (p.kind === 'drug') html = renderDrug(p);
     else if (p.kind === 'class9') html = renderClass9(p);
+    else if (p.kind === 'rule377') html = renderRule377(p);
     else if (p.kind === 'text') {
       html = renderText(p);
       status = `Перевірено текст: кодів — ${nf(p.scan.items.length)}, з вадою — ${nf(p.scan.items.filter((x) => x.flags.length).length)}.`;

@@ -239,3 +239,9 @@ a.kr-hit:hover .kr-t { text-decoration: underline; }
 .kr-fb-send { justify-self: start; min-height: 40px; padding: 8px 16px; font: inherit; cursor: pointer; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; }
 .kr-pdx { margin: 8px 0; }
 .kr-pdx > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+
+/* правила наказу № 377 біля коду дослідження: короткі рядки й повний текст */
+.kr-facts { margin: 4px 0 6px; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+.kr-facts li { margin: 2px 0; overflow-wrap: anywhere; }
+.kr-fulltext { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.kr-rule.kr-r377 { padding: 4px 0 4px 12px; border-top: 0; }
