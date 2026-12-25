@@ -3,7 +3,7 @@
    Модуль лише малює: PMG_CODE_PASSPORT.load() → get(code) → title / head / body. Коду без картки не вигадує нічого. */
 (function () {
   'use strict';
-  const V = '20261225e';
+  const V = '20261225g';
   const base = (document.currentScript && document.currentScript.src) || '';
   let data = null, loading = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -55,7 +55,7 @@
         ${p.status ? `<p>${esc(p.status)}</p>` : ''}${p.note ? `<p>${esc(p.note)}</p>` : ''}
         <p>Межі коду: ${esc(src)}. НК 026:2021 зроблено з 10-го видання ACHI, тому правила пізніших видань довідкові.
           Назви й рубрики: ${esc(data.source)}. Межі кодів також: ${esc(data.rules_source)}.</p>
-        ${p.steps ? `<p>Опис дій складено за: ${p.src.map((i) => data.steps_source[i]).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('; ')}. Частину звичайних кроків описано без окремого джерела.</p>` : ''}
+        ${p.steps ? `<p>${p.src.length ? `Опис дій складено за: ${p.src.map((i) => data.steps_source[i]).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('; ')}. Частину звичайних кроків описано без окремого джерела.` : 'Дії описано загально, без окремого джерела.'}</p>` : ''}
       </details>
     </div>`;
   }
