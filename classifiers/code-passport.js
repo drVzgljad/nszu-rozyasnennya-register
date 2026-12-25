@@ -3,7 +3,7 @@
    Модуль лише малює: PMG_CODE_PASSPORT.load() → get(code) → title / head / body. Коду без картки не вигадує нічого. */
 (function () {
   'use strict';
-  const V = '20261226a';
+  const V = '20261226c';
   const base = (document.currentScript && document.currentScript.src) || '';
   let data = null, loading = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,9 +37,11 @@
     if (!p) return '';
     const b = data.blocks[p.b];
     const list = (h, a) => (a ? `<p class="cp-line"><b>${h}:</b> ${a.map(esc).join('; ')}.</p>` : '');
-    const no = (p.no || []).map(([t, c]) => `<li>${esc(t)} → <button class="cp-code" type="button" data-goto="${esc(c)}"
-      title="${esc(title(c, nameOf ? nameOf(c) : ''))}">${esc(c)}</button></li>`).join('');
-    const src = [...new Set([p.rule].concat((p.no || []).map((x) => x[2])).filter(Boolean))].join('; ');
+    // повний код — кнопка; «96199-xx» чи «рубрика 1679» — текст
+    const row = ([t, c]) => `<li>${esc(t)} → ${/^\d{5}-\d\d$/.test(c) ? `<button class="cp-code" type="button" data-goto="${esc(c)}"
+      title="${esc(title(c, nameOf ? nameOf(c) : ''))}">${esc(c)}</button>` : esc(c)}</li>`;
+    const no = (p.no || []).map(row).join(''), also = (p.also || []).map(row).join('');
+    const src = [...new Set([p.rule].concat((p.no || []).concat(p.also || []).map((x) => x[2])).filter(Boolean))].join('; ');
     const steps = (p.steps || []).length ? `<p class="cp-line"><b>Як це зазвичай роблять</b>
       <span class="cp-hint">опис порталу, в ACHI та НК 026 його немає; виділено дію, що відповідає назві коду</span></p>
       <ol class="cp-steps">${p.steps.map((t) => (t[0] === '*' ? `<li class="key">${esc(t.slice(1))}</li>` : `<li>${esc(t)}</li>`)).join('')}</ol>${p.anest ? `<p class="cp-hint">${esc(data.anest)}${p.anest === 1 ? ' ' + esc(data.anest9) : ''}</p>` : ''}` : '';
@@ -49,6 +51,9 @@
       <div class="cp-tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
       ${steps}
       ${list('Інші назви', p.syn)}${list('Сюди входить', p.inc)}
+      ${also ? `<p class="cp-line"><b>Кодують також, якщо роблять:</b></p><ul class="cp-no">${also}</ul>` : ''}
+      ${p.sep ? `<p class="cp-line"><b>Окремо не кодують:</b> ${esc(p.sep)}</p>` : ''}
+      ${p.omit ? `<p class="cp-line"><b>Коли код не вказують:</b> ${esc(p.omit)}</p>` : ''}
       ${no ? `<p class="cp-line"><b>Не плутати:</b></p><ul class="cp-no">${no}</ul>` : ''}
       <details class="cp-more"><summary>Рубрика ACHI, джерела й застереження</summary>
         ${b ? `<p>Рубрика ${esc(p.b)}: ${esc(b[1])} <span lang="en">(${esc(b[0])})</span>.</p>` : ''}
