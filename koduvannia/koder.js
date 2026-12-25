@@ -28,7 +28,7 @@
 (function () {
   'use strict';
 
-  const V = 'v=20261225b';
+  const V = 'v=20261225c';
   const GROUPER = './grouper.js?v=20261218b';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
@@ -398,6 +398,7 @@
     X.rules = (d.records || []).filter((r) => r.source_id === 'appendix-1' || r.source_id === 'appendix-2');
     X.groups = d.rule_groups || {};
     X.amb = new Map((d.records || []).filter((r) => r.source_id === 'appendix-3').map((r) => [r.code, r]));
+    X.prev = new Map((d.records || []).filter((r) => r.source_id === 'appendix-4').map((r) => [r.code, r]));
     return X;
   }
 
@@ -427,6 +428,7 @@
      спостереження (LOINC) і за посадою, що надає послугу. */
   function indexAmb(a) {
     const x = { byCode: new Map(), byObs: new Map(), byPos: new Map(), flags: a.flags || {},
+      consult: (a.records || []).filter((r) => r.sv === 'consult'),
       letter: (a.basis || {}).letter || {}, pos: a.pos_names || {}, odk: a.odk_names || {},
       sv: new Map((a.services || []).map((s) => [s.key, s.name])),
       flag: new Map((a.flag_catalogue || []).map((f) => [f.key, f.title])),
@@ -501,6 +503,8 @@
     if ((m = text.match(/^(?:ліки|мнн|реімбурсація|доступні ліки)\s*[:·]?\s*(.{2,60})$/i))) return { kind: 'drug', name: m[1].trim() };
     // номер правила наказу № 377: «IR.1.01», «ІR 1.1» (і кирилицею), «LR.03», «правило LR.2.12»
     if ((m = text.match(/^(?:правило\s*)?(lr|[iі][rр])[.\s]*(\d{1,2}(?:\.\d{1,2}){0,2})\.?$/i))) return { kind: 'rule377', no: (/^l/i.test(m[1]) ? 'LR.' : 'IR.') + m[2] };
+    // Додаток 4 до наказу № 377: «епізод профілактика» → увесь перелік діагнозів
+    if (/^(?:діагнози\s+)?епізод[уі]?\s*[«"“„]?профілактик[аи][»"”]?$/i.test(text)) return { kind: 'prev377' };
     // клас пакета 9: «клас ендоскопія урологічна» → коефіцієнт і вимоги специфікації до класу
     if ((m = text.match(/^клас\s*[:·]?\s*(.{3,160})$/i))) return { kind: 'class9', name: m[1].trim() };
     if ((m = text.match(/^(?:посада|есоз|esoz)\s*[:·]?\s*(\S+)$/i))) {
@@ -1297,7 +1301,13 @@
           : 'груп із вагою в постанові цей діагноз не дає';
         return head + pal + `<details class="kr-fold kr-inpatient"><summary>Стаціонарний випадок за ДСГ: ${esc(inpatient)}</summary>${html}</details>`;
       }
-      return head + html + pal + ivs.slice(0, 3).map(rules377).join('') + ivIn9(ivs);
+      /* Діагноз із Додатка 4 до наказу № 377: питають, як його обліковують амбулаторно. Якщо груп із вагою він не дає,
+         сім рівнів зі словами «немає групи - немає суми» згортаємо - як і для паліативу. */
+      const prev = prev377(dx);
+      if (prev && !pal && !ivs.length && !addDx.length && !groups.length && LAZY.n377.data && LAZY.n377.data.prev.has(dx)) {
+        return head + prev + `<details class="kr-fold kr-inpatient"><summary>Стаціонарний випадок за ДСГ: груп із вагою в постанові цей діагноз не дає</summary>${html}</details>`;
+      }
+      return head + prev + html + pal + ivs.slice(0, 3).map(rules377).join('') + ivIn9(ivs);
     }
 
     // лише втручання
@@ -1777,6 +1787,72 @@
         <p class="kr-fine">Запроваджено, змінено: ${esc(r.date || 'у Додатку дату не вказано')}</p>
         ${more(where377(r), 'сторінка Додатка (PDF)')}`, true);
     }).join('');
+  }
+
+  /* Додаток 4 до наказу № 377: діагнози, які за сервісом «Консультування та лікування» пакета 9 обліковують лише в
+     епізоді «Профілактика». Видно лише тим, хто ввійшов. Умови оплати - цитати з чинного файла постанови, класи -
+     рядки Додатка 1 до чинного листа НСЗУ, де код (чи його рубрику) названо; висновків Кодер не робить. */
+  function prevPay() {
+    const X = LAZY.npa.data;
+    if (!X) return '';
+    const cite = (id, re, label) => {
+      const it = X.get(id), m = it && it.text.match(re);
+      return m ? `<li>${esc(label)}: «${esc(m[0])}» ${more(`../postanova/index.html?node=${it.node}&paragraph=${id}`, `${X.title}, п. ${it.number}`)}</li>` : '';
+    };
+    return cite('chapter-8-p62', /0,9\s*[-–—]\s*за консультування в рамках епізоду[^;]*?пацієнта в місяць/, 'Коефіцієнт за консультування') +
+      cite('part-i-p7', /НСЗУ оплачує медичні послуги в рамках епізоду типу .профілактика.[^.]*\./, 'Як часто');
+  }
+
+  function prevClasses(code) {
+    const A = LAZY.amb.data;
+    if (!A) return '';
+    const names = (r) => (r.dx || []).concat(r.odk || []).some((z) => z === code || z === code.slice(0, 3));
+    const cls = uniq(A.consult.filter(names).map((r) => r.class));
+    const src = `Додаток 1 до листа НСЗУ № ${esc(A.letter.number)}`;
+    if (!cls.length) {
+      const inTable = (BY_ICD[code] || []).map((i) => SVC[i]).some((s) => s && s.p.map(String).includes('9') && /Консультування та лікування/.test(s.n));
+      return `<li>Класи: ${src} окремо цього коду не називає в жодному класі сервісу${inTable ? '' : '; Таблиця співставлення за цим сервісом - теж'}. Класи, де вказано ОДК загалом («усі ОДК», «1-23»), тут не враховано.</li>`;
+    }
+    const one = (c) => { const g = A.groupOf.get('consult|' + c); return g ? chip(g.title, classQ(A, g), 'коефіцієнт і вимоги специфікації до класу') : esc(c); };
+    return `<li>Класи, де код названо (${src}): ${cls.slice(0, 6).map(one).join(' ')}${
+      cls.length > 6 ? ` <details class="kr-fold"><summary>ще ${nf(cls.length - 6)}</summary>${cls.slice(6).map(one).join(' ')}</details>` : ''}</li>`;
+  }
+
+  const PREV_SRC = 'наказ НСЗУ № 377, Додаток 4 · видно лише тим, хто ввійшов';
+  const prevChips = (codes) => `<div class="kr-chips">${codes.map((c) => chip(c, c, flat((N25.get(c) || {}).n || ''))).join(' ')}</div>`;
+
+  function prev377(code) {
+    if (!signedIn() || !/^Z/.test(code)) return '';
+    const law = need('npa', 'amb');                      // цитати й класи дописуються, коли довантажаться; правило їх не чекає
+    if (!need('n377') || !LAZY.n377.data) return '';
+    const P = LAZY.n377.data.prev, r = P.get(code);
+    if (r) {
+      return side('Амбулаторно — епізод «Профілактика»', PREV_SRC,
+        `<p>За сервісом «Консультування та лікування» пакета 9 діагноз ${esc(code)} обліковують <b>лише в епізоді «Профілактика»</b>.</p>` +
+        `<ul class="kr-facts">${prevPay()}${prevClasses(code)}</ul>${law ? '' : '<p class="kr-fine">Довантажую умови оплати й класи…</p>'}` +
+        (r.printed ? `<p class="kr-fine">${tag('помилка друку в наказі', 'kr-warn')} Замість коду в цьому рядку Додатка надруковано «${esc(r.printed)}». Код визначено за назвою: «${esc(r.name)}».</p>` : '') +
+        more('../algorithms/' + r.href, `сторінка ${r.page} Додатка (PDF)`) + ' ' + chip('увесь перелік', 'епізод профілактика'));
+    }
+    // рубрика або сусідній код: перелік іде за повними кодами, тож кажемо, що з рубрики в ньому є
+    const rub = code.slice(0, 3), kin = [...P.keys()].filter((c) => c.startsWith(rub + '.')).sort();
+    if (!kin.length) return '';
+    return side('Амбулаторно — епізод «Профілактика»', PREV_SRC,
+      `<p>${code === rub ? `Перелік іде за повними кодами. З рубрики ${esc(rub)} у ньому:`
+        : `${esc(code)} у переліку діагнозів, які обліковують лише в епізоді «Профілактика», <b>немає</b>. З рубрики ${esc(rub)} там названо:`}</p>` + prevChips(kin));
+  }
+
+  function renderPrev377() {
+    if (!signedIn()) return `<p class="kr-none">Правила наказу НСЗУ № 377 Кодер показує лише тим, хто ввійшов у портал.</p>`;
+    need('npa');
+    if (!need('n377')) return '<p class="kr-fine">Завантажую перелік Додатка 4…</p>';
+    if (!LAZY.n377.data) return '<p class="kr-none">Правила наказу № 377 не завантажились. Оновіть сторінку.</p>';
+    const P = LAZY.n377.data.prev, by = new Map();
+    for (const c of [...P.keys()].sort()) pushTo(by, c.slice(0, 3), c);
+    return side('Діагнози епізоду «Профілактика»', PREV_SRC,
+      `<p>За сервісом «Консультування та лікування» пакета 9 ці діагнози обліковують <b>лише в епізоді «Профілактика»</b>: ${nf(P.size)}.</p>` +
+      `<ul class="kr-facts">${prevPay()}</ul>` +
+      [...by].map(([rub, codes]) => `<p class="kr-fine">${esc(rub)} · ${esc(flat((N25.get(rub) || {}).n || ''))}</p>${prevChips(codes)}`).join('') +
+      more('../algorithms/' + [...P.values()][0].href, 'Додаток 4 (PDF)'), true);
   }
 
   function renderEsoz(p) {
@@ -2280,7 +2356,7 @@
   }
 
   // ── примітки до рівня (накази, листи) ────────────────────────────────
-  function fillNotes(codes) {
+  function fillNotes(codes, main) {
     const box = $('krNotes');
     if (!box) return;
     loadNotes().then((n) => {
@@ -2304,9 +2380,9 @@
           (aiv.note ? `. Виняток за наказом: ${esc(aiv.note.replace(/^Усі амбулаторно-асоційовані інтервенції /, '').replace(/[.\s]+$/, ''))}` : '') +
           `. ${more('../algorithms/index.html?code=' + encodeURIComponent(c), 'наказ 377')}`);
         else if (a && signedIn()) {
-          const st = a.find((x) => x.source_id === 'appendix-3'), prof = a.some((x) => x.source_id === 'appendix-4');
+          const st = a.find((x) => x.source_id === 'appendix-3'), prof = c !== main && a.some((x) => x.source_id === 'appendix-4');
           const who = st && [st.children ? 'діти' : '', st.adults ? 'дорослі, крім кодів Y36 та Y96' : ''].filter(Boolean).join('; ');
-          out.push(`${esc(c)} · наказ № 377: ` + [
+          if (st || prof) out.push(`${esc(c)} · наказ № 377: ` + [
             st ? `<b>амбулаторно-асоційований стан</b> (${who}; ${st.pkg4_only ? 'лише пакет ' + esc(st.pkg4_only) : 'пакети ' + esc(st.packages.join(', '))}), у стаціонарі вага ДСГ × 0,6` : '',
             prof ? 'за сервісом «Консультування та лікування» пакета 9 обліковують лише в епізоді «Профілактика»' : '',
           ].filter(Boolean).join('; ') + `. ${more('../algorithms/index.html?code=' + encodeURIComponent(c), 'наказ 377')}`);
@@ -2436,6 +2512,7 @@
     else if (p.kind === 'drug') html = renderDrug(p);
     else if (p.kind === 'class9') html = renderClass9(p);
     else if (p.kind === 'rule377') html = renderRule377(p);
+    else if (p.kind === 'prev377') html = renderPrev377();
     else if (p.kind === 'text') {
       html = renderText(p);
       status = `Перевірено текст: кодів — ${nf(p.scan.items.length)}, з вадою — ${nf(p.scan.items.filter((x) => x.flags.length).length)}.`;
@@ -2452,7 +2529,7 @@
     }
     $('krStatus').innerHTML = status;
     $('krOut').innerHTML = html;
-    if (p.kind === 'case') fillNotes(p.dx.concat(p.iv).slice(0, 4));
+    if (p.kind === 'case') fillNotes(p.dx.concat(p.iv).slice(0, 4), p.dx[0]);
   }
 
   function renderLevelChips() {
