@@ -3,7 +3,7 @@
    Модуль лише малює: PMG_CODE_PASSPORT.load() → get(code) → title / head / body. Коду без картки не вигадує нічого. */
 (function () {
   'use strict';
-  const V = '20261225c';
+  const V = '20261225e';
   const base = (document.currentScript && document.currentScript.src) || '';
   let data = null, loading = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -18,9 +18,9 @@
   }
   const get = (code) => (data && data.cards[code]) || null;
   /** Назва для заголовка: правильна, якщо у виданні помилка. */
-  const title = (code, printed) => { const p = get(code); return p && p.fix ? p.fix.name : printed; };
+  const title = (code, printed) => { const p = get(code); return p ? (p.fix ? p.fix.name : p.clean || printed) : printed; };
   const copyText = (code, printed) => { const p = get(code);
-    return p && p.fix ? `${code} — ${p.fix.name} (у виданні НК 026:2021 надруковано: «${printed}»)` : `${code} — ${printed}`; };
+    return p && p.fix ? `${code} — ${p.fix.name} (у виданні НК 026:2021 надруковано: «${printed}»)` : `${code} — ${title(code, printed)}`; };
 
   /** Одразу під назвою: англійська назва й попередження про помилку видання. */
   function head(code, printed) {
@@ -42,7 +42,7 @@
     const src = [...new Set([p.rule].concat((p.no || []).map((x) => x[2])).filter(Boolean))].join('; ');
     const steps = (p.steps || []).length ? `<p class="cp-line"><b>Які дії охоплює код</b>
       <span class="cp-hint">типова послідовність, не обов'язковий перелік; виділено дію, що визначає саме цей код</span></p>
-      <ol class="cp-steps">${p.steps.map((t) => (t[0] === '*' ? `<li class="key">${esc(t.slice(1))}</li>` : `<li>${esc(t)}</li>`)).join('')}</ol>${p.anest ? `<p class="cp-hint">${esc(data.anest)}</p>` : ''}` : '';
+      <ol class="cp-steps">${p.steps.map((t) => (t[0] === '*' ? `<li class="key">${esc(t.slice(1))}</li>` : `<li>${esc(t)}</li>`)).join('')}</ol>${p.anest ? `<p class="cp-hint">${esc(data.anest)}${p.anest === 1 ? ' ' + esc(data.anest9) : ''}</p>` : ''}` : '';
     return `<div class="reader-block cp">
       <h3>Що це <span class="src">пояснення порталу за ACHI, не текст класифікатора і не вимога НСЗУ</span></h3>
       <p class="cp-what">${esc(p.what)}</p>
@@ -55,7 +55,7 @@
         ${p.status ? `<p>${esc(p.status)}</p>` : ''}${p.note ? `<p>${esc(p.note)}</p>` : ''}
         <p>Межі коду: ${esc(src)}. НК 026:2021 зроблено з 10-го видання ACHI, тому правила пізніших видань довідкові.
           Назви й рубрики: ${esc(data.source)}. Межі кодів також: ${esc(data.rules_source)}.</p>
-        ${p.steps ? `<p>Опис дій складено за: ${p.src.map((i) => data.steps_source[i]).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('; ')}.</p>` : ''}
+        ${p.steps ? `<p>Опис дій складено за: ${p.src.map((i) => data.steps_source[i]).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('; ')}. Частину звичайних кроків описано без окремого джерела.</p>` : ''}
       </details>
     </div>`;
   }
