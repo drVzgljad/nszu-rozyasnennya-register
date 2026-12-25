@@ -68,6 +68,7 @@
     fetch("data/nk026_index.json")
       .then((r) => r.json())
       .then((idx) => Promise.resolve(loadEsozServices()).then((extra) => idx.concat(extra)))
+      .then((idx) => (window.PMG_CODE_PASSPORT ? PMG_CODE_PASSPORT.load().then(() => idx) : idx))
       .then((idx) => { INDEX = idx; buildMaps(); ready = true; onReady(); })
       .then(() => window.PMG_FIND && PMG_FIND.ready().then(() => { if (el.search.value.trim()) runSearch(); }))
       .catch(() => { el.count.textContent = "Індекс пошуку недоступний."; })
@@ -102,6 +103,9 @@
   function buildMaps() {
     for (const e of INDEX) {
       byCode.set(e.c, e);
+      // Помилка видання: у пошуку, списках і вивантаженні - правильна назва, надрукована лишається в e.p.
+      const right = window.PMG_CODE_PASSPORT ? PMG_CODE_PASSPORT.title(e.c, e.n) : e.n;
+      if (right !== e.n) { e.p = e.n; e.n = right; }
       e._t = PMG_SEARCH.text(e.n);   // назва для пошуку: апострофи й латинські двійники зведено
       // Послуги ЕСОЗ не мають ні розділу, ні родини «корінь-**» — у каскад
       // і в перелік споріднених кодів вони не потрапляють.
@@ -492,7 +496,6 @@
   // Паспорт коду
   // ══════════════════════════════════════════════════════════
   const CP = window.PMG_CODE_PASSPORT;   // паспорт коду: що це за втручання (code-passport.js)
-  if (CP) CP.load().then((d) => { if (d && openedCode) openCode(openedCode); });
 
   function openCode(code) {
     const e = byCode.get(code);
@@ -548,10 +551,10 @@
         <button class="cbask-add" type="button" data-basket-add
                 data-code="${escAttr(e.c)}" data-kind="iv"
                 data-name="${escAttr(CP ? CP.title(e.c, e.n) : e.n)}">＋ у кошик</button>
-        <button class="copy-btn" type="button" data-copy="${escAttr(CP ? CP.copyText(e.c, e.n) : e.c + " — " + e.n)}" title="Скопіювати код і назву">⧉ Копіювати</button>
+        <button class="copy-btn" type="button" data-copy="${escAttr(CP ? CP.copyText(e.c, e.p || e.n) : e.c + " — " + e.n)}" title="Скопіювати код і назву">⧉ Копіювати</button>
       </div>
       <h2 class="reader-name">${esc(CP ? CP.title(e.c, e.n) : e.n)}</h2>
-      ${CP ? CP.head(e.c, e.n) : ""}
+      ${CP ? CP.head(e.c, e.p || e.n) : ""}
       <div class="reader-crumbs">${crumbs.join('<span class="sep">›</span>')}</div>
       ${CP ? CP.body(e.c, (c) => (byCode.get(c) || {}).n) : ""}
       ${renderCoding(e)}
