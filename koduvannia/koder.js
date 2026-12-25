@@ -323,6 +323,21 @@
   }
 
   // near - коди й групи; law - пункти постанови й правила (окремо: їх показуємо й поруч із певним збігом слів)
+  /* Група й базова сума поруч зі знайденим кодом: з переліку одразу видно, куди він веде в стаціонарі.
+     Для втручання - лише групи в ОДК знайдених діагнозів (odks); без діагнозу - усі його групи. */
+  function hitGroups(code, odks, quiet) {
+    if (GROUP.has(code)) return ` <span class="kr-fine">· ${esc(sumOf(GROUP.get(code)))}</span>`;
+    const isIv = RE_ACHI.test(code);
+    if (isIv ? !IV[code] : !DX[code]) return '';
+    // діагноз сам по собі не веде до груп, що потребують втручання (H06 у переліку I85.0)
+    const all = isIv ? ivGroupsIn(code, odks || []) : dxGroups(code);
+    const ther = isIv ? all : all.filter((g) => !g.ni);
+    const gs = roots(ther.length ? ther : all).filter((g) => sumOf(g))
+      .sort((a, b) => (b.k[0] || 0) - (a.k[0] || 0));
+    if (!gs.length) return isIv && !quiet && odks && odks.length ? ' <span class="kr-fine">· при цих діагнозах групи не міняє</span>' : '';
+    return ` <span class="kr-fine">· стаціонар: ${gs.slice(0, 3).map((g) => `${esc(g.root)} ${esc(sumOf(g))}`).join(' або ')}${gs.length > 3 ? ` і ще ${gs.length - 3}` : ''}</span>`;
+  }
+
   function modelBlocks(text, wantCodes) {
     if (!window.PMG_LITE || PMG_LITE.words(text).length > MODEL_WORDS || !/[а-яіїєґ]{3}/i.test(text)) return '';
     const ask = RE_ASK.test(text) && PMG_LITE.words(text).length > 1;
@@ -343,9 +358,10 @@
     const dx = rows('dx', N25), iv = rows('iv', N26, RE_ACHI);
     const gr = m.describe(text, 'drg', 6).filter((x) => GROUP.has(x.code) && !GROUP.get(x.code).sfx).slice(0, 5);
     const sure = Math.max(top(dx), top(iv)) >= MODEL_SURE;
+    const odks = top(dx) >= MODEL_SURE ? dxOdk(dx[0].code) : [];
     const block = (title, list, map, q = '') => (list.length ? `<section class="kr-found kr-model"><h2>${esc(title)} <span class="kr-src">підбір за змістом</span></h2>` +
       list.map((x) => `<button type="button" class="kr-hit" data-q="${esc(q + x.code)}">
-        <span class="kr-c">${esc(x.code)}</span><span class="kr-t">${esc(map.get(x.code).n || map.get(x.code).t)}</span></button>`).join('') + '</section>' : '');
+        <span class="kr-c">${esc(x.code)}</span><span class="kr-t">${esc(map.get(x.code).n || map.get(x.code).t)}${hitGroups(x.code, odks, true)}</span></button>`).join('') + '</section>' : '');
     const fold = (t, h) => (h ? `<details class="kr-model-weak"><summary>${esc(t)}</summary>${h}</details>` : '');
     // першим - довідник із сильнішим збігом; слабкий згортаємо, щоб не збивав («болить спина» - це діагноз, а не втручання)
     const codes = [['Діагнози · НК 025', dx, N25], ['Втручання · НК 026', iv, N26]].sort((a, b) => top(b[1]) - top(a[1]))
@@ -1782,6 +1798,7 @@
       }).join('') + '</section>';
   }
 
+  let WORDS = null;          // словник слів назв НК 025, НК 026 і ДСГ — для виправлення опечаток
   function renderWords(p) {
     const blocks = [];
     let notes = [];
@@ -1792,20 +1809,21 @@
     // певний збіг: знайшлися всі слова запиту (або їхні відповідники зі словника), без відкидання слів
     let sure = 0;
     const isSure = (note) => !/показано без /.test(note || '');
-    const one = (title, list, map, toQ, getName) => {
+    const one = (title, list, map, toQ, getName, odks) => {
       const r = PMG_FIND.search(list, p.text);
       if (!r.items.length) return [];
       const guess = /^схоже написання/.test(r.note || '');
       if (!guess) direct++;
       if (!guess && isSure(r.note)) sure++;
       const into = guess ? [] : blocks;
-      if (r.note && !guess) notes.push(r.note);
+      // частковий збіг стосується лише свого довідника: в інших усі слова могли знайтися
+      if (r.note && !guess) notes.push(isSure(r.note) ? r.note : `${title}: ${r.note}`);
       r.items.sort((a, b) => b.score - a.score || (a.e.c < b.e.c ? -1 : 1));
       const CAP = 12;
       if (guess) guesses.push({ note: r.note, html: into });
       into.push(`<section class="kr-found"><h2>${esc(title)} <span class="kr-src">${nf(r.items.length)}</span></h2>` +
         r.items.slice(0, CAP).map((x) => `<button type="button" class="kr-hit" data-q="${esc(toQ(x.e))}">
-          <span class="kr-c">${esc(x.e.c)}</span><span class="kr-t">${esc(getName(x.e))}</span></button>`).join('') +
+          <span class="kr-c">${esc(x.e.c)}</span><span class="kr-t">${esc(getName(x.e))}${hitGroups(x.e.c, odks, r.items.length > 3)}</span></button>`).join('') +
         (r.items.length > CAP ? `<p class="kr-fine">Показано ${CAP} з ${nf(r.items.length)}. Уточніть запит або відкрийте довідник.</p>` : '') +
         '</section>');
       return guess ? [] : r.items.slice(0, CAP).map((x) => x.e.c);
@@ -1820,7 +1838,8 @@
             <span class="kr-fine">· ${esc(x.e.svc.map(([pk, c]) => c + ' (пакет ' + pk + ')').join(', '))}</span></span></button>`).join('') + '</section>');
     }
     const dxFound = one('Діагнози · НК 025', NK025, N25, (e) => e.c, (e) => e.n);
-    const ivFound = one('Втручання · НК 026', NK026.filter((e) => RE_ACHI.test(e.c)), N26, (e) => e.c, (e) => e.n);
+    const ivFound = one('Втручання · НК 026', NK026.filter((e) => RE_ACHI.test(e.c)), N26, (e) => e.c, (e) => e.n,
+      uniq([].concat(...dxFound.map(dxOdk))));
     // назва процедури («гастроскопія») у назвах діагнозів не трапляється: показуємо, з якими діагнозами її обліковують
     if (!dxFound.length && ivFound.length && !isText(p.text)) blocks.push(dxForProcedure(ivFound));
     one('Групи · ДСГ', CORE.groups.filter((g) => inGrid(g) && !g.sfx), GROUP, (g) => 'ДСГ ' + g.c, (g) => g.t);
@@ -1856,6 +1875,17 @@
     const L = LAZY.loinc.data;
     const before = blocks.length;
     if (L) one('Лабораторні · LOINC у документах НСЗУ', L.list, null, (e) => e.c, (e) => e.n);
+    // опечатка: виправляємо весь запит за назвами всіх довідників одразу й відповідаємо, як на правильно написаний
+    if (!direct && !absentLiky && guesses.length && !p.fixed && !isText(p.text) && need('loinc', 'reimb')) {
+      WORDS = WORDS || PMG_FIND.vocabulary([].concat(NK025.map((e) => e._t || PMG_SEARCH.text(e.n)),
+        NK026.map((e) => e._t || PMG_SEARCH.text(e.n)), CORE.groups.map((g) => PMG_SEARCH.text(g.t))));
+      const ch = PMG_FIND.rewrite(p.text, WORDS, { scopes: [''] }).changes;
+      let text = PMG_SEARCH.text(p.text);
+      for (const c of ch) text = text.replace(c.from, c.to);
+      if (ch.length && text !== PMG_SEARCH.text(p.text)) {
+        return `<p class="kr-fine">схоже написання: шукаю «${esc(text)}».</p>` + renderWords(Object.assign({}, p, { text, fixed: true }));
+      }
+    }
     if (!direct && !absentLiky) for (const x of guesses) { blocks.push(...x.html); notes.push(x.note); }
     // чекаємо, доки відповість решта довідників: назва ліків чи аналізу моделі не потребує
     const others = need('loinc') && (isText(p.text) || need('reimb'));
