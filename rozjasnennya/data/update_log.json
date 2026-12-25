@@ -1,6 +1,66 @@
 {
  "runs": [
   {
+   "started": "2026-12-24T06:27:09.104362+00:00",
+   "finished": "2026-12-24T06:27:40.918175+00:00",
+   "documents": 201,
+   "with_real_date": 139,
+   "edges": 50,
+   "failed": false,
+   "steps": [
+    {
+     "step": "1/7 Звірка з архівом НСЗУ",
+     "status": "ok",
+     "seconds": 15.0
+    },
+    {
+     "step": "2/7 Видобування тексту й таблиць",
+     "status": "ok",
+     "seconds": 0.9
+    },
+    {
+     "step": "3/7 Довідники посад і кодів ЕСОЗ",
+     "status": "ok",
+     "seconds": 0.6
+    },
+    {
+     "step": "4/7 Коди в текстах і таблицях",
+     "status": "ok",
+     "seconds": 3.8
+    },
+    {
+     "step": "5/7 Паспорти документів",
+     "status": "ok",
+     "seconds": 0.8
+    },
+    {
+     "step": "6/7 Вердикти експертів",
+     "status": "ok",
+     "seconds": 1.0
+    },
+    {
+     "step": "7/7 Граф зв'язків",
+     "status": "ok",
+     "seconds": 0.7
+    },
+    {
+     "step": "8/8 Кодування амбулаторки (пакет 9)",
+     "status": "ok",
+     "seconds": 0.9
+    },
+    {
+     "step": "deploy",
+     "status": "ok",
+     "seconds": 0.2
+    },
+    {
+     "step": "publish",
+     "status": "ok",
+     "seconds": 8.0
+    }
+   ]
+  },
+  {
    "started": "2026-12-23T06:56:47.834534+00:00",
    "finished": "2026-12-23T06:57:25.906963+00:00",
    "documents": 201,
@@ -3507,66 +3567,6 @@
      "step": "publish",
      "status": "ok",
      "seconds": 8.6
-    }
-   ]
-  },
-  {
-   "started": "2026-10-19T07:02:57.316408+00:00",
-   "finished": "2026-10-19T07:03:19.524967+00:00",
-   "documents": 194,
-   "with_real_date": 134,
-   "edges": 50,
-   "failed": false,
-   "steps": [
-    {
-     "step": "1/7 Звірка з архівом НСЗУ",
-     "status": "ok",
-     "seconds": 3.5
-    },
-    {
-     "step": "2/7 Видобування тексту й таблиць",
-     "status": "ok",
-     "seconds": 1.0
-    },
-    {
-     "step": "3/7 Довідники посад і кодів ЕСОЗ",
-     "status": "ok",
-     "seconds": 0.7
-    },
-    {
-     "step": "4/7 Коди в текстах і таблицях",
-     "status": "ok",
-     "seconds": 3.9
-    },
-    {
-     "step": "5/7 Паспорти документів",
-     "status": "ok",
-     "seconds": 1.5
-    },
-    {
-     "step": "6/7 Вердикти експертів",
-     "status": "ok",
-     "seconds": 1.2
-    },
-    {
-     "step": "7/7 Граф зв'язків",
-     "status": "ok",
-     "seconds": 0.6
-    },
-    {
-     "step": "8/8 Кодування амбулаторки (пакет 9)",
-     "status": "ok",
-     "seconds": 0.9
-    },
-    {
-     "step": "deploy",
-     "status": "ok",
-     "seconds": 0.2
-    },
-    {
-     "step": "publish",
-     "status": "ok",
-     "seconds": 8.7
     }
    ]
   }
